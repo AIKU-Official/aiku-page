@@ -2,7 +2,7 @@ import Image from "next/image";
 
 /**
  * Studio's own hero: the home page's green background and white wordmark,
- * followed by "Studio" in white, so the members' home feels like the site's
+ * followed by "Dashboard" in white, so the members' home feels like the site's
  * home. Same height as other page heroes.
  */
 export function StudioHero() {
@@ -23,7 +23,7 @@ export function StudioHero() {
             className="h-auto w-[198px] max-lg:w-[166px] max-sm:w-[118px]"
           />
           <span className="text-[5.2rem] leading-[0.8] font-extrabold tracking-[-0.04em] text-white max-lg:text-[4.4rem] max-sm:text-[3.1rem]">
-            Studio
+            Dashboard
           </span>
         </h1>
         <p className="mt-6 max-w-[620px] enter-1 text-lead text-white/85 max-sm:mt-4">

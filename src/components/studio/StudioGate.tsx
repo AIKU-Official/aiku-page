@@ -21,7 +21,7 @@ export function StudioGate<T>({
   children,
 }: {
   load: (accessToken: string) => Promise<ActionResult<T>>;
-  /** "Studio를 불러오는 중입니다…" */
+  /** "Dashboard를 불러오는 중입니다…" */
   loading: string;
   children: (data: T, member: StudioMember) => ReactNode;
 }) {
@@ -39,14 +39,14 @@ export function StudioGate<T>({
   if (account === null) {
     return (
       <Notice action={{ href: "/login", label: "로그인하러 가기" }}>
-        AIKU Studio는 로그인한 학회원을 위한 공간입니다.
+        AIKU Dashboard는 로그인한 학회원을 위한 공간입니다.
       </Notice>
     );
   }
   if (!member) {
     return (
       <Notice action={{ href: "/", label: "홈으로 가기" }}>
-        AIKU Studio는 주니어, 시니어, 활동 OB 학회원만 이용할 수 있습니다.
+        AIKU Dashboard는 주니어, 시니어, 활동 OB 학회원만 이용할 수 있습니다.
       </Notice>
     );
   }

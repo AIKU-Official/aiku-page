@@ -42,7 +42,7 @@ export type StudioHome = {
   counts: Record<"deepintodeep" | "momentum" | "seminar" | "projects", number>;
 };
 
-const NOT_ALLOWED = "AIKU Studio는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
+const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
 
 /** Whether the access token belongs to a member who may use Studio. Never trusts the request. */
 async function isStudioMember(db: ReturnType<typeof createAdminClient>, accessToken: unknown) {
@@ -161,7 +161,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
     };
   } catch (error) {
     console.error("[studio]", error);
-    return { ok: false, message: "Studio를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "Dashboard를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
   }
 }
 

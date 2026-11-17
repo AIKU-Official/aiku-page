@@ -24,7 +24,7 @@ import { StudioTimeline } from "./StudioTimeline";
  */
 export function StudioHome() {
   return (
-    <StudioGate load={getStudioHome} loading="Studio를 불러오는 중입니다…">
+    <StudioGate load={getStudioHome} loading="Dashboard를 불러오는 중입니다…">
       {(data) => <Dashboard data={data} />}
     </StudioGate>
   );

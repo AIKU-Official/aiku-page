@@ -1,4 +1,4 @@
-import { PROGRAMS } from "@/lib/studio/programs";
+import { DASHBOARD_HREF, programHref, PROGRAMS } from "@/lib/studio/programs";
 
 export const siteName = "AIKU";
 export const siteTitle = "AIKU | 고려대학교 딥러닝 학회";
@@ -35,14 +35,14 @@ export const navItems: NavItem[] = [
 ];
 
 /**
- * The menu for a member who may use AIKU Studio (주니어, 시니어, 활동 OB): the
+ * The menu for a member who may use the Dashboard (주니어, 시니어, 활동 OB): the
  * society's own programs first, then the shared pages. Replaces the public
  * menu as soon as such a member is signed in.
  */
 export const studioNavItems: NavItem[] = [
-  { href: "/studio", label: "Studio", prefetch: false, exact: true },
+  { href: DASHBOARD_HREF, label: "Dashboard", prefetch: false, exact: true },
   ...(["deepintodeep", "momentum", "seminar"] as const).map((slug) => ({
-    href: `/studio/${slug}`,
+    href: programHref(slug),
     label: PROGRAMS[slug].label,
     prefetch: false,
     accent: PROGRAMS[slug].tone.scope,

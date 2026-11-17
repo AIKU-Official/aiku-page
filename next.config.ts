@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
       { source: "/curriculum.html", destination: "/about#curriculum", permanent: true },
       { source: "/alumni.html", destination: "/members", permanent: true },
       { source: "/alumni", destination: "/members", permanent: true },
+      // The members' home was called Studio before it became the Dashboard.
+      { source: "/studio", destination: "/dashboard", permanent: true },
+      { source: "/studio/:program", destination: "/dashboard/:program", permanent: true },
     ];
   },
 };

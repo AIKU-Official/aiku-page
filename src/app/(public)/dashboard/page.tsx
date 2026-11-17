@@ -5,7 +5,7 @@ import { StudioHero } from "@/components/studio/StudioHero";
 import { StudioHome } from "@/components/studio/StudioHome";
 
 export const metadata: Metadata = {
-  title: { absolute: "AIKU Studio" },
+  title: { absolute: "AIKU Dashboard" },
   description: "AIKU 학회원을 위한 활동 공간입니다.",
   robots: { index: false, follow: false },
 };

@@ -51,8 +51,9 @@ const LANES: Lane[] = [
 ];
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_WIDTH = 76; // px: room for "16회" or a short title on one day
+// The lane names' column is at least this wide and grows to fit the longest
+// name, so none is ever cut short. Narrower on phones, so more days fit.
 const LABEL_WIDTH = 140;
-// On phones the lane names take less room, so more days fit beside them.
 const PHONE_LABEL_WIDTH = 96;
 const ROW_HEIGHT = 56;
 const DAY_MS = 86_400_000;
@@ -185,10 +186,9 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
         className="overflow-x-auto overscroll-x-contain rounded-card border border-line bg-surface"
       >
         <div
-          className="relative grid"
+          className="relative grid w-max"
           style={{
-            width: labelWidth + days.length * DAY_WIDTH,
-            gridTemplateColumns: `${labelWidth}px repeat(${days.length}, ${DAY_WIDTH}px)`,
+            gridTemplateColumns: `minmax(${labelWidth}px, max-content) repeat(${days.length}, ${DAY_WIDTH}px)`,
             gridTemplateRows: `auto repeat(${LANES.length}, ${ROW_HEIGHT}px)`,
           }}
         >
@@ -312,9 +312,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
                 className={clsx("size-2 shrink-0 rounded-full", lane.accent)}
                 aria-hidden="true"
               />
-              <span className="truncate" title={lane.label}>
-                {lane.label}
-              </span>
+              <span className="whitespace-nowrap">{lane.label}</span>
             </div>
           ))}
 

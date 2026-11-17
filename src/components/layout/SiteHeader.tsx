@@ -10,6 +10,7 @@ import { AccountMenu } from "@/components/layout/AccountMenu";
 import { useMemberAccount } from "@/lib/auth/member";
 import { startTrail } from "@/lib/navigation/trail";
 import { navItems, studioNavItems, type NavItem } from "@/lib/site";
+import { DASHBOARD_HREF } from "@/lib/studio/programs";
 
 const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
@@ -92,8 +93,8 @@ export function SiteHeader() {
       )}
     >
       <Link
-        href={account?.member?.studio ? "/studio" : "/"}
-        onClick={() => startTrail(account?.member?.studio ? "/studio" : "/")}
+        href={account?.member?.studio ? DASHBOARD_HREF : "/"}
+        onClick={() => startTrail(account?.member?.studio ? DASHBOARD_HREF : "/")}
         className="inline-flex shrink-0 items-center"
         aria-label="AIKU 홈으로 이동"
       >

@@ -65,6 +65,9 @@ export const PROGRAMS: Record<
 
 export const isProgram = (slug: string): slug is ProgramSlug => Object.hasOwn(PROGRAMS, slug);
 
-/** "/studio/seminar?season=26-2". */
+/** The members' home, shown as "Dashboard" (the code calls it Studio). */
+export const DASHBOARD_HREF = "/dashboard";
+
+/** "/dashboard/seminar?season=26-2". */
 export const programHref = (slug: ProgramSlug, semester?: string) =>
-  `/studio/${slug}${semester ? `?season=${encodeURIComponent(semester)}` : ""}`;
+  `${DASHBOARD_HREF}/${slug}${semester ? `?season=${encodeURIComponent(semester)}` : ""}`;

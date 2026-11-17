@@ -15,18 +15,18 @@ export function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: PageProps<"/studio/[program]">): Promise<Metadata> {
+}: PageProps<"/dashboard/[program]">): Promise<Metadata> {
   const { program } = await params;
   if (!isProgram(program)) return {};
   return {
-    title: { absolute: `${PROGRAMS[program].label} · AIKU Studio` },
+    title: { absolute: `${PROGRAMS[program].label} · AIKU Dashboard` },
     robots: { index: false, follow: false },
   };
 }
 
 // One page per program, every semester together. The sessions load in the
-// browser with the member's session, for Studio members only.
-export default async function ProgramPage({ params }: PageProps<"/studio/[program]">) {
+// browser with the member's session, for Dashboard members only.
+export default async function ProgramPage({ params }: PageProps<"/dashboard/[program]">) {
   const { program } = await params;
   if (!isProgram(program)) notFound();
   const { label, lead, tone } = PROGRAMS[program];
@@ -34,7 +34,7 @@ export default async function ProgramPage({ params }: PageProps<"/studio/[progra
   // The page takes the program's colour in place of the AIKU green.
   return (
     <div className={tone.scope}>
-      <PageHero eyebrow="Studio" title={label} lead={lead} accent />
+      <PageHero eyebrow="Dashboard" title={label} lead={lead} accent />
       <Section>
         <div className="site-container">
           {/* The semester filter reads the address, which needs a boundary on a static page. */}
