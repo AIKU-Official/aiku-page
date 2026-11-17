@@ -21,7 +21,7 @@ import {
 import { MEMBER_GRADE_LABELS, MEMBER_GRADES, type Generation, type Member } from "@/lib/types";
 
 import { MemberCard } from "./MemberCard";
-import { gradeBorderClassName, gradeDotClassName, gradeToneClassName } from "./tones";
+import { gradeDotClassName, gradeTileClassName } from "./tones";
 import { isPhone } from "@/lib/ui/viewport";
 
 const subscribeToHash = (onChange: () => void) => {
@@ -158,11 +158,9 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
                     onClick={() => setGrade(option.value)}
                     className={clsx(
                       "grid gap-1 rounded-card border px-5 py-4 text-left transition-[border-color,background-color,scale] active:scale-[0.98] max-sm:px-4 max-sm:py-3",
-                      grade !== option.value && "border-line bg-surface hover:border-line-strong",
-                      grade === option.value &&
-                        (option.value === ALL
-                          ? "border-line-strong bg-surface-soft"
-                          : [gradeBorderClassName[option.value], gradeToneClassName[option.value]]),
+                      gradeTileClassName[option.value][
+                        grade === option.value ? "selected" : "rest"
+                      ],
                     )}
                   >
                     <span className="flex items-center gap-1.5 text-label text-muted">

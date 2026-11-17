@@ -8,11 +8,31 @@ export const gradeToneClassName: Record<MemberGrade, string> = {
   ob: "bg-sand-100 text-sand-800",
 };
 
-/** Border in the grade's hue, for a selected tile filled with the tone above. */
-export const gradeBorderClassName: Record<MemberGrade, string> = {
-  junior: "border-sprout-500/45",
-  senior: "border-sky-800/30",
-  ob: "border-sand-800/30",
+/**
+ * The grade filter tiles on Members: a faint diagonal wash in the grade's hue,
+ * the same wash as the program cards and officers' cards. The selected tile
+ * has a deeper wash and a border in its hue; "전체" washes in neutral grey.
+ */
+export const gradeTileClassName: Record<
+  MemberGrade | "all",
+  { rest: string; selected: string }
+> = {
+  all: {
+    rest: "border-ink/8 bg-linear-to-bl from-surface-soft to-white to-70% hover:border-line-strong",
+    selected: "border-line-strong bg-linear-to-bl from-line/70 to-white to-90%",
+  },
+  junior: {
+    rest: "border-sprout-800/10 bg-linear-to-bl from-sprout-100/60 to-white to-70% hover:border-sprout-500/40",
+    selected: "border-sprout-500/55 bg-linear-to-bl from-sprout-100 to-white to-90%",
+  },
+  senior: {
+    rest: "border-sky-800/10 bg-linear-to-bl from-sky-100/60 to-white to-70% hover:border-sky-800/30",
+    selected: "border-sky-800/40 bg-linear-to-bl from-sky-100 to-white to-90%",
+  },
+  ob: {
+    rest: "border-sand-800/10 bg-linear-to-bl from-sand-100/80 to-white to-70% hover:border-sand-800/30",
+    selected: "border-sand-800/40 bg-linear-to-bl from-sand-100 to-white to-90%",
+  },
 };
 
 /** Solid dot in the grade's hue, for places where a full tag would be too heavy. */

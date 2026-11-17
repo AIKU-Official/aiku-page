@@ -5,8 +5,8 @@ root as `python3 scripts/<name>.py <env file> [--apply]`).
 """
 import json
 import sys
-import urllib.error
 import time
+import urllib.error
 import urllib.request
 
 
@@ -46,11 +46,18 @@ class SupabaseRest:
             data = json.dumps(body).encode()
             sent["Content-Type"] = "application/json"
         req = urllib.request.Request(self.url + path, method=method, data=data, headers=sent)
-        try:
-            text = urllib.request.urlopen(req, timeout=self.timeout).read().decode()
-            return json.loads(text) if text else None
-        except urllib.error.HTTPError as error:
-            raise SystemExit(f"{method} {path.split('?')[0]} failed: {error.code} {error.read().decode()[:300]}")
+        # A slow or dropped connection is tried again (imports are keyed, so a
+        # repeated write updates rather than duplicates); an HTTP error is not.
+        for attempt in range(3):
+            try:
+                text = urllib.request.urlopen(req, timeout=self.timeout).read().decode()
+                return json.loads(text) if text else None
+            except urllib.error.HTTPError as error:
+                raise SystemExit(f"{method} {path.split('?')[0]} failed: {error.code} {error.read().decode()[:300]}")
+            except (TimeoutError, urllib.error.URLError) as error:
+                if attempt == 2:
+                    raise SystemExit(f"{method} {path.split('?')[0]} failed after 3 tries: {error}")
+                time.sleep(2 * (attempt + 1))
 
     def get(self, path):
         return self.request("GET", path)
@@ -82,7 +89,7 @@ class SupabaseRest:
         try:
             urllib.request.urlopen(req, timeout=30).read()
             print(f"  pages refreshed on {self.site_url}: {', '.join(kinds)}")
-        except (urllib.error.URLError, urllib.error.HTTPError) as error:
+        except (TimeoutError, urllib.error.URLError) as error:
             print(f"  pages not refreshed ({error}); they update within the hour")
 
     def season_of_date(self, apply):
@@ -121,7 +128,8 @@ class NotionApi:
                      "Content-Type": "application/json"},
             data=json.dumps(body).encode() if body is not None else None,
         )
-        # Notion allows about three requests a second; on 429 wait as it asks and try again.
+        # Notion allows about three requests a second; on 429 wait as it asks and
+        # try again. A slow or dropped connection (reads only) is tried again too.
         for attempt in range(8):
             try:
                 return json.load(urllib.request.urlopen(req, timeout=60))
@@ -129,6 +137,10 @@ class NotionApi:
                 if error.code != 429 or attempt == 7:
                     raise
                 time.sleep(float(error.headers.get("Retry-After") or 1.5 * 2**attempt))
+            except (TimeoutError, urllib.error.URLError):
+                if attempt >= 3:
+                    raise
+                time.sleep(2 * (attempt + 1))
 
     def query_all(self, database_id):
         """Every row of a database, following the pages."""
