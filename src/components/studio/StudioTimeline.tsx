@@ -345,7 +345,9 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
           <span className="text-label font-semibold text-muted">{hovered.kindLabel}</span>
           <span className="font-semibold text-ink">
             {hovered.title}
-            {hovered.note ? <span className="font-normal text-muted"> · {hovered.note}</span> : null}
+            {hovered.note ? (
+              <span className="font-normal text-muted"> · {hovered.note}</span>
+            ) : null}
           </span>
           <span className="text-small text-body tabular-nums">
             {formatDay(hovered.date)}

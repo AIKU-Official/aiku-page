@@ -24,7 +24,6 @@ export function MemberCard({
   onOpen?: (card: HTMLElement) => void;
   style?: CSSProperties;
 }) {
-
   return (
     <article
       style={style}

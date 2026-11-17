@@ -20,7 +20,10 @@ export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   const kinds = (body as { kinds?: unknown } | null)?.kinds;
   if (!Array.isArray(kinds) || !kinds.length || !kinds.every(isContentKind)) {
-    return Response.json({ ok: false, message: "kinds must list news, projects, members or aikuthons" }, { status: 400 });
+    return Response.json(
+      { ok: false, message: "kinds must list news, projects, members or aikuthons" },
+      { status: 400 },
+    );
   }
   revalidateContent(kinds);
   return Response.json({ ok: true, kinds });

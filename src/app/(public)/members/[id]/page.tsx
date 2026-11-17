@@ -35,11 +35,7 @@ export default async function MemberProfilePage({ params }: PageProps<"/members/
       <div className="site-container">
         <BackLink fallback={{ href: "/members", label: "Members" }} />
         <div className="mt-6 max-sm:mt-5">
-          {result.ok ? (
-            <ProfileContent {...result.data} />
-          ) : (
-            <PrivateProfile memberId={id} />
-          )}
+          {result.ok ? <ProfileContent {...result.data} /> : <PrivateProfile memberId={id} />}
         </div>
       </div>
     </Section>

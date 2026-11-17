@@ -54,7 +54,11 @@ export class PeekMotion {
     if (from) {
       this.parts.shell.animate(
         this.blend === "fade"
-          ? [{ ...from.shell, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "none", opacity: 1 }]
+          ? [
+              { ...from.shell, opacity: 0 },
+              { opacity: 1, offset: 0.2 },
+              { transform: "none", opacity: 1 },
+            ]
           : [from.shell, { transform: "none" }],
         timing,
       );
@@ -69,7 +73,10 @@ export class PeekMotion {
       );
     }
     this.parts.backdrop?.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-    this.parts.controls?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], timing);
+    this.parts.controls?.animate(
+      [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }],
+      timing,
+    );
   }
 
   /** Folds the panel back into its origin, fading out on the way; then calls `done`. */
@@ -86,7 +93,11 @@ export class PeekMotion {
     const shell = to
       ? this.parts.shell.animate(
           this.blend === "fade"
-            ? [{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.45 }, { ...to.shell, opacity: 0 }]
+            ? [
+                { transform: "none", opacity: 1 },
+                { opacity: 1, offset: 0.45 },
+                { ...to.shell, opacity: 0 },
+              ]
             : [{ transform: "none" }, to.shell],
           timing,
         )
@@ -99,7 +110,10 @@ export class PeekMotion {
         );
     if (to) this.parts.panel.animate([{ clipPath: this.fullClip() }, to.panel], timing);
     this.parts.backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], timing);
-    this.parts.controls?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }], timing);
+    this.parts.controls?.animate(
+      [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }],
+      timing,
+    );
     shell.onfinish = done;
     shell.oncancel = done;
   }
@@ -119,7 +133,9 @@ export class PeekMotion {
     const right = Math.max(0, shell.offsetWidth - from.width);
     const bottom = Math.max(0, shell.offsetHeight - from.height);
     return {
-      shell: { transform: `translate(${from.left - shell.offsetLeft}px, ${from.top - shell.offsetTop}px)` },
+      shell: {
+        transform: `translate(${from.left - shell.offsetLeft}px, ${from.top - shell.offsetTop}px)`,
+      },
       panel: { clipPath: `inset(0px ${right}px ${bottom}px 0px round ${this.originRadius})` },
     };
   }
@@ -141,7 +157,11 @@ export class PeekMotion {
         element.animate(keyframes, { duration, easing: "ease-out", fill: "forwards" });
       });
     if (direction === "in") {
-      run("[data-peek-origin-only]", [{ opacity: 1 }, { opacity: 0, offset: 0.28 }, { opacity: 0 }]);
+      run("[data-peek-origin-only]", [
+        { opacity: 1 },
+        { opacity: 0, offset: 0.28 },
+        { opacity: 0 },
+      ]);
       run("[data-peek-panel-only]", [
         { opacity: 0, transform: "translateY(10px)" },
         { opacity: 0, transform: "translateY(10px)", offset: 0.22 },
@@ -150,7 +170,11 @@ export class PeekMotion {
       ]);
     } else {
       run("[data-peek-panel-only]", [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }]);
-      run("[data-peek-origin-only]", [{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }]);
+      run("[data-peek-origin-only]", [
+        { opacity: 0 },
+        { opacity: 0, offset: 0.45 },
+        { opacity: 1 },
+      ]);
     }
   }
 }

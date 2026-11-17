@@ -12,9 +12,7 @@ export async function currentAccessToken(): Promise<string> {
 }
 
 export type SignedInData<T> =
-  | { status: "loading" }
-  | { status: "ready"; data: T }
-  | { status: "error"; message: string };
+  { status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string };
 
 /**
  * Loads data that only the signed-in member may see, through a Server Action
@@ -35,7 +33,9 @@ export function useSignedInData<T>(
       const result = await load(await currentAccessToken());
       if (cancelled) return;
       setState(
-        result.ok ? { status: "ready", data: result.data } : { status: "error", message: result.message },
+        result.ok
+          ? { status: "ready", data: result.data }
+          : { status: "error", message: result.message },
       );
     })();
     return () => {

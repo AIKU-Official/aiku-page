@@ -13,10 +13,7 @@ export const gradeToneClassName: Record<MemberGrade, string> = {
  * the same wash as the program cards and officers' cards. The selected tile
  * has a deeper wash and a border in its hue; "전체" washes in neutral grey.
  */
-export const gradeTileClassName: Record<
-  MemberGrade | "all",
-  { rest: string; selected: string }
-> = {
+export const gradeTileClassName: Record<MemberGrade | "all", { rest: string; selected: string }> = {
   all: {
     rest: "border-ink/8 bg-linear-to-bl from-surface-soft to-white to-70% hover:border-line-strong",
     selected: "border-line-strong bg-linear-to-bl from-line/70 to-white to-90%",

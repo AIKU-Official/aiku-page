@@ -38,14 +38,18 @@ export async function requireAdmin(): Promise<AdminSession> {
 }
 
 export async function startAdminSession(memberId: string): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, await signSessionToken(memberId, serverEnv().SESSION_SECRET), {
-    httpOnly: true,
-    sameSite: "lax",
-    // Secure whenever the site is served over HTTPS (production, previews).
-    secure: publicEnv.siteUrl.startsWith("https://"),
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  });
+  (await cookies()).set(
+    SESSION_COOKIE,
+    await signSessionToken(memberId, serverEnv().SESSION_SECRET),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      // Secure whenever the site is served over HTTPS (production, previews).
+      secure: publicEnv.siteUrl.startsWith("https://"),
+      path: "/",
+      maxAge: SESSION_MAX_AGE_SECONDS,
+    },
+  );
 }
 
 export async function endAdminSession(): Promise<void> {

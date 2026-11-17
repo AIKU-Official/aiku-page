@@ -9,7 +9,6 @@ import type { Aikuthon } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
-
 /** "데이터톤 · 무박 2일 · Kaggle". */
 function formatRun(event: Aikuthon): string {
   return [
@@ -45,7 +44,10 @@ export function formatDates(
  */
 export function AikuthonCard({ event }: { event: Aikuthon }) {
   const partners = (role: "co_host" | "sponsor") =>
-    event.partners.filter((partner) => partner.role === role).map((partner) => partner.name).join(", ");
+    event.partners
+      .filter((partner) => partner.role === role)
+      .map((partner) => partner.name)
+      .join(", ");
   const facts = [
     { label: "진행", value: formatRun(event) },
     { label: "평가", value: event.metric },
@@ -57,16 +59,17 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
   const replaces = event.kind === "joint" && event.edition !== null;
 
   return (
-    <article id={`aikuthon-${event.edition ?? event.id}`} className="card scroll-mt-28 p-8 max-sm:p-5">
+    <article
+      id={`aikuthon-${event.edition ?? event.id}`}
+      className="scroll-mt-28 card p-8 max-sm:p-5"
+    >
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <Eyebrow spacing="none">
               {formatDates(event.startsOn, event.endsOn, event.datePrecision)}
             </Eyebrow>
-            {replaces ? (
-              <Pill>제{event.edition}회 대체</Pill>
-            ) : null}
+            {replaces ? <Pill>제{event.edition}회 대체</Pill> : null}
           </div>
           <h3 className="mt-2 text-[1.5rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.1875rem]">
             {event.name}

@@ -14,7 +14,6 @@ import { isPhone } from "@/lib/ui/viewport";
 import { useMemberAccount } from "@/lib/auth/member";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 
-
 /**
  * A participant's name. For roster members, hovering shows their name card
  * beside the cursor and, when their profile is public (or the viewer is an
@@ -66,40 +65,35 @@ export function PersonName({ person }: { person: ProjectPerson }) {
         </span>
       )}
       {point ? (
-            <CursorTip
-              point={point}
-              className="flex w-[270px] items-center gap-3"
-            >
-              <Avatar
-                name={member.name}
-                src={member.avatarPath ? storagePublicUrl(member.avatarPath) : null}
-                className="size-12"
-              />
-              <div className="grid min-w-0 gap-1.5">
-                <p className="flex min-w-0 items-baseline">
-                  <span className="shrink-0 font-semibold text-ink">{member.name}</span>
-                  {member.department ? (
-                    <span className="truncate text-small text-muted">
-                      <span className="mx-1.5 text-line-strong">·</span>
-                      {member.department}
-                    </span>
-                  ) : null}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {member.position ? (
-                    <span className={clsx(pill, positionToneClassName(member.position))}>
-                      {member.position}
-                    </span>
-                  ) : null}
-                  <span className={clsx(pill, gradeToneClassName[member.grade])}>
-                    {MEMBER_GRADE_LABELS[member.grade]}
-                  </span>
-                  <span className={clsx(pill, "bg-surface-soft text-body")}>
-                    {member.generation}
-                  </span>
-                </div>
-              </div>
-            </CursorTip>
+        <CursorTip point={point} className="flex w-[270px] items-center gap-3">
+          <Avatar
+            name={member.name}
+            src={member.avatarPath ? storagePublicUrl(member.avatarPath) : null}
+            className="size-12"
+          />
+          <div className="grid min-w-0 gap-1.5">
+            <p className="flex min-w-0 items-baseline">
+              <span className="shrink-0 font-semibold text-ink">{member.name}</span>
+              {member.department ? (
+                <span className="truncate text-small text-muted">
+                  <span className="mx-1.5 text-line-strong">·</span>
+                  {member.department}
+                </span>
+              ) : null}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {member.position ? (
+                <span className={clsx(pill, positionToneClassName(member.position))}>
+                  {member.position}
+                </span>
+              ) : null}
+              <span className={clsx(pill, gradeToneClassName[member.grade])}>
+                {MEMBER_GRADE_LABELS[member.grade]}
+              </span>
+              <span className={clsx(pill, "bg-surface-soft text-body")}>{member.generation}</span>
+            </div>
+          </div>
+        </CursorTip>
       ) : null}
       {open ? <ProfileModal memberId={member.id} onClose={close} /> : null}
     </>
