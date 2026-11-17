@@ -322,7 +322,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
               .map((event) => (
                 <EventPill
                   key={`${event.kind}-${event.date}-${event.title}`}
-                  label={event.label}
+                  label={event.title}
                   description={`${event.kindLabel} ${event.title}, ${formatDay(event.date)}${event.until ? ` – ${formatDay(event.until)}` : ""}`}
                   href={hrefOf(event)}
                   tone={lane.tone}
@@ -343,7 +343,10 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
       {point && hovered ? (
         <CursorTip point={point} className="grid w-[260px] gap-1">
           <span className="text-label font-semibold text-muted">{hovered.kindLabel}</span>
-          <span className="font-semibold text-ink">{hovered.title}</span>
+          <span className="font-semibold text-ink">
+            {hovered.title}
+            {hovered.note ? <span className="font-normal text-muted"> · {hovered.note}</span> : null}
+          </span>
           <span className="text-small text-body tabular-nums">
             {formatDay(hovered.date)}
             {hovered.until ? ` – ${formatDay(hovered.until)}` : ""}

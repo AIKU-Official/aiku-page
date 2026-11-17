@@ -18,9 +18,10 @@ export type StudioEvent = {
   date: string;
   /** Last day, for an entry over several days; null for one day. */
   until: string | null;
+  /** "12회" for a numbered program session (the database keeps that form), else its name. */
   title: string;
-  /** What its bar shows: "12회" for a numbered program session, else the title. */
-  label: string;
+  /** A remark on the session ("뒤풀이"), or null. */
+  note: string | null;
   kind: SessionKind | "aikuthon";
   /** The kind's name (session_kinds.label). */
   kindLabel: string;
@@ -98,7 +99,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
       db
         .from("activity_sessions")
         .select(
-          "title, kind, held_on, ends_on, number, seasons(name), session_kinds(label), program_runs(season_id, seasons(name))",
+          "title, note, kind, held_on, ends_on, seasons(name), session_kinds(label), program_runs(season_id, seasons(name))",
         )
         .or(`held_on.gte.${from},ends_on.gte.${from}`)
         .lte("held_on", until),
@@ -121,7 +122,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         date: row.held_on,
         until: row.ends_on,
         title: row.title,
-        label: row.number ? `${row.number}회` : row.title,
+        note: row.note,
         kind: row.kind as SessionKind,
         kindLabel: row.session_kinds.label,
         season: row.program_runs?.seasons.name ?? row.seasons.name,
@@ -134,7 +135,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
           date: row.starts_on,
           until: row.ends_on && row.ends_on > row.starts_on ? row.ends_on : null,
           title: row.name,
-          label: row.name,
+          note: null,
           kind: "aikuthon" as const,
           kindLabel: "AIKUTHON",
           season: row.seasons.name,
@@ -176,9 +177,10 @@ export type ProgramTalk = {
 export type ProgramSession = {
   date: string;
   until: string | null;
+  /** "12회", or the name of an unnumbered session ("OT", "개강총회"); the database keeps this form. */
   title: string;
-  /** The "12" of "12회"; null for an unnumbered session (an OT kept with the program). */
-  number: number | null;
+  /** A remark on the session ("뒤풀이"), or null. */
+  note: string | null;
   /** Its run's season, "26-여름" (a July Seminar is in 26-2). */
   season: string;
   /** That season's place in time; smaller is newer. */
@@ -201,7 +203,7 @@ export async function getProgramSessions(
         await db
           .from("activity_sessions")
           .select(
-            `title, held_on, ends_on, number, program_runs!inner(seasons(name, sort_order)), session_talks(title, keywords, sort_order, tags(name, abbreviation), session_talk_speakers(name, sort_order, ${PERSON_MEMBER_SELECT}))`,
+            `title, note, held_on, ends_on, program_runs!inner(seasons(name, sort_order)), session_talks(title, keywords, sort_order, tags(name, abbreviation), session_talk_speakers(name, sort_order, ${PERSON_MEMBER_SELECT}))`,
           )
           .eq("kind", PROGRAMS[slug].kind)
           .order("held_on", { ascending: false }),
@@ -215,7 +217,7 @@ export async function getProgramSessions(
         date: row.held_on,
         until: row.ends_on,
         title: row.title,
-        number: row.number,
+        note: row.note,
         season: row.program_runs.seasons.name,
         seasonOrder: row.program_runs.seasons.sort_order,
         talks: bySort(row.session_talks).map((talk) => ({

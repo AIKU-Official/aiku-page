@@ -41,6 +41,7 @@ export type Database = {
           held_on: string
           id: string
           kind: string
+          note: string | null
           notion_page_id: string | null
           number: number | null
           run_id: string | null
@@ -54,6 +55,7 @@ export type Database = {
           held_on: string
           id?: string
           kind: string
+          note?: string | null
           notion_page_id?: string | null
           number?: number | null
           run_id?: string | null
@@ -67,6 +69,7 @@ export type Database = {
           held_on?: string
           id?: string
           kind?: string
+          note?: string | null
           notion_page_id?: string | null
           number?: number | null
           run_id?: string | null

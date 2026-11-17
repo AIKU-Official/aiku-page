@@ -182,7 +182,10 @@ function SessionCard({
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-subheading font-bold text-ink tabular-nums">
-          {session.number ? `${session.number}회` : session.title}
+          {session.title}
+          {session.note ? (
+            <span className="ml-2 text-small font-medium text-muted">{session.note}</span>
+          ) : null}
         </span>
         <span className={clsx("text-small tabular-nums", upcoming ? "text-muted" : "text-body")}>
           {formatDay(session.date)}

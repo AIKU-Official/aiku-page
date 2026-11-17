@@ -111,7 +111,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
     await db
       .from("session_talk_speakers")
       .select(
-        "session_talks(title, activity_sessions(title, kind, held_on, number, program_runs(seasons(name))))",
+        "session_talks(title, activity_sessions(title, kind, held_on, program_runs(seasons(name))))",
       )
       .eq("member_id", memberId),
   );
@@ -120,11 +120,9 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
     .filter((talk) => talk.activity_sessions.kind === PROGRAMS.deepintodeep.kind)
     .sort((a, b) => b.activity_sessions.held_on.localeCompare(a.activity_sessions.held_on))
     .map((talk): ProfileLecture => ({
-      // A lecture belongs to its run's season; its number is stored, not read from the title.
+      // A lecture belongs to its run's season; its session is called "12회" in the database.
       season: talk.activity_sessions.program_runs?.seasons.name ?? "",
-      number: talk.activity_sessions.number
-        ? `${talk.activity_sessions.number}회`
-        : talk.activity_sessions.title,
+      number: talk.activity_sessions.title,
       topic: talk.title,
       date: talk.activity_sessions.held_on,
     }));
