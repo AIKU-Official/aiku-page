@@ -84,7 +84,7 @@ export const TABLE_GROUPS: { label: string; tone: string; tables: Record<string,
   {
     label: "사이트",
     tone: "bg-surface-soft text-body",
-    tables: { news: "소식", login_attempts: "로그인 시도" },
+    tables: { news: "소식", recruitments: "모집", login_attempts: "로그인 시도" },
   },
 ];
 

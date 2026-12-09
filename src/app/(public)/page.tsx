@@ -5,7 +5,8 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
 import { NewsList } from "@/components/home/NewsList";
 import { Section, SectionHead } from "@/components/layout/Section";
-import { getNews } from "@/lib/data/public";
+import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
+import { getNews, getRecruitment } from "@/lib/data/public";
 
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
@@ -44,7 +45,7 @@ const homeLinks = [
 ];
 
 export default async function HomePage() {
-  const news = await getNews();
+  const [news, recruitment] = await Promise.all([getNews(), getRecruitment()]);
 
   return (
     <>
@@ -52,9 +53,15 @@ export default async function HomePage() {
       <HomeHero />
 
       <Section>
-        {/* Five panels: three across, then two wider ones on desktop; on
+        {/* While a recruiting round is announced, its card first, across the row.
+            Then five panels: three across, then two wider ones on desktop; on
             tablets the last panel spans both columns. */}
         <div className="site-container grid grid-cols-6 gap-5 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-3">
+          <RecruitmentCard
+            notice={recruitment}
+            announcedOnly
+            className="col-span-6 reveal max-lg:col-span-2 max-sm:col-span-1"
+          />
           {homeLinks.map((link, index) => (
             <LinkPanel
               key={link.href}

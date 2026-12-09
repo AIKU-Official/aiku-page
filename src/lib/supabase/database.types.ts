@@ -1085,6 +1085,39 @@ export type Database = {
           },
         ]
       }
+      recruitments: {
+        Row: {
+          announced_from: string
+          announced_until: string
+          apply_url: string
+          closes_on: string
+          created_at: string
+          generation_number: number
+          id: string
+          opens_on: string
+        }
+        Insert: {
+          announced_from: string
+          announced_until: string
+          apply_url: string
+          closes_on: string
+          created_at?: string
+          generation_number: number
+          id?: string
+          opens_on: string
+        }
+        Update: {
+          announced_from?: string
+          announced_until?: string
+          apply_url?: string
+          closes_on?: string
+          created_at?: string
+          generation_number?: number
+          id?: string
+          opens_on?: string
+        }
+        Relationships: []
+      }
       seasons: {
         Row: {
           created_at: string

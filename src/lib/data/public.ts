@@ -1,6 +1,8 @@
 import "server-only";
 
 import { PERSON_MEMBER_SELECT, POSITION_SELECT } from "@/lib/members/positions";
+import type { RecruitmentNotice } from "@/lib/recruitment/phase";
+import { todayInKorea } from "@/lib/studio/timeline";
 import { createPublicClient } from "@/lib/supabase/public-client";
 import type { Aikuthon, Generation, NewsItem, Project, Season } from "@/lib/types";
 
@@ -23,6 +25,36 @@ export async function getNews(): Promise<NewsItem[]> {
 
   if (error) fail("소식", error.message);
   return (data ?? []).map(mapNews);
+}
+
+/**
+ * The recruiting round to announce: the earliest one whose announcement is
+ * not over yet by Korean date, or null. The page works out in the browser
+ * where the round stands at this moment, so it changes on time between rebuilds.
+ */
+export async function getRecruitment(): Promise<RecruitmentNotice> {
+  const checkedAt = Date.now();
+  const { data, error } = await createPublicClient()
+    .from("recruitments")
+    .select("generation_number, announced_from, opens_on, closes_on, announced_until, apply_url")
+    .gte("announced_until", todayInKorea(checkedAt))
+    .order("announced_from")
+    .limit(1)
+    .maybeSingle();
+  if (error) fail("모집 일정", error.message);
+  return {
+    round: data
+      ? {
+          generation: data.generation_number,
+          announcedFrom: data.announced_from,
+          opensOn: data.opens_on,
+          closesOn: data.closes_on,
+          announcedUntil: data.announced_until,
+          applyUrl: data.apply_url,
+        }
+      : null,
+    checkedAt,
+  };
 }
 
 export type ProjectArchive = {

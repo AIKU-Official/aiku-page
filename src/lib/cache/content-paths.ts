@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 // changes, these are the pages to rebuild at once. One table for every writer:
 // admin Server Actions and the import scripts (through /api/revalidate).
 
-export const CONTENT_KINDS = ["news", "projects", "members", "aikuthons"] as const;
+export const CONTENT_KINDS = ["news", "projects", "members", "aikuthons", "recruitments"] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 type Target = { path: string; type?: "page" };
@@ -20,6 +20,8 @@ const AFFECTED: Record<ContentKind, Target[]> = {
   members: [{ path: "/members" }, PROFILE],
   // Profiles list a member's AIKUTHON placings.
   aikuthons: [{ path: "/aikuthon" }, PROFILE],
+  // The open recruiting round is announced on the home page and on Contact.
+  recruitments: [{ path: "/" }, { path: "/contact" }],
 };
 
 export const isContentKind = (value: unknown): value is ContentKind =>

@@ -1,0 +1,174 @@
+"use client";
+
+import clsx from "clsx";
+import { useCallback, useSyncExternalStore } from "react";
+
+import { ButtonLink } from "@/components/ui/Button";
+import { ArrowUpRightIcon } from "@/components/ui/icons";
+import {
+  daysUntil,
+  nextPhaseChange,
+  recruitmentPeriod,
+  recruitmentPhase,
+  type Recruitment,
+  type RecruitmentNotice,
+  type RecruitmentPhase,
+} from "@/lib/recruitment/phase";
+import { instagramUrl } from "@/lib/site";
+
+/**
+ * "open|3": the round's phase and the days to its next step (opening while
+ * upcoming, closing while open); one string so React can compare it.
+ */
+const stateAt = (round: Recruitment | null, now: number) => {
+  const phase = recruitmentPhase(round, now);
+  const days =
+    round && phase === "upcoming"
+      ? daysUntil(round.opensOn, now)
+      : round && phase === "open"
+        ? daysUntil(round.closesOn, now)
+        : 0;
+  return `${phase}|${days}`;
+};
+
+/**
+ * Where the round stands, checked in the browser so the card changes on time
+ * between page rebuilds: at the moment the phase changes, each minute (for
+ * the days left) and when the tab comes back. The page as built shows the
+ * state when it was built (`checkedAt`) until it hydrates.
+ */
+function useRoundState({ round, checkedAt }: RecruitmentNotice) {
+  const subscribe = useCallback(
+    (change: () => void) => {
+      if (!round) return () => {};
+      let timer = 0;
+      const arm = () => {
+        const next = nextPhaseChange(round, Date.now());
+        if (next === null) return;
+        // A timeout cannot wait longer than about 24 days; it re-arms.
+        timer = window.setTimeout(
+          () => {
+            change();
+            arm();
+          },
+          Math.min(next - Date.now() + 50, 2 ** 31 - 1),
+        );
+      };
+      arm();
+      const minute = window.setInterval(change, 60_000);
+      document.addEventListener("visibilitychange", change);
+      return () => {
+        window.clearTimeout(timer);
+        window.clearInterval(minute);
+        document.removeEventListener("visibilitychange", change);
+      };
+    },
+    [round],
+  );
+  const state = useSyncExternalStore(
+    subscribe,
+    () => stateAt(round, Date.now()),
+    () => stateAt(round, checkedAt),
+  );
+  const [phase, days] = state.split("|");
+  return { phase: phase as RecruitmentPhase, days: Number(days) };
+}
+
+/** What the card says in each phase of a round. */
+function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: number) {
+  if (round && phase === "upcoming") {
+    return {
+      badge: `${round.generation}기 모집 예정`,
+      countdown: days <= 1 ? "내일 시작" : `시작 ${days}일 전`,
+      title: `AIKU ${round.generation}기 모집이 곧 시작합니다.`,
+      body: `아직 지원 기간이 아닙니다. ${recruitmentPeriod(round)} 지원할 수 있습니다.`,
+      apply: false,
+    };
+  }
+  if (round && phase === "open") {
+    return {
+      badge: `${round.generation}기 모집 중`,
+      countdown: days === 0 ? "오늘 마감" : `마감 ${days}일 전`,
+      title: `AIKU ${round.generation}기 학회원을 모집합니다.`,
+      body: `${recruitmentPeriod(round)} 지원할 수 있습니다.`,
+      apply: true,
+    };
+  }
+  if (round && phase === "closed") {
+    return {
+      badge: `${round.generation}기 모집 마감`,
+      countdown: null,
+      title: `AIKU ${round.generation}기 지원이 마감되었습니다.`,
+      body: "관심 가져 주셔서 감사합니다. 이번에 지원하지 못하셨다면 다음 기수 모집 때 지원해 주세요.",
+      apply: false,
+    };
+  }
+  return {
+    badge: "Recruitment",
+    countdown: null,
+    title: "현재 정규 모집 기간이 아닙니다.",
+    body: "다음 모집 공지가 확정되면 지원 기간, 대상, 지원 링크, 선발 절차를 이곳과 공식 채널에 업데이트합니다.",
+    apply: false,
+  };
+}
+
+/**
+ * The recruiting card, one for the home page and Contact. A round is
+ * announced before applications open ("곧 시작합니다"), invites applications
+ * while open, and says they have closed until its announcement ends; the
+ * days come from the round's row. Contact always shows the card (saying no
+ * round is open when there is none); the home page only while a round is
+ * announced.
+ */
+export function RecruitmentCard({
+  notice,
+  announcedOnly = false,
+  className,
+}: {
+  notice: RecruitmentNotice;
+  /** Show nothing while no round is announced (the home page). */
+  announcedOnly?: boolean;
+  /** Grid placement only. */
+  className?: string;
+}) {
+  const { round } = notice;
+  const { phase, days } = useRoundState(notice);
+  if (announcedOnly && phase === "none") return null;
+  const copy = copyFor(round, phase, days);
+
+  return (
+    <section
+      aria-label="모집 안내"
+      className={clsx(
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden card bg-linear-to-br from-green-50 to-white p-10 max-lg:grid-cols-1 max-sm:gap-5 max-sm:p-5",
+        className,
+      )}
+    >
+      <div>
+        <span className="inline-flex h-8 items-center gap-2 rounded-full bg-white px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
+          {copy.badge}
+          {copy.countdown ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-semibold">{copy.countdown}</span>
+            </>
+          ) : null}
+        </span>
+        <h2 className="mt-4">{copy.title}</h2>
+        <p className="mt-3 max-w-[640px] text-muted">{copy.body}</p>
+      </div>
+      {copy.apply && round ? (
+        <ButtonLink href={round.applyUrl} variant="dark" fullWidthOnMobile={false}>
+          지원하기
+          <ArrowUpRightIcon className="size-4" />
+        </ButtonLink>
+      ) : (
+        <ButtonLink href={instagramUrl} variant="dark" fullWidthOnMobile={false}>
+          공지 채널 보기
+          <ArrowUpRightIcon className="size-4" />
+        </ButtonLink>
+      )}
+    </section>
+  );
+}
