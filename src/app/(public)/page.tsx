@@ -15,8 +15,8 @@ const homeLinks = [
   {
     href: "/activities",
     label: "Activity",
-    title: "스터디, 세미나, 프로젝트",
-    description: "배운 것을 공유하고 실제 결과물로 연결합니다.",
+    title: "강의, 논문 리뷰, 프로젝트",
+    description: "직급에 맞춰 배우고 발표하며, 프로젝트로 결과를 만듭니다.",
   },
   {
     href: "/aikuthon",

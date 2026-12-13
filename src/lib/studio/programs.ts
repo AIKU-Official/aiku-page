@@ -40,7 +40,7 @@ export const PROGRAMS: Record<
   momentum: {
     kind: "momentum",
     label: "Momentum",
-    lead: "시니어가 분야별로 모여 논문을 읽고 발표합니다.",
+    lead: "주니어 Momentum과 시니어 Momentum으로 나뉘어 매주 논문을 읽고 발표합니다.",
     tone: {
       accent: "bg-sky-400",
       chip: "bg-sky-100 text-sky-800 border-sky-400/50",

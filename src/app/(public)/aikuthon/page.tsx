@@ -22,7 +22,7 @@ export default async function AikuthonPage() {
       <PageHero
         eyebrow="AIKUTHON"
         title="AIKU 자체 데이터톤"
-        lead="학회원들이 DeepIntoDeep, Momentum, 세미나와 프로젝트에서 배운 딥러닝을 직접 풀어보는 대회입니다. 운영진이 문제와 데이터셋을 만들고, 팀마다 하룻밤 동안 모델을 만들어 결과를 발표합니다."
+        lead="학회원들이 DeepIntoDeep, Momentum, Seminar와 Project에서 배운 딥러닝을 직접 풀어보는 대회입니다. 운영진이 문제와 데이터셋을 만들고, 팀마다 하룻밤 동안 모델을 만들어 결과를 발표합니다."
       />
 
       <Section>

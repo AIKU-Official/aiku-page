@@ -7,44 +7,61 @@ import {
   type Pill,
 } from "@/components/curriculum/CurriculumParts";
 import { Section, SectionHead } from "@/components/layout/Section";
+import { PROGRAMS } from "@/lib/studio/programs";
 
 const activity = (id: string) => `/activities#activity-${id}`;
 
+const deepIntoDeep = PROGRAMS.deepintodeep.label;
+const momentum = PROGRAMS.momentum.label;
+const seminar = PROGRAMS.seminar.label;
+
 const juniorPills: Pill[] = [
-  { label: "DeepIntoDeep", href: activity("deepintodeep") },
-  { label: "Seminar", href: activity("seminar") },
-  { label: "Study", href: activity("study") },
-  { label: "JUNIORTHON" },
+  { label: deepIntoDeep, href: activity("deepintodeep") },
+  { label: `주니어 ${momentum}`, href: activity("momentum") },
+  { label: seminar, href: activity("seminar") },
+  { label: "주니어 Project", href: activity("project") },
+  { label: "JUNIORTHON", href: activity("juniorthon") },
   { label: "AIKUTHON", href: activity("aikuthon") },
 ];
 
 const seniorPills: Pill[] = [
-  { label: "Momentum", href: activity("momentum") },
-  { label: "Seminar", href: activity("seminar") },
-  { label: "Project", href: activity("project") },
-  { label: "Study", href: activity("study") },
+  { label: `시니어 ${momentum}`, href: activity("momentum") },
+  { label: seminar, href: activity("seminar") },
+  { label: "시니어 Project", href: activity("project") },
   { label: "AIKUTHON", href: activity("aikuthon") },
 ];
 
-/** How a year in AIKU is organised: the two tracks, what each includes, and the weekly sessions. */
+/**
+ * How a year in AIKU is organised: the two ranks and the tracks through them,
+ * what each rank does, and the weekly sessions in the break and in term.
+ * Activity runs in half-years, a break and the term after it; the copy says
+ * 반년 rather than 시즌, which on this site names the four stored seasons.
+ */
 export function CurriculumSections() {
   return (
     <>
       <Section id="curriculum" className="scroll-mt-(--header-height)">
         <div className="site-container">
-          <SectionHead eyebrow="2-Track System" title="2-Track으로 AIKU 활동을 이어갑니다." />
+          <SectionHead eyebrow="2-Track System" title="2-Track으로 1년의 활동을 이어갑니다.">
+            AIKU는 주니어와 시니어 두 직급으로 운영됩니다. 활동은 방학과 이어지는 학기를 묶은 반년
+            단위로 진행되며, 1년 동안 활동하는 것이 원칙입니다.
+          </SectionHead>
           <div className="grid gap-5 max-sm:gap-3">
             <figure className="reveal card p-8 max-sm:p-3">
               <TrackDiagram />
             </figure>
             <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1 max-sm:gap-3">
               <TrackCard label="Track 1" title="Junior 0.5년 + Senior 0.5년">
-                딥러닝 기초를 다지는 주니어 활동을 거친 뒤, 프로젝트와 논문 중심의 시니어 활동으로
-                이어지는 흐름입니다.
+                딥러닝 입문 단계인 주니어로 반년 동안 지정된 교육과 활동을 이수합니다. 활동점수가
+                기준을 넘으면 시니어로 승급해 남은 반년을 시니어로 활동합니다.
               </TrackCard>
               <TrackCard label="Track 2" title="Senior 1년">
-                이미 딥러닝 기초를 갖춘 학회원이 시니어 활동을 1년 동안 이어가며 프로젝트와 학술
-                활동에 집중하는 흐름입니다.
+                이미 딥러닝 기초를 갖춘 학회원이 처음부터 시니어로 1년 동안 심화 학술 활동과
+                프로젝트를 이끕니다.
+              </TrackCard>
+              <TrackCard label="After 1 Year" title="OB 수료" className="col-span-full">
+                1년을 마친 학회원은 OB로 수료합니다. 이후에도 회비를 내면 활동 OB로 정기활동에
+                자율적으로 참여할 수 있습니다.
               </TrackCard>
             </div>
           </div>
@@ -53,57 +70,124 @@ export function CurriculumSections() {
 
       <Section soft>
         <div className="site-container">
-          <SectionHead eyebrow="Tracks" title="트랙별 활동 구성" />
+          <SectionHead eyebrow="Roles" title="직급별 활동 구성" />
           <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1 max-sm:gap-3">
             <CurriculumCard
               eyebrow="Junior"
-              title="딥러닝 기초와 학회 적응을 위한 한 학기"
+              title="딥러닝 기초를 다지는 입문 과정"
               pills={juniorPills}
               pillsLabel="주니어 활동"
-            />
+            >
+              방학에는 {deepIntoDeep}으로 딥러닝 기초 이론을 체계적으로 배우고, 주니어 {momentum}
+              에서 논문을 읽고 발표합니다. 학기에는 기술학술부가 발제한 프로젝트 하나를 팀으로
+              진행하고, JUNIORTHON과 AIKUTHON에 참가합니다.
+            </CurriculumCard>
             <CurriculumCard
               eyebrow="Senior"
-              title="논문 리뷰와 프로젝트 중심의 심화 활동"
+              title="논문 리뷰와 프로젝트를 이끄는 심화 과정"
               pills={seniorPills}
               pillsLabel="시니어 활동"
-            />
+            >
+              시니어 {momentum}과 {seminar} 발표를 맡고, 방학과 학기마다 프로젝트를 하나씩
+              진행합니다. 프로젝트는 시니어 전원이 주제를 발제하고 투표로 팀을 꾸립니다. 또한 집행부
+              부서(기획부, 재정총무부, 대외협력부, 홍보전략부, 기술학술부) 중 한 곳에 소속되어 학회
+              운영을 함께합니다.
+            </CurriculumCard>
           </div>
         </div>
       </Section>
 
       <Section>
         <div className="site-container">
-          <SectionHead eyebrow="Regular Activities" title="AIKU 정기활동" />
-          <div className="grid gap-5 max-sm:gap-3" role="group" aria-label="AIKU 목요일 활동 흐름">
-            <CalendarRow label="방학 목요일" title="트랙별 세션 후 공통 세미나">
+          <SectionHead eyebrow="Regular Activities" title="AIKU 정기활동">
+            모든 정기활동과 필수 행사는 대면으로 진행하며 참석이 원칙입니다. 출결은 활동점수로
+            관리합니다.
+          </SectionHead>
+          <div className="grid gap-5 max-sm:gap-3" role="group" aria-label="AIKU 주간 활동">
+            <CalendarRow label="방학 중" title={`직급별 세션과 공통 ${seminar}`}>
               <CalendarLane
                 audience="Junior"
-                activity="DeepIntoDeep"
+                activity={deepIntoDeep}
                 href={activity("deepintodeep")}
+                when="화·목 16:00–18:00"
               >
-                딥러닝 기초 이론과 응용 방법론을 체계적으로 학습합니다.
+                딥러닝 기초 이론과 응용 방법론을 열두 번에 걸쳐 체계적으로 배웁니다.
               </CalendarLane>
-              <CalendarLane audience="Senior" activity="Momentum" href={activity("momentum")}>
-                논문 내용 자체에 집중하는 심화 리뷰 세션을 진행합니다.
+              <CalendarLane
+                audience="Senior"
+                activity={`시니어 ${momentum}`}
+                href={activity("momentum")}
+                when="목 17:00–18:00"
+              >
+                논문 내용 자체에 집중하는 심화 리뷰를 진행합니다.
+              </CalendarLane>
+              <CalendarLane
+                audience="Junior"
+                activity={`주니어 ${momentum}`}
+                href={activity("momentum")}
+                when="화 19:00–20:00"
+              >
+                논문을 함께 읽고 돌아가며 리뷰를 발표합니다.
+              </CalendarLane>
+              <CalendarLane
+                audience="Senior"
+                activity="시니어 Project"
+                href={activity("project")}
+                when="방학 동안"
+              >
+                팀 프로젝트 하나를 진행하고, 방학 마지막 {seminar}에서 결과를 발표합니다.
               </CalendarLane>
               <CalendarLane
                 audience="All Members"
-                activity="Seminar"
+                activity={seminar}
                 href={activity("seminar")}
-                shared
+                when="목 19:00–21:00"
               >
-                주니어와 시니어가 함께 모여 지식을 공유하고 프로젝트와 스터디를 점검합니다.
+                주니어와 시니어가 함께 모여 지식을 공유하고 한 주간의 활동을 점검합니다.
               </CalendarLane>
             </CalendarRow>
 
-            <CalendarRow label="학기 중 목요일" title="전 학회원 공통 세미나" single>
+            <CalendarRow label="학기 중" title={`직급별 세션과 공통 ${seminar}`}>
+              <CalendarLane
+                audience="Junior"
+                activity={`주니어 ${momentum}`}
+                href={activity("momentum")}
+                when="화 19:00–20:00"
+              >
+                방학에 이어 논문 리뷰를 계속합니다.
+              </CalendarLane>
+              <CalendarLane
+                audience="Senior"
+                activity={`시니어 ${momentum}`}
+                href={activity("momentum")}
+                when="화 19:00–20:00"
+              >
+                주니어 {momentum}과 같은 시간에 따로 진행합니다.
+              </CalendarLane>
+              <CalendarLane
+                audience="Junior"
+                activity="주니어 Project"
+                href={activity("project")}
+                when="학기 동안"
+              >
+                기술학술부가 발제한 프로젝트 하나를 팀으로 진행합니다.
+              </CalendarLane>
+              <CalendarLane
+                audience="Senior"
+                activity="시니어 Project"
+                href={activity("project")}
+                when="학기 동안"
+              >
+                시니어가 직접 발제한 주제로 팀을 꾸려 프로젝트 하나를 진행합니다.
+              </CalendarLane>
               <CalendarLane
                 audience="All Members"
-                activity="Seminar"
+                activity={seminar}
                 href={activity("seminar")}
-                shared
+                when="목 19:00–21:00"
               >
-                전 학회원이 함께 모여 딥러닝 지식을 공유하고 한 주간의 활동을 점검합니다.
+                전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 주니어와
+                시니어 Project의 결과를 발표합니다.
               </CalendarLane>
             </CalendarRow>
           </div>
