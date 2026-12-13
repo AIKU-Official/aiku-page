@@ -77,9 +77,8 @@ export default function ActivitiesPage() {
 
       <Section soft>
         <div className="site-container">
-          <SectionHead eyebrow="Events" title="행사 및 교류 활동">
-            OT, MT, 정기 Conference, 연합 Conference, Invited Talk는 모든 학회원이 참석하는 필수
-            행사입니다.
+          <SectionHead eyebrow="Events" title="Conference와 대회">
+            정기 Conference와 AIKUTHON에는 모든 학회원이, JUNIORTHON에는 모든 주니어가 참가합니다.
           </SectionHead>
 
           <ActivityList>
@@ -112,6 +111,27 @@ export default function ActivitiesPage() {
               주니어 학회원이 참가하는 대회로, AIKUTHON과 함께 반년마다 한 번씩 열립니다.
               DeepIntoDeep과 주니어 Momentum에서 배운 딥러닝을 팀으로 직접 적용해 봅니다.
             </ActivityRow>
+          </ActivityList>
+        </div>
+      </Section>
+
+      <Section>
+        <div className="site-container">
+          <SectionHead eyebrow="Networking Day" title="함께 어울리는 교류 행사">
+            학회원끼리, 그리고 학회 밖과 교류하는 행사를 통틀어 Networking Day라고 부릅니다. 이
+            가운데 OT, MT, HAYAKU, Invited Talk는 모든 학회원이 참석하는 필수 행사입니다.
+          </SectionHead>
+
+          <ActivityList>
+            <ActivityRow id="activity-ot" label="OT" title="새 학회원을 맞는 오리엔테이션">
+              새 학회원이 들어오면 오리엔테이션으로 활동을 시작합니다. 뒤풀이까지 함께하며 주니어와
+              시니어가 처음 인사를 나누는 자리입니다.
+            </ActivityRow>
+
+            <ActivityRow id="activity-mt" label="MT" title="1박 2일 동안 함께 지내는 자리">
+              학회원이 1박 2일 동안 함께 지내며 가까워지는 자리입니다. 주니어와 시니어가 모두
+              참석하고, 활동 OB도 함께할 수 있습니다.
+            </ActivityRow>
 
             <ActivityRow
               id="activity-hayaku"
@@ -130,11 +150,6 @@ export default function ActivitiesPage() {
             >
               현업에서 일하는 연구원과 개발자를 초청해 강연을 듣고, 실무와 연구에 대한 질문을 나누는
               자리입니다.
-            </ActivityRow>
-
-            <ActivityRow id="activity-ot-mt" label="OT · MT" title="새 학회원과 함께 시작하는 자리">
-              새 학회원이 들어오면 오리엔테이션과 1박 2일 MT로 활동을 시작합니다. 주니어와 시니어가
-              모두 참석하고, 활동 OB도 함께할 수 있습니다.
             </ActivityRow>
 
             <ActivityRow
