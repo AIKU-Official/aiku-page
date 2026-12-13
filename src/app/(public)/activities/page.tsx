@@ -118,8 +118,9 @@ export default function ActivitiesPage() {
       <Section>
         <div className="site-container">
           <SectionHead eyebrow="Networking Day" title="함께 어울리는 교류 행사">
-            학회원끼리, 그리고 학회 밖과 교류하는 행사를 통틀어 Networking Day라고 부릅니다. 이
-            가운데 OT, MT, HAYAKU, Invited Talk는 모든 학회원이 참석하는 필수 행사입니다.
+            Networking Day는 학회원 사이의 친목을 다지고 학회 밖과 교류하는 행사로, 아래와 같은
+            행사가 있습니다. 이 가운데 OT, MT, HAYAKU, Invited Talk는 모든 학회원이 참석하는 필수
+            행사입니다.
           </SectionHead>
 
           <ActivityList>
