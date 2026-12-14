@@ -16,35 +16,38 @@ export const metadata: Metadata = {
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
 
-/** Who may apply: everyone, then each rank. */
+/**
+ * Who may apply: everyone, then each rank. A word joiner (U+2060) on either
+ * side of a time range's dash keeps "16:00–18:00" on one line.
+ */
 const eligibility = [
   {
     eyebrow: "All Applicants",
     title: "공통 자격",
     items: [
-      "고려대학교 서울캠퍼스 재학생·휴학생 (학부·대학원, 학과 무관)",
-      "매주 목요일 Seminar(19:00–21:00)와 직급별 Momentum에 참여할 수 있는 분",
-      "1년 이상 활동할 수 있는 분 (첫 반년 이후에는 사유가 있으면 휴회할 수 있습니다)",
-      "선형대수학·통계학 지식이 있고 Python에 능숙한 분",
+      "고려대학교 서울캠퍼스 재학생 및 휴학생 (학부·대학원, 학과 무관)",
+      "매주 목요일 Seminar(19:00\u2060–\u206021:00)와 직급별 Momentum에 참여할 수 있는 분",
+      "1년 이상 활동할 수 있는 분 (첫 반년 이후에는 사유가 있을 경우 휴회 가능)",
+      "선형대수학·통계학 지식을 갖추고 Python을 능숙하게 다룰 수 있는 분",
     ],
   },
   {
     eyebrow: "Junior",
     title: "주니어",
     items: [
-      "딥러닝 지식이 없더라도 딥러닝에 확실한 열정과 관심이 있는 분",
-      "딥러닝 모델을 어느 정도 다루지만 기초 이론을 더 깊이 공부하고 싶은 분",
-      "방학 중 DeepIntoDeep(매주 화·목 16:00–18:00)에 성실히 참여할 수 있는 분",
+      "딥러닝에 대한 기초 지식을 갖추고, 딥러닝 학습에 뚜렷한 열의와 관심을 지닌 분",
+      "딥러닝 모델을 다뤄 본 경험이 있으며, 기초 이론을 보다 깊이 학습하고자 하는 분",
+      "방학 중 DeepIntoDeep(매주 화·목 16:00\u2060–\u206018:00)에 성실히 참여할 수 있는 분",
     ],
   },
   {
     eyebrow: "Senior",
     title: "시니어",
     items: [
-      "학부 수준의 딥러닝 강의를 듣고 잘 이해했거나, 딥러닝 전반의 지식을 갖춘 분",
+      "학부 수준의 딥러닝 강의를 수강하여 그 내용을 충분히 이해하고 있거나, 딥러닝 전반에 대한 지식을 갖춘 분",
       "PyTorch로 딥러닝 모델을 직접 구현해 보았거나 프로젝트 경험이 있는 분",
-      "딥러닝 논문을 읽으며 공부해 본 경험이 있는 분",
-      "시니어 Project를 발제·리드하고 Seminar·시니어 Momentum 발표를 맡을 수 있는 분",
+      "딥러닝 논문을 읽고 공부해 본 경험이 있는 분",
+      "시니어 Project를 발제·리드하고 Seminar·시니어 Momentum 발표를 맡을 역량을 갖춘 분",
     ],
   },
 ];
@@ -78,7 +81,7 @@ export default async function ContactPage() {
               <article key={group.eyebrow} className="reveal card p-7 max-sm:p-5">
                 <Eyebrow spacing="tight">{group.eyebrow}</Eyebrow>
                 <h3>{group.title}</h3>
-                <ul className="mt-4 grid list-disc gap-2 pl-5 text-body marker:text-line-strong max-sm:mt-3">
+                <ul className="mt-4 grid list-disc gap-2 pl-5 text-pretty text-body marker:text-line-strong max-sm:mt-3">
                   {group.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
