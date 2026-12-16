@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import type { ProjectPerson } from "@/lib/types";
 
-import { PersonName } from "./PersonName";
+import { PersonNames } from "./PersonName";
 import { RANK_TONES, RankPill } from "@/components/ui/ranks";
 import { isPhone } from "@/lib/ui/viewport";
 import type { Rank } from "@/lib/ranks";
@@ -48,12 +48,7 @@ function People({ people }: { people: ProjectPerson[] }) {
           <div key={role} className="flex gap-3">
             <dt className="w-9 shrink-0 text-muted">{role === "leader" ? "팀장" : "팀원"}</dt>
             <dd className="min-w-0 text-body">
-              {group.map((person, index) => (
-                <Fragment key={person.name}>
-                  {index ? ", " : null}
-                  <PersonName person={person} />
-                </Fragment>
-              ))}
+              <PersonNames people={group} />
             </dd>
           </div>
         ) : null;
