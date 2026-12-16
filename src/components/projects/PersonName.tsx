@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
@@ -98,4 +98,14 @@ export function PersonName({ person }: { person: ProjectPerson }) {
       {open ? <ProfileModal memberId={member.id} onClose={close} /> : null}
     </>
   );
+}
+
+/** Names separated by commas, each a PersonName (projects' people, AIKUTHON winners and organizers). */
+export function PersonNames({ people }: { people: ProjectPerson[] }) {
+  return people.map((person, index) => (
+    <Fragment key={person.name}>
+      {index ? ", " : null}
+      <PersonName person={person} />
+    </Fragment>
+  ));
 }

@@ -12,7 +12,7 @@ import {
   mapProfile,
   MAX_AVATAR_BYTES,
   type MemberProfile,
-  type ProfileAward,
+  type ProfileAikuthon,
   type ProfileLecture,
   type ProfileProject,
   type ProfileSubject,
@@ -30,6 +30,8 @@ import { signedInMember } from "@/lib/members/signed-in";
 import { UPLOAD_BUCKET } from "@/lib/storage/public-url";
 import { removeObjects } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
+import type { Tables } from "@/lib/supabase/database.types";
+import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { PROGRAMS } from "@/lib/studio/programs";
 import { MEMBER_GRADES, type MemberGrade } from "@/lib/types";
 import { avatarUploadSchema, idSchema, profileSchema } from "@/lib/validators";
@@ -40,8 +42,8 @@ export type ProfilePage = {
   profile: MemberProfile;
   /** Filled from the project records, newest season first. */
   projects: ProfileProject[];
-  /** Filled from the AIKUTHON award records, newest first. */
-  awards: ProfileAward[];
+  /** AIKUTHONs placed at or run, from the award and organizer records, newest first. */
+  aikuthons: ProfileAikuthon[];
   /** Filled from the DeepIntoDeep lectures the member gave, newest first. */
   lectures: ProfileLecture[];
 };
@@ -86,26 +88,40 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
       };
     });
 
-  const won = unwrap(
-    await db
+  const EVENT = "aikuthons(id, edition, name, task_title, starts_on)";
+  const [won, ran] = await Promise.all([
+    db
       .from("aikuthon_award_members")
-      .select(
-        "aikuthon_awards(rank, team_name, aikuthons(id, edition, name, task_title, starts_on))",
-      )
+      .select(`aikuthon_awards(rank, team_name, ${EVENT})`)
       .eq("member_id", memberId),
-  );
-  const awards = (won ?? [])
-    .map((entry) => entry.aikuthon_awards)
-    .filter((award) => isRank(award.rank))
-    .sort((a, b) => b.aikuthons.starts_on.localeCompare(a.aikuthons.starts_on))
-    .map((award): ProfileAward => ({
-      anchor: `aikuthon-${award.aikuthons.edition ?? award.aikuthons.id}`,
-      event: award.aikuthons.name,
-      task: award.aikuthons.task_title,
-      month: award.aikuthons.starts_on.slice(0, 7).replace("-", "."),
-      rank: award.rank as Rank,
-      teamName: award.team_name,
-    }));
+    db.from("aikuthon_organizers").select(EVENT).eq("member_id", memberId),
+  ]);
+  type Event = Pick<Tables<"aikuthons">, "id" | "edition" | "name" | "task_title" | "starts_on">;
+  const about = (event: Event) => ({
+    anchor: aikuthonAnchor(event),
+    event: event.name,
+    task: event.task_title,
+    month: event.starts_on.slice(0, 7).replace("-", "."),
+    startsOn: event.starts_on,
+  });
+  const aikuthons: ProfileAikuthon[] = [
+    ...(unwrap(won) ?? [])
+      .map((entry) => entry.aikuthon_awards)
+      .filter((award) => isRank(award.rank))
+      .map((award) => ({
+        ...about(award.aikuthons),
+        part: "award" as const,
+        rank: award.rank as Rank,
+        teamName: award.team_name,
+      })),
+    ...(unwrap(ran) ?? []).map((entry) => ({
+      ...about(entry.aikuthons),
+      part: "organizer" as const,
+    })),
+  ]
+    // Newest first; at one event, a placing before running it.
+    .sort((a, b) => b.startsOn.localeCompare(a.startsOn) || a.part.localeCompare(b.part))
+    .map(({ startsOn: _startsOn, ...entry }) => entry);
 
   const lectured = unwrap(
     await db
@@ -129,7 +145,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
 
   return {
     projects,
-    awards,
+    aikuthons,
     lectures,
     subject: {
       id: row.id,

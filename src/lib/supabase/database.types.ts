@@ -246,6 +246,48 @@ export type Database = {
           },
         ]
       }
+      aikuthon_organizers: {
+        Row: {
+          aikuthon_id: string
+          created_at: string
+          id: string
+          member_id: string | null
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          aikuthon_id: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          aikuthon_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aikuthon_organizers_aikuthon_id_fkey"
+            columns: ["aikuthon_id"]
+            isOneToOne: false
+            referencedRelation: "aikuthons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aikuthon_organizers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       aikuthon_partners: {
         Row: {
           aikuthon_id: string

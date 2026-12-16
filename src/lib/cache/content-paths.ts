@@ -18,7 +18,7 @@ const AFFECTED: Record<ContentKind, Target[]> = {
   // Profiles list a member's projects and their summaries.
   projects: [{ path: "/projects" }, { path: "/projects/[id]", type: "page" }, PROFILE],
   members: [{ path: "/members" }, PROFILE],
-  // Profiles list a member's AIKUTHON placings.
+  // Profiles list the AIKUTHONs a member placed at or ran.
   aikuthons: [{ path: "/aikuthon" }, PROFILE],
   // The open recruiting round is announced on the home page and on Contact.
   recruitments: [{ path: "/" }, { path: "/contact" }],

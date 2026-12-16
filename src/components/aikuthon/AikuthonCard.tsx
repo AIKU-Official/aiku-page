@@ -1,10 +1,11 @@
 import clsx from "clsx";
 import { Fragment } from "react";
 
-import { PersonName } from "@/components/projects/PersonName";
+import { PersonNames } from "@/components/projects/PersonName";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
+import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import type { Aikuthon } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
@@ -38,9 +39,9 @@ export function formatDates(
 /**
  * One AIKUTHON. Every card has the same parts in the same order: date (and,
  * for a joint event held in an edition's place, which edition it replaced),
- * name, task and its field tags, the same two facts (진행, 평가) plus 주관
- * and 후원 when the event had them, then the 1st to 3rd places. A fact that
- * was not recorded shows a dash rather than disappearing.
+ * name, task and its field tags, the facts 진행 and 평가, 주관 and 후원 when
+ * the event had them, 운영 (the people who ran it), then the 1st to 3rd
+ * places. A fact that was not recorded shows a dash rather than disappearing.
  */
 export function AikuthonCard({ event }: { event: Aikuthon }) {
   const partners = (role: "co_host" | "sponsor") =>
@@ -59,10 +60,7 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
   const replaces = event.kind === "joint" && event.edition !== null;
 
   return (
-    <article
-      id={`aikuthon-${event.edition ?? event.id}`}
-      className="scroll-mt-28 card p-8 max-sm:p-5"
-    >
+    <article id={aikuthonAnchor(event)} className="scroll-mt-28 card p-8 max-sm:p-5">
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -110,6 +108,11 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
             </dd>
           </Fragment>
         ))}
+        {/* Every event had organizers, so an empty list is a gap in the record: a dash. */}
+        <dt className="text-muted">운영</dt>
+        <dd className={clsx("min-w-0", event.organizers.length ? "text-body" : "text-muted")}>
+          {event.organizers.length ? <PersonNames people={event.organizers} /> : "—"}
+        </dd>
       </dl>
 
       <div className="mt-6 border-t border-soft-line pt-5 max-sm:mt-4 max-sm:pt-4">
@@ -129,12 +132,7 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
                   </span>
                 ) : null}
                 <span className="text-small text-body">
-                  {award.people.map((person, i) => (
-                    <Fragment key={person.name}>
-                      {i ? ", " : null}
-                      <PersonName person={person} />
-                    </Fragment>
-                  ))}
+                  <PersonNames people={award.people} />
                 </span>
               </li>
             ))}
