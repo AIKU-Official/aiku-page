@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getProgramSessions, type ProgramSession, type ProgramTalk } from "@/actions/studio";
 import { PersonName } from "@/components/projects/PersonName";
+import { buttonClassName } from "@/components/ui/Button";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { Pill } from "@/components/ui/Pill";
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "@/components/ui/icons";
@@ -275,21 +276,24 @@ function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: 
               </div>
             ) : null}
             {talk.files.length ? (
-              // Its slides, saved under their own names as project slides are.
-              <ul className="mt-1 grid gap-1" aria-label="발표자료">
-                {talk.files.map((file) => (
-                  <li key={file.path} className="min-w-0">
-                    <a
-                      href={storageDownloadUrl(file.path, file.name)}
-                      title={file.name}
-                      className="inline-flex max-w-full items-center gap-1.5 text-small font-semibold text-green-800 hover:underline"
-                    >
-                      <DownloadIcon className="size-3.5 shrink-0" />
-                      <span className="truncate">{file.name}</span>
-                    </a>
-                  </li>
+              // Its slides as buttons like a project's, downloaded under their own names.
+              <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="발표자료">
+                {talk.files.map((file, i) => (
+                  <a
+                    key={file.path}
+                    href={storageDownloadUrl(file.path, file.name)}
+                    title={file.name}
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                      fullWidthOnMobile: false,
+                    })}
+                  >
+                    <DownloadIcon className="size-4" />
+                    {talk.files.length > 1 ? `발표자료 PDF ${i + 1}` : "발표자료 PDF"}
+                  </a>
                 ))}
-              </ul>
+              </div>
             ) : null}
           </li>
         );
