@@ -16,6 +16,10 @@ Sources (NOTION_TOKEN, read only):
   * Each "<season> DeepIntoDeep" page's 커리큘럼 table (구분 | 주제 | 발표자):
     row "5회" becomes the talk of that season's DeepIntoDeep session numbered 5.
 
+A Momentum run that names its tracks (program_run_tracks) needs one of them
+on every talk: when Notion gives none, or one the run does not name, the
+stored track stays, and a new talk without one is reported and not written.
+
 Talks are keyed by their Notion block, so running this again updates rather
 than duplicates; a session's talks that are no longer in Notion are removed.
 Speakers are matched to the roster by exact name; a name shared by two
@@ -158,9 +162,14 @@ def read_talks(blocks, section_track, out):
 
 
 sessions = db.get(
-    "/rest/v1/activity_sessions?select=id,kind,title,notion_page_id,season_id"
+    "/rest/v1/activity_sessions?select=id,kind,title,notion_page_id,season_id,run_id"
     "&kind=in.(seminar,momentum)&notion_page_id=not.is.null&order=held_on"
 )
+# The tracks each run names, and the track each stored talk has.
+run_tracks = defaultdict(set)
+for row in db.get("/rest/v1/program_run_tracks?select=run_id,tag_id"):
+    run_tracks[row["run_id"]].add(row["tag_id"])
+stored_track = {t["source_key"]: t["track_tag_id"] for t in db.get("/rest/v1/session_talks?select=source_key,track_tag_id&source_key=not.is.null")}
 plans = []  # (session, [talk rows])
 counts = Counter()
 for session in sessions:
@@ -172,13 +181,27 @@ for session in sessions:
             if guess:
                 report["발표자가 비어 있고 파일 이름에만 이름이 있음 (적용 안 함)"].append(f"{session['title']}: {guess}")
             continue
+        key = "notion:" + talk["key"]
         track = None
         if session["kind"] == "momentum" and talk["track"]:
             track = track_of.get(talk["track"].strip().lower())
             if not track:
                 report["태그에 없는 트랙"].append(f"{session['title']}: {talk['track']}")
+        named = run_tracks.get(session["run_id"], set())
+        label = f"{session['title']}: {talk['title'] or ', '.join(talk['speakers'])}"
+        if named and track not in named:
+            # The run's rule wins over Notion: keep the stored track, or skip a new talk.
+            if stored_track.get(key) in named:
+                report["노션에 트랙이 없거나 시즌 트랙이 아님 (저장된 트랙 유지)"].append(label)
+                track = stored_track[key]
+            else:
+                report["트랙이 없어 넣지 않은 Momentum 발표"].append(label)
+                continue
+        elif not named and track:
+            report["트랙을 정하지 않은 시즌이라 트랙을 넣지 않음"].append(label)
+            track = None
         rows.append({
-            "source_key": "notion:" + talk["key"],
+            "source_key": key,
             "title": talk["title"],
             "keywords": talk["keywords"],
             "track_tag_id": track,

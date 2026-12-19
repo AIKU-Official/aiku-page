@@ -906,6 +906,42 @@ export type Database = {
           },
         ]
       }
+      program_run_tracks: {
+        Row: {
+          created_at: string
+          run_id: string
+          sort_order: number
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          run_id: string
+          sort_order?: number
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          run_id?: string
+          sort_order?: number
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_run_tracks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "program_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_run_tracks_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       program_runs: {
         Row: {
           created_at: string
@@ -1328,6 +1364,7 @@ export type Database = {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] }
         Returns: undefined
       }
+      check_run_tracks: { Args: { run: string }; Returns: undefined }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string
