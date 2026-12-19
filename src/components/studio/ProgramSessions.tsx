@@ -190,7 +190,7 @@ function SessionCard({
         <span className={clsx("text-small tabular-nums", upcoming ? "text-muted" : "text-body")}>
           {formatDay(session.date)}
           {session.date === now ? (
-            <Pill tone="bg-ink text-white" className="ml-2">
+            <Pill tone="bg-ink text-surface" className="ml-2">
               오늘
             </Pill>
           ) : null}

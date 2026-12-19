@@ -2,15 +2,17 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import {
+  headerMenuItemClassName as itemClassName,
+  headerMenuPanelClassName,
+  useDismiss,
+} from "@/components/layout/header-menu";
 import { Avatar } from "@/components/ui/Avatar";
 import { startTrail } from "@/lib/navigation/trail";
 import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
-
-const itemClassName =
-  "flex h-10 w-full items-center rounded-control px-3 text-left text-[0.9375rem] font-medium transition-colors max-lg:h-12 max-lg:text-[1.0625rem]";
 
 /**
  * Signed-in replacement for the header's Login link. On wide screens the
@@ -26,21 +28,7 @@ export function AccountMenu({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  useDismiss(open, setOpen, rootRef);
 
   const close = () => {
     setOpen(false);
@@ -77,14 +65,7 @@ export function AccountMenu({
         </span>
       </div>
 
-      <div
-        role="menu"
-        className={clsx(
-          "max-lg:grid max-lg:gap-1",
-          "lg:absolute lg:top-[calc(100%+0.5rem)] lg:right-0 lg:w-44 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-1.5 lg:shadow-[0_12px_32px_rgb(29_29_29/0.1)]",
-          !open && "lg:hidden",
-        )}
-      >
+      <div role="menu" className={clsx(headerMenuPanelClassName, !open && "lg:hidden")}>
         <Link
           href="/profile"
           role="menuitem"

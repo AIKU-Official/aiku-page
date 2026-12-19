@@ -188,12 +188,12 @@ export function ProjectArchive({
                     className={clsx(
                       "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-label transition-[border-color,background-color,color]",
                       tags.includes(tag)
-                        ? "border-ink bg-ink text-white"
+                        ? "border-ink bg-ink text-surface"
                         : "border-line bg-surface text-body hover:border-line-strong hover:text-ink",
                     )}
                   >
                     {tag}
-                    <span className={tags.includes(tag) ? "text-white/70" : "text-muted"}>
+                    <span className={tags.includes(tag) ? "text-surface/70" : "text-muted"}>
                       {count}
                     </span>
                   </button>

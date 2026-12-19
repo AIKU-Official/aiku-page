@@ -19,7 +19,7 @@ export function Avatar({
   return (
     <span
       className={clsx(
-        "inline-flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-[#e3e5e8] text-[#b3b8bf]",
+        "inline-flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-avatar text-avatar-mark",
         className,
       )}
     >

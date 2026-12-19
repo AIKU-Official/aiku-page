@@ -275,7 +275,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
                   className={clsx(
                     "inline-flex size-6 items-center justify-center rounded-full text-small font-semibold",
                     day.iso === today
-                      ? "bg-ink text-white"
+                      ? "bg-ink text-surface"
                       : clsx(
                           tone ?? (past ? "text-muted" : "text-ink"),
                           tone && (past ? "opacity-50" : "opacity-85"),

@@ -99,7 +99,7 @@ export function Checkbox({ className, ...props }: Omit<ComponentProps<"input">, 
       <svg
         aria-hidden="true"
         viewBox="0 0 16 16"
-        className="pointer-events-none absolute inset-0 m-auto size-3 text-white opacity-0 transition-opacity peer-checked:opacity-100"
+        className="pointer-events-none absolute inset-0 m-auto size-3 text-surface opacity-0 transition-opacity peer-checked:opacity-100"
         fill="none"
         stroke="currentColor"
         strokeWidth="2.2"
