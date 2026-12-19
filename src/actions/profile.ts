@@ -4,7 +4,6 @@ import { randomBytes } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 
-import type { SignedUpload } from "@/actions/uploads";
 import { unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
 import {
@@ -18,17 +17,16 @@ import {
   type ProfileSubject,
 } from "@/lib/members/profile";
 import {
-  CONTENT_TYPES,
   createObjectKey,
   fileExtension,
   IMAGE_EXTENSIONS,
   isObjectKeyOf,
+  type SignedUpload,
 } from "@/lib/storage/keys";
 import { formatPositions, POSITION_SELECT } from "@/lib/members/positions";
 import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
-import { UPLOAD_BUCKET } from "@/lib/storage/public-url";
-import { removeObjects } from "@/lib/storage/server";
+import { removeObjects, signedUpload } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { PROGRAMS } from "@/lib/studio/programs";
 import { MEMBER_GRADES, type MemberGrade } from "@/lib/types";
@@ -229,13 +227,7 @@ export async function requestAvatarUpload(input: unknown): Promise<ActionResult<
     if (!memberId) return NOT_A_MEMBER;
 
     const path = createObjectKey("members", memberId, name, randomBytes(3).toString("hex"));
-    const { data, error } = await db.storage.from(UPLOAD_BUCKET).createSignedUploadUrl(path);
-    if (error || !data) throw new Error(`createSignedUploadUrl failed: ${error?.message}`);
-    return {
-      ok: true,
-      message: "",
-      data: { path, token: data.token, contentType: CONTENT_TYPES[extension] },
-    };
+    return { ok: true, message: "", data: await signedUpload(path, size) };
   } catch (error) {
     console.error("[profile]", error);
     return FAILED;
@@ -288,7 +280,7 @@ export async function saveMyProfile(input: unknown): Promise<ActionResult<Profil
       }),
     );
     if (previous?.avatar_path && previous.avatar_path !== nextAvatar) {
-      await removeObjects(db, [previous.avatar_path]);
+      await removeObjects([previous.avatar_path]);
     }
     // The member page shows public profiles' links and opens them from the cards.
     revalidatePath("/members");

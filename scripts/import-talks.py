@@ -24,10 +24,10 @@ A talk's files (Notion file and PDF blocks under it) are its slides: a PDF is
 copied to Storage (talks/<talk id>/) and listed in session_talk_files, keyed
 by its Notion block, so a file already copied is not copied again and one
 removed from Notion is removed here. Only PDFs are moved: any other file, a
-link to another site, or a file over the bucket's 50 MB is reported and left
-out. Each PDF is made smaller without loss with qpdf when it is installed,
-and copying stops before the bucket passes 950 MB (the free plan's Storage is
-1 GB); the files left are reported, to be copied once there is room.
+link to another site, or a file over the site's 50 MB limit is reported and
+left out. Each PDF is made smaller without loss with qpdf when it is
+installed, and copying stops before the bucket passes 9.5 GB (R2's free plan
+stores 10 GB); the files left are reported, to be copied once there is room.
 
 Talks are keyed by their Notion block, so running this again updates rather
 than duplicates; a session's talks that are no longer in Notion are removed.
@@ -45,7 +45,7 @@ import tempfile
 import urllib.request
 from collections import Counter, defaultdict
 
-from aiku_db import MAX_UPLOAD_BYTES, NotionApi, SupabaseRest, read_env, script_args
+from aiku_db import MAX_UPLOAD_BYTES, STORAGE_BUDGET_BYTES, NotionApi, SupabaseRest, read_env, script_args
 
 env_file, apply = script_args()
 db = SupabaseRest.from_env_file(env_file)
@@ -314,7 +314,6 @@ def fetch_pdf(file):
 
 
 qpdf = shutil.which("qpdf")
-BUDGET_BYTES = 950 * 1000 * 1000
 
 
 def smaller(data):
@@ -348,8 +347,8 @@ def save_files(talk_id, files, label):
         if not fetched:
             continue
         pdf, pdf_name = fetched
-        if used[0] + len(pdf) > BUDGET_BYTES:
-            report["Storage 한도(950MB)에 닿아 아직 옮기지 않은 파일"].append(f"{label}: {pdf_name}")
+        if used[0] + len(pdf) > STORAGE_BUDGET_BYTES:
+            report["저장 공간 한도(9.5GB)에 닿아 아직 옮기지 않은 파일"].append(f"{label}: {pdf_name}")
             continue
         path = db.upload_pdf("talks", talk_id, pdf_name, pdf)
         used[0] += len(pdf)
@@ -397,7 +396,7 @@ if apply:
     print(f"\n새로 옮긴 발표자료: {counts['copied']}개, {counts['copied_bytes'] / 1e6:.1f} MB")
     print(f"Storage 사용량: {used[0] / 1e6:.1f} MB")
     for heading in ("다른 사이트로 연결된 파일이라 옮기지 않음", "PDF가 아니라 옮기지 않은 파일", "50MB가 넘어 옮기지 않은 파일",
-                    "Storage 한도(950MB)에 닿아 아직 옮기지 않은 파일"):
+                    "저장 공간 한도(9.5GB)에 닿아 아직 옮기지 않은 파일"):
         if report.get(heading):
             print(f"\n{heading} ({len(report[heading])})")
             for line in sorted(report[heading]):

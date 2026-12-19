@@ -4,10 +4,17 @@ import type { NextConfig } from "next";
 // so deep links like /activities.html#activity-seminar land on the same anchor.
 const legacyPages = ["about", "activities", "projects", "contact", "login", "admin"];
 
-// Uploaded images (project images, member photos) are served from Supabase Storage.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
   : null;
+// Uploaded images (project images, member photos) are served from the uploads
+// bucket's public URL: Cloudflare R2 in production, the local Supabase stack
+// otherwise (same rule as src/lib/storage/public-url.ts).
+const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
+  ? new URL(process.env.NEXT_PUBLIC_STORAGE_URL)
+  : supabaseUrl
+    ? new URL("/storage/v1/object/public/aiku-uploads", supabaseUrl)
+    : null;
 // Other hostnames this machine's dev server is opened from, e.g. its Tailscale
 // address when previewing on a phone: DEV_ALLOWED_ORIGINS=100.x.y.z (comma-separated).
 const devOrigins = (process.env.DEV_ALLOWED_ORIGINS ?? "")
@@ -20,13 +27,13 @@ const isLocalSupabase =
 const nextConfig: NextConfig = {
   allowedDevOrigins: devOrigins,
   images: {
-    remotePatterns: supabaseUrl
+    remotePatterns: storageUrl
       ? [
           {
-            protocol: supabaseUrl.protocol === "https:" ? "https" : "http",
-            hostname: supabaseUrl.hostname,
-            port: supabaseUrl.port,
-            pathname: "/storage/v1/object/public/aiku-uploads/**",
+            protocol: storageUrl.protocol === "https:" ? "https" : "http",
+            hostname: storageUrl.hostname,
+            port: storageUrl.port,
+            pathname: `${storageUrl.pathname.replace(/\/+$/, "")}/**`,
           },
         ]
       : [],

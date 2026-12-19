@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { asciiBaseName, createObjectKey, fileExtension, isObjectKeyOf } from "./keys";
+import { asciiBaseName, createObjectKey, fileExtension, isObjectKey, isObjectKeyOf } from "./keys";
 
 describe("fileExtension", () => {
   it("returns the lower-cased extension", () => {
@@ -33,5 +33,15 @@ describe("isObjectKeyOf", () => {
     expect(isObjectKeyOf("projects/other/1-x-deck.pptx", "projects", "abc")).toBe(false);
     expect(isObjectKeyOf("projects/abc/../other/x.png", "projects", "abc")).toBe(false);
     expect(isObjectKeyOf("members/abc/x.png", "projects", "abc")).toBe(false);
+  });
+});
+
+describe("isObjectKey", () => {
+  it("accepts the site's own keys only", () => {
+    expect(isObjectKey("talks/0012c178-6288/1797699625108-19e6-deck.pdf")).toBe(true);
+    expect(isObjectKey("members/abc/1-x-photo.png")).toBe(true);
+    expect(isObjectKey("talks/abc/../../secret.pdf")).toBe(false);
+    expect(isObjectKey("backups/abc/x.pdf")).toBe(false);
+    expect(isObjectKey("talks/abc/sub/x.pdf")).toBe(false);
   });
 });

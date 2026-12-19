@@ -1,19 +1,28 @@
 """Shared helpers for the import scripts: reading an env file, calling the
-Supabase REST and Storage APIs with the secret key, and the season a date
-falls in. Imported by every script in this folder (run them from the repo
+Supabase REST API with the secret key, the uploads bucket (S3: Cloudflare R2
+in production, the local Supabase stack in development), and the season a
+date falls in. Imported by every script in this folder (run them from the repo
 root as `python3 scripts/<name>.py <env file> [--apply]`).
 """
+import datetime
+import hashlib
+import hmac
 import json
 import re
 import secrets
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ElementTree
 
+# Same name as UPLOAD_BUCKET in src/lib/storage/keys.ts.
 BUCKET = "aiku-uploads"
-# The bucket's limit for one file (storage migration).
+# The site's limit for one slide file (MAX_PRESENTATION_BYTES in keys.ts).
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+# R2's free plan stores 10 GB; imports stop short of it.
+STORAGE_BUDGET_BYTES = 9_500 * 1000 * 1000
 
 
 def read_env(path):
@@ -29,18 +38,109 @@ def script_args():
     return sys.argv[1], "--apply" in sys.argv
 
 
+def _quote(text):
+    return urllib.parse.quote(text, safe="-_.~")
+
+
+class Bucket:
+    """The uploads bucket over the S3 API, configured by the STORAGE_S3_*
+    variables of an env file (as src/lib/storage/bucket.ts is)."""
+
+    def __init__(self, env, timeout=120):
+        try:
+            self.endpoint = env["STORAGE_S3_ENDPOINT"].rstrip("/")
+            self.access_key = env["STORAGE_S3_ACCESS_KEY_ID"]
+            self.secret_key = env["STORAGE_S3_SECRET_ACCESS_KEY"]
+        except KeyError as missing:
+            raise SystemExit(f"the env file has no {missing.args[0]} (the uploads bucket)")
+        self.region = env.get("STORAGE_S3_REGION") or "auto"
+        self.timeout = timeout
+
+    def _call(self, method, key="", query=None, data=b"", headers=None):
+        """One signed (AWS Signature V4) request; returns the response body."""
+        path = urllib.parse.urlsplit(self.endpoint).path + f"/{BUCKET}"
+        if key:
+            path += "/" + "/".join(_quote(part) for part in key.split("/"))
+        query_string = "&".join(f"{_quote(k)}={_quote(v)}" for k, v in sorted((query or {}).items()))
+        now = datetime.datetime.now(datetime.timezone.utc)
+        stamp, day = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
+        sent = {
+            "host": urllib.parse.urlsplit(self.endpoint).netloc,
+            "x-amz-content-sha256": hashlib.sha256(data).hexdigest(),
+            "x-amz-date": stamp,
+            **{name.lower(): value for name, value in (headers or {}).items()},
+        }
+        names = sorted(sent)
+        canonical = "\n".join([
+            method, path, query_string,
+            "".join(f"{name}:{sent[name].strip()}\n" for name in names),
+            ";".join(names), sent["x-amz-content-sha256"],
+        ])
+        scope = f"{day}/{self.region}/s3/aws4_request"
+        to_sign = "\n".join(["AWS4-HMAC-SHA256", stamp, scope, hashlib.sha256(canonical.encode()).hexdigest()])
+        signing = ("AWS4" + self.secret_key).encode()
+        for part in (day, self.region, "s3", "aws4_request"):
+            signing = hmac.new(signing, part.encode(), hashlib.sha256).digest()
+        signature = hmac.new(signing, to_sign.encode(), hashlib.sha256).hexdigest()
+        sent["authorization"] = (f"AWS4-HMAC-SHA256 Credential={self.access_key}/{scope}, "
+                                 f"SignedHeaders={';'.join(names)}, Signature={signature}")
+        url = urllib.parse.urlsplit(self.endpoint)._replace(path=path, query=query_string).geturl()
+        req = urllib.request.Request(url, method=method, data=data if method == "PUT" else None,
+                                     headers={k: v for k, v in sent.items() if k != "host"})
+        for attempt in range(3):
+            try:
+                return urllib.request.urlopen(req, timeout=self.timeout).read()
+            except urllib.error.HTTPError as error:
+                if method == "DELETE" and error.code == 404:
+                    return b""
+                raise SystemExit(f"{method} bucket/{key} failed: {error.code} {error.read().decode()[:300]}")
+            except (TimeoutError, urllib.error.URLError) as error:
+                if attempt == 2:
+                    raise SystemExit(f"{method} bucket/{key} failed after 3 tries: {error}")
+                time.sleep(2 * (attempt + 1))
+
+    def put(self, key, data, content_type):
+        self._call("PUT", key, data=data, headers={"content-type": content_type})
+
+    def remove(self, keys):
+        for key in keys:
+            self._call("DELETE", key)
+
+    def list(self, prefix=""):
+        """[(key, bytes)] of every object under `prefix`."""
+        found, token = [], None
+        while True:
+            query = {"list-type": "2", **({"prefix": prefix} if prefix else {}),
+                     **({"continuation-token": token} if token else {})}
+            root = ElementTree.fromstring(self._call("GET", query=query))
+            for entry in root.findall("{*}Contents"):
+                found.append((entry.findtext("{*}Key"), int(entry.findtext("{*}Size") or 0)))
+            if root.findtext("{*}IsTruncated") != "true":
+                return found
+            token = root.findtext("{*}NextContinuationToken")
+
+
 class SupabaseRest:
     """The project's REST and Storage APIs, called with the secret key."""
 
-    def __init__(self, url, key, timeout=60, site_url=None):
+    def __init__(self, url, key, timeout=60, site_url=None, env=None):
         self.url, self.key, self.timeout = url.rstrip("/"), key, timeout
         self.site_url = site_url.rstrip("/") if site_url else None
+        self.env = env or {}
+        self._bucket = None
 
     @classmethod
     def from_env_file(cls, path, timeout=60):
         env = read_env(path)
         key = env.get("SUPABASE_SECRET_KEY") or env["SUPABASE_SERVICE_ROLE_KEY"]
-        return cls(env["NEXT_PUBLIC_SUPABASE_URL"], key, timeout, env.get("NEXT_PUBLIC_SITE_URL"))
+        return cls(env["NEXT_PUBLIC_SUPABASE_URL"], key, timeout, env.get("NEXT_PUBLIC_SITE_URL"), env)
+
+    @property
+    def bucket(self):
+        """The uploads bucket of the same env file, opened on first use."""
+        if self._bucket is None:
+            self._bucket = Bucket(self.env)
+        return self._bucket
 
     def request(self, method, path, body=None, *, prefer=None, headers=None, raw=None):
         """One call; JSON in and out unless `raw` bytes are sent. Exits on an HTTP error."""
@@ -90,35 +190,16 @@ class SupabaseRest:
         stem = re.sub(r"\.pdf$", "", file_name.split("/")[-1], flags=re.I)
         ascii_name = re.sub(r"[^A-Za-z0-9_.-]+", "-", stem).strip("-")[:60] or "file"
         key = f"{scope}/{entity_id}/{int(time.time() * 1000)}-{secrets.token_hex(8)}-{ascii_name}.pdf"
-        self.request("POST", f"/storage/v1/object/{BUCKET}/{key}", raw=data,
-                     headers={"Content-Type": "application/pdf"})
+        self.bucket.put(key, data, "application/pdf")
         return key
 
     def bucket_bytes(self):
-        """The total size of the objects in the uploads bucket (the free plan
-        allows 1 GB of Storage in all)."""
-        def listing(prefix):
-            out, offset = [], 0
-            while True:
-                page = self.request("POST", f"/storage/v1/object/list/{BUCKET}",
-                                    {"prefix": prefix, "limit": 1000, "offset": offset})
-                out += page
-                if len(page) < 1000:
-                    return out
-                offset += 1000
-
-        total = 0
-        for scope in listing(""):
-            for entry in listing(scope["name"]):
-                files = [entry] if entry.get("id") else listing(f"{scope['name']}/{entry['name']}")
-                total += sum((f.get("metadata") or {}).get("size", 0) for f in files if f.get("id"))
-        return total
+        """The total size of the objects in the uploads bucket."""
+        return sum(size for _, size in self.bucket.list())
 
     def remove_objects(self, keys):
         """Deletes objects from the uploads bucket."""
-        keys = list(keys)
-        if keys:
-            self.request("DELETE", f"/storage/v1/object/{BUCKET}", {"prefixes": keys})
+        self.bucket.remove(list(keys))
 
     def refresh_pages(self, kinds):
         """Asks the site to rebuild the public pages showing these kinds of

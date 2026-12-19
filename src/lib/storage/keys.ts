@@ -17,6 +17,9 @@ export const CONTENT_TYPES: Record<string, string> = {
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_PRESENTATION_BYTES = 50 * 1024 * 1024;
 
+/** The bucket every upload goes to (an R2 bucket of the same name in production). */
+export const UPLOAD_BUCKET = "aiku-uploads";
+
 /** Top-level folders of the bucket, one per kind of content with uploads. */
 export const UPLOAD_SCOPES = ["projects", "members", "talks"] as const;
 
@@ -61,4 +64,28 @@ export function createObjectKey(
 export function isObjectKeyOf(path: string, scope: UploadScope, entityId: string): boolean {
   const prefix = `${scope}/${entityId}/`;
   return path.startsWith(prefix) && /^[A-Za-z0-9._-]+$/.test(path.slice(prefix.length));
+}
+
+/** A one-time permission to PUT one file into the bucket (see server.ts). */
+export type SignedUpload = { path: string; url: string; contentType: string };
+
+/** Sends `file` with a signed upload; throws when the bucket refuses it. */
+export async function putUpload(upload: SignedUpload, file: Blob): Promise<void> {
+  const response = await fetch(upload.url, {
+    method: "PUT",
+    headers: { "Content-Type": upload.contentType },
+    body: file,
+  });
+  if (!response.ok) {
+    throw new Error(`upload failed (${response.status})`);
+  }
+}
+
+const objectKeyPattern = new RegExp(
+  `^(?:${UPLOAD_SCOPES.join("|")})/[A-Za-z0-9-]+/[A-Za-z0-9._-]+$`,
+);
+
+/** True when `path` has the shape of an uploaded object's key. */
+export function isObjectKey(path: string): boolean {
+  return objectKeyPattern.test(path);
 }

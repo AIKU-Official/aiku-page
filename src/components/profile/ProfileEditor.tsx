@@ -19,8 +19,9 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { MAX_AVATAR_BYTES, PROFILE_LIMITS, type MemberProfile } from "@/lib/members/profile";
-import { storagePublicUrl, UPLOAD_BUCKET } from "@/lib/storage/public-url";
-import { getAuthClient, startLinking, type MemberAuthProvider } from "@/lib/supabase/auth-client";
+import { putUpload } from "@/lib/storage/keys";
+import { storagePublicUrl } from "@/lib/storage/public-url";
+import { startLinking, type MemberAuthProvider } from "@/lib/supabase/auth-client";
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -270,13 +271,12 @@ function EditorForm({ page }: { page: ProfilePage }) {
       setStatus({ tone: "error", message: request.message });
       return;
     }
-    const { error } = await getAuthClient()
-      .storage.from(UPLOAD_BUCKET)
-      .uploadToSignedUrl(request.data.path, request.data.token, file, {
-        contentType: request.data.contentType,
-      });
+    const uploaded = await putUpload(request.data, file).then(
+      () => true,
+      () => false,
+    );
     setTask(null);
-    if (error) {
+    if (!uploaded) {
       setStatus({ tone: "error", message: "사진을 올리지 못했습니다. 다시 시도해주세요." });
       return;
     }

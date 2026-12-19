@@ -1,5 +1,5 @@
 /**
- * Finds files in the aiku-uploads bucket that no database row references
+ * Finds files in the uploads bucket (STORAGE_S3_*) that no database row references
  * (e.g. uploads from a form that was abandoned or failed) and deletes them.
  *
  *   pnpm storage:gc            # list orphans only (dry run)
@@ -10,10 +10,10 @@
  */
 import { createClient } from "@supabase/supabase-js";
 
-import { UPLOAD_SCOPES } from "../src/lib/storage/keys";
+import { openBucket } from "../src/lib/storage/bucket";
+import { UPLOAD_BUCKET as BUCKET, UPLOAD_SCOPES } from "../src/lib/storage/keys";
 import type { Database } from "../src/lib/supabase/database.types";
 
-const BUCKET = "aiku-uploads";
 const MIN_AGE_MS = 24 * 60 * 60 * 1000;
 const apply = process.argv.includes("--apply");
 
@@ -27,33 +27,14 @@ if (!supabaseUrl || !secretKey) {
 const supabase = createClient<Database>(supabaseUrl, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const storage = supabase.storage.from(BUCKET);
-
-async function listAll(prefix: string) {
-  const entries = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await storage.list(prefix, { limit: 1000, offset });
-    if (error) throw new Error(`list ${prefix}: ${error.message}`);
-    entries.push(...data);
-    if (data.length < 1000) return entries;
-  }
-}
+const bucket = openBucket(process.env);
 
 /** Every object as { path, createdAt }. Layout: <scope>/<entity id>/<file>. */
 async function listObjects() {
   const objects: { path: string; createdAt: number }[] = [];
   for (const scope of UPLOAD_SCOPES) {
-    for (const folder of await listAll(scope)) {
-      // Folders have no id; files directly under a scope are unexpected but listed too.
-      const files = folder.id ? [folder] : await listAll(`${scope}/${folder.name}`);
-      const base = folder.id ? scope : `${scope}/${folder.name}`;
-      for (const file of files) {
-        if (!file.id) continue;
-        objects.push({
-          path: `${base}/${file.name}`,
-          createdAt: Date.parse(file.created_at ?? "") || Date.now(),
-        });
-      }
+    for (const object of await bucket.list(`${scope}/`)) {
+      objects.push({ path: object.key, createdAt: object.modifiedAt });
     }
   }
   return objects;
@@ -110,8 +91,7 @@ async function main() {
 
   for (let index = 0; index < orphans.length; index += 100) {
     const batch = orphans.slice(index, index + 100).map((orphan) => orphan.path);
-    const { error } = await storage.remove(batch);
-    if (error) throw new Error(`remove: ${error.message}`);
+    await bucket.remove(batch);
   }
   console.log(`\nDeleted ${orphans.length} orphaned file(s).`);
 }
