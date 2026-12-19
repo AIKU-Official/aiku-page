@@ -82,6 +82,10 @@ async function referencedPaths(): Promise<Set<string>> {
   if (profiles.error) throw new Error(profiles.error.message);
   profiles.data.forEach((profile) => add(profile.avatar_path));
 
+  const talkFiles = await supabase.from("session_talk_files").select("path");
+  if (talkFiles.error) throw new Error(talkFiles.error.message);
+  talkFiles.data.forEach((file) => add(file.path));
+
   return referenced;
 }
 

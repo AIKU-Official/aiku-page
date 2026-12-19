@@ -4,10 +4,16 @@ falls in. Imported by every script in this folder (run them from the repo
 root as `python3 scripts/<name>.py <env file> [--apply]`).
 """
 import json
+import re
+import secrets
 import sys
 import time
 import urllib.error
 import urllib.request
+
+BUCKET = "aiku-uploads"
+# The bucket's limit for one file (storage migration).
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 
 def read_env(path):
@@ -75,6 +81,44 @@ class SupabaseRest:
 
     def rpc(self, function, args):
         return self.request("POST", f"/rest/v1/rpc/{function}", args)
+
+    def upload_pdf(self, scope, entity_id, file_name, data):
+        """Puts a PDF in the uploads bucket under <scope>/<entity id>/ with a key
+        made as the site makes one (src/lib/storage/keys.ts createObjectKey):
+        time, 64 random bits (the bucket is public, so keys must not be
+        guessable) and the name in ASCII. Returns the key."""
+        stem = re.sub(r"\.pdf$", "", file_name.split("/")[-1], flags=re.I)
+        ascii_name = re.sub(r"[^A-Za-z0-9_.-]+", "-", stem).strip("-")[:60] or "file"
+        key = f"{scope}/{entity_id}/{int(time.time() * 1000)}-{secrets.token_hex(8)}-{ascii_name}.pdf"
+        self.request("POST", f"/storage/v1/object/{BUCKET}/{key}", raw=data,
+                     headers={"Content-Type": "application/pdf"})
+        return key
+
+    def bucket_bytes(self):
+        """The total size of the objects in the uploads bucket (the free plan
+        allows 1 GB of Storage in all)."""
+        def listing(prefix):
+            out, offset = [], 0
+            while True:
+                page = self.request("POST", f"/storage/v1/object/list/{BUCKET}",
+                                    {"prefix": prefix, "limit": 1000, "offset": offset})
+                out += page
+                if len(page) < 1000:
+                    return out
+                offset += 1000
+
+        total = 0
+        for scope in listing(""):
+            for entry in listing(scope["name"]):
+                files = [entry] if entry.get("id") else listing(f"{scope['name']}/{entry['name']}")
+                total += sum((f.get("metadata") or {}).get("size", 0) for f in files if f.get("id"))
+        return total
+
+    def remove_objects(self, keys):
+        """Deletes objects from the uploads bucket."""
+        keys = list(keys)
+        if keys:
+            self.request("DELETE", f"/storage/v1/object/{BUCKET}", {"prefixes": keys})
 
     def refresh_pages(self, kinds):
         """Asks the site to rebuild the public pages showing these kinds of

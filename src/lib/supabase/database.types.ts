@@ -1220,6 +1220,47 @@ export type Database = {
         }
         Relationships: []
       }
+      session_talk_files: {
+        Row: {
+          bytes: number | null
+          created_at: string
+          id: string
+          name: string
+          path: string
+          sort_order: number
+          source_key: string | null
+          talk_id: string
+        }
+        Insert: {
+          bytes?: number | null
+          created_at?: string
+          id?: string
+          name: string
+          path: string
+          sort_order?: number
+          source_key?: string | null
+          talk_id: string
+        }
+        Update: {
+          bytes?: number | null
+          created_at?: string
+          id?: string
+          name?: string
+          path?: string
+          sort_order?: number
+          source_key?: string | null
+          talk_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_talk_files_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "session_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_talk_speakers: {
         Row: {
           created_at: string

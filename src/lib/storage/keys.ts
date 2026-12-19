@@ -18,7 +18,7 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_PRESENTATION_BYTES = 50 * 1024 * 1024;
 
 /** Top-level folders of the bucket, one per kind of content with uploads. */
-export const UPLOAD_SCOPES = ["projects", "members"] as const;
+export const UPLOAD_SCOPES = ["projects", "members", "talks"] as const;
 
 export type UploadScope = (typeof UPLOAD_SCOPES)[number];
 

@@ -8,9 +8,10 @@ import { getProgramSessions, type ProgramSession, type ProgramTalk } from "@/act
 import { PersonName } from "@/components/projects/PersonName";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { Pill } from "@/components/ui/Pill";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
+import { storageDownloadUrl } from "@/lib/storage/public-url";
 import { programHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
@@ -272,6 +273,23 @@ function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: 
                   <Pill key={keyword}>{keyword}</Pill>
                 ))}
               </div>
+            ) : null}
+            {talk.files.length ? (
+              // Its slides, saved under their own names as project slides are.
+              <ul className="mt-1 grid gap-1" aria-label="발표자료">
+                {talk.files.map((file) => (
+                  <li key={file.path} className="min-w-0">
+                    <a
+                      href={storageDownloadUrl(file.path, file.name)}
+                      title={file.name}
+                      className="inline-flex max-w-full items-center gap-1.5 text-small font-semibold text-green-800 hover:underline"
+                    >
+                      <DownloadIcon className="size-3.5 shrink-0" />
+                      <span className="truncate">{file.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             ) : null}
           </li>
         );
