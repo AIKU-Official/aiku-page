@@ -129,7 +129,7 @@ export function ProfileContent({
               {profile.contactEmail ? (
                 <a
                   href={`mailto:${profile.contactEmail}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-small font-semibold text-white transition-opacity hover:opacity-85"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-small font-semibold text-surface transition-opacity hover:opacity-85"
                 >
                   <MailIcon className="size-4" />
                   Email

@@ -5,6 +5,7 @@ import { TrailRecorder } from "@/components/navigation/TrailRecorder";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { publicEnv } from "@/lib/env.public";
 import { siteName, siteOgDescription, siteDescription, siteTitle, themeColor } from "@/lib/site";
+import { themeScript } from "@/lib/ui/theme";
 
 import "./fonts/wanted-sans.css";
 import "./globals.css";
@@ -32,7 +33,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" data-scroll-behavior="smooth">
+    // The inline script puts the visitor's theme on <html> before the first
+    // paint; suppressHydrationWarning lets React keep that attribute.
+    <html lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       {/* A column at least one screen tall, so the footer sits at the bottom on short pages. */}
       <body className="flex min-h-dvh flex-col">
         <TrailRecorder />

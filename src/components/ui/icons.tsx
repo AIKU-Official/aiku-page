@@ -156,6 +156,27 @@ export const SearchIcon = (props: IconProps) => (
   </svg>
 );
 
+/** A screen: follow the device's setting. */
+export const MonitorIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3.5" y="4.5" width="17" height="11.5" rx="2" />
+    <path d="M9 20h6M12 16v4" />
+  </svg>
+);
+
+export const SunIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="3.75" />
+    <path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.64 5.64l1.27 1.27M17.09 17.09l1.27 1.27M5.64 18.36l1.27-1.27M17.09 6.91l1.27-1.27" />
+  </svg>
+);
+
+export const MoonIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z" />
+  </svg>
+);
+
 /** Google "G" mark in its brand colours (fixed fills, not currentColor). */
 export const GoogleIcon = (props: IconProps) => (
   <svg viewBox="0 0 24 24" aria-hidden {...props}>

@@ -24,7 +24,7 @@ export function PageHero({ eyebrow, title, lead, aside, accent }: PageHeroProps)
     <section
       className={clsx(
         "page-hero-watermark relative min-h-[412px] overflow-hidden border-b border-soft-line max-lg:min-h-[335px] max-sm:min-h-0",
-        accent ? "page-hero-accent" : "bg-linear-to-b from-white to-surface-soft",
+        accent ? "page-hero-accent" : "bg-linear-to-b from-surface to-surface-soft",
       )}
     >
       <div
