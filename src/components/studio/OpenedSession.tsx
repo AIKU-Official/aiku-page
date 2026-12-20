@@ -173,7 +173,7 @@ function Reviews({
         detail: talk.title || "제목 없음",
       })),
     ...(mine.session
-      ? [{ key: "session", talkId: null, name: "회차 전체", detail: "노션에서 옮겨 온 리뷰" }]
+      ? [{ key: "session", talkId: null, name: "백업 리뷰", detail: "Notion에서 작성된 리뷰" }]
       : []),
   ];
   const [chosen, setChosen] = useState<string | null>(null);

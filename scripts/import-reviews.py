@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Loads the reviews written on Notion's session pages into session_reviews,
 so the site keeps them once Notion is gone. On Notion each member wrote one
-review per session, covering all its talks, so they come in as reviews of the
-session, without a talk (talk_id null); on the site members review each talk.
+review per session, covering all its talks; on the site members review each
+talk. So each review is split into one per talk by the headings its writer
+put above each talk (src/lib/markdown/review-split.ts, through
+scripts/split-reviews.ts): the talk's title or presenter, or its number,
+read the way that session's writers numbered their talks. A review the rule
+cannot split for sure stays one review of the whole session (talk_id null),
+and is counted in the report.
 
     python3 scripts/import-reviews.py .env.local            # dry run: report only
     python3 scripts/import-reviews.py .env.local --apply    # write
@@ -17,16 +22,18 @@ strikethrough, code and links kept, through scripts/notion-text-markdown.ts,
 the converter the site's editor shares; a text whose marks Markdown cannot
 hold comes in without them, and is reported.
 
-Reviews are keyed by their Notion page (source_key "notion:<id>"), so running
-this again updates rather than duplicates. A writer is linked to the roster
-member of that name (Roster: exact name, a generation written beside it is
-checked); a name shared by two members, or one not on the roster, stays a
-plain name and is reported. Rows without text are skipped. When one member
-wrote two rows on one session (the site keeps one per session), their texts
-are joined in the order written, and that is reported. A review written on
-the site, or changed there since it was imported (revision above 1), is never
-overwritten; neither is anything deleted. Text over the site's limit is
-reported and left out.
+Reviews are keyed by their Notion page (source_key "notion:<id>" for a whole
+session, "notion:<id>#<talk id>" for its part on one talk), so running this
+again updates rather than duplicates, and the rows a review was split into
+last time give way to this run's. A writer is linked to the roster member of
+that name (Roster: exact name, a generation written beside it is checked); a
+name shared by two members, or one not on the roster, stays a plain name and
+is reported. Rows without text are skipped. When one member wrote two rows on
+one session, their texts are joined in the order written, and that is
+reported. A review written on the site, or changed there since it was
+imported (revision above 1), is never overwritten or removed, and a review is
+not split onto a talk its writer already reviewed on the site. Text over the
+site's limit is reported and left out.
 
 Only the writer and the admins see a review, so no public page is rebuilt.
 Names and review texts are never printed: the report gives counts, and names
@@ -67,6 +74,22 @@ def to_markdown(cells):
     return json.loads(done.stdout)
 
 
+def split(reviews):
+    """Each review's parts per talk, or None, in one run of the shared splitter."""
+    done = subprocess.run(["npx", "tsx", "scripts/split-reviews.ts"], input=json.dumps(reviews),
+                          capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise SystemExit(f"split-reviews.ts failed:\n{done.stderr[-2000:]}")
+    return json.loads(done.stdout)
+
+
+def session_talks(session_id):
+    """The session's talks in order, each with its presenters' names and member ids."""
+    return db.get(
+        "/rest/v1/session_talks?select=id,title,session_talk_speakers(member_id,name,members(name))"
+        f"&session_id=eq.{session_id}&order=sort_order")
+
+
 def review_rows(page_id):
     """(created, notion id, writer as written, rich_text parts) for each review on a session page."""
     out = []
@@ -94,12 +117,16 @@ read = [(session, review_rows(session["notion_page_id"])) for session in session
 cells = [parts for _, rows in read for *_, parts in rows]
 texts = iter(to_markdown(cells))
 
+planned = []
 for session, rows in read:
     label = f"{(session['program_runs'] or {}).get('seasons', {}).get('name', '?')} {session['title']}"
-    stored = {r["source_key"]: r for r in db.get(
-        f"/rest/v1/session_reviews?select=id,source_key,member_id,revision&session_id=eq.{session['id']}"
-        "&talk_id=is.null")}
-    on_site = {r["member_id"] for r in stored.values() if r["source_key"] is None and r["member_id"]}
+    stored = {r["source_key"] or r["id"]: r for r in db.get(
+        f"/rest/v1/session_reviews?select=id,source_key,member_id,talk_id,revision&session_id=eq.{session['id']}")}
+    on_site = {r["member_id"] for r in stored.values()
+               if r["source_key"] is None and r["member_id"] and r["talk_id"] is None}
+    on_site_talks = {(r["member_id"], r["talk_id"]) for r in stored.values()
+                     if r["source_key"] is None and r["member_id"] and r["talk_id"]}
+    talks = session_talks(session["id"])
 
     # One review per linked member; unlinked writers each keep their own.
     reviews = {}
@@ -122,26 +149,60 @@ for session, rows in read:
         else:
             reviews[key] = {"session_id": session["id"], "member_id": member_id, "name": name,
                             "body": text, "source_key": f"notion:{notion_id}"}
+    planned.append((session, label, stored, on_site, on_site_talks, talks, list(reviews.values())))
 
-    for row in reviews.values():
-        old = stored.get(row["source_key"])
+# Split every review in one run; reviews of one session share how its writers numbered the talks.
+parts_of = iter(split([
+    {"session": session["id"], "markdown": row["body"], "talks": [
+        {"title": t["title"], "own": bool(row["member_id"]) and any(
+            sp["member_id"] == row["member_id"] for sp in t["session_talk_speakers"]),
+         "speakers": [(sp["members"] or {}).get("name") or sp["name"] for sp in t["session_talk_speakers"]]}
+        for t in talks]}
+    for session, _, _, _, _, talks, reviews in planned for row in reviews]))
+
+for session, label, stored, on_site, on_site_talks, talks, reviews in planned:
+    for row in reviews:
+        parts = next(parts_of)
+        base = row["source_key"]
+        old_whole = stored.get(base)
+        old_parts = {k: r for k, r in stored.items() if k.startswith(base + "#")}
         if row["member_id"] in on_site:
             counts["kept_site"] += 1
             continue
-        if old and old["revision"] > 1:
+        if any(r["revision"] > 1 for r in [old_whole, *old_parts.values()] if r):
             counts["kept_edited"] += 1
             continue
-        if len(row["body"]) > MAX_LENGTH:
-            report[f"{MAX_LENGTH:,}자를 넘어 옮기지 않음"].append(f"{label} {row['name']} ({len(row['body']):,}자)")
+        if parts and row["member_id"] and any(
+                (row["member_id"], talks[p["talk"]]["id"]) in on_site_talks for p in parts):
+            report["사이트에서 이미 쓴 발표가 있어 나누지 않음"].append(f"{label} {row['name']}")
+            parts = None
+        new = ([{**row, "talk_id": talks[p["talk"]]["id"], "body": p["markdown"],
+                 "source_key": f"{base}#{talks[p['talk']]['id']}"} for p in parts]
+               if parts else [{**row, "talk_id": None}])
+        too_long = [r for r in new if len(r["body"]) > MAX_LENGTH]
+        if too_long:
+            report[f"{MAX_LENGTH:,}자를 넘어 옮기지 않음"].append(f"{label} {row['name']} ({len(too_long[0]['body']):,}자)")
             continue
-        counts["update" if old else "insert"] += 1
+        keys = {r["source_key"] for r in new}
+        stale = [r for k, r in {base: old_whole, **old_parts}.items() if r and k not in keys]
+        counts["split" if parts else "whole"] += 1
+        counts["parts"] += len(new) if parts else 0
         counts["linked" if row["member_id"] else "unlinked"] += 1
+        counts["insert"] += sum(1 for r in new if r["source_key"] not in stored)
+        counts["update"] += sum(1 for r in new if r["source_key"] in stored)
+        counts["removed"] += len(stale)
+        if len(talks) and not parts:
+            report["발표별로 나누지 못해 회차 리뷰로 둠"].append(label)
         if apply:
-            db.upsert("session_reviews", row, "source_key")
+            for r in stale:
+                db.delete("session_reviews", f"id=eq.{r['id']}")
+            for r in new:
+                db.upsert("session_reviews", r, "source_key")
 
 print(f"\nNotion 리뷰 {counts['rows']}개 (빈 리뷰 {counts['empty']}개는 건너뜀)")
-print(f"새로 옮김 {counts['insert']}개, 다시 맞춤 {counts['update']}개 "
+print(f"발표별로 나눔: {counts['split']}개 → {counts['parts']}개, 회차 리뷰로 둠: {counts['whole']}개 "
       f"(회원 연결 {counts['linked']}개, 이름만 {counts['unlinked']}개)")
+print(f"새로 씀 {counts['insert']}개, 다시 맞춤 {counts['update']}개, 나뉘어 없어지는 이전 행 {counts['removed']}개")
 if counts["kept_site"] or counts["kept_edited"]:
     print(f"사이트에서 쓰거나 고친 리뷰라 그대로 둠: {counts['kept_site'] + counts['kept_edited']}개")
 for heading, lines in report.items():
