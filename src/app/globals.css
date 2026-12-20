@@ -94,6 +94,9 @@
   --color-silver-800: #4a5564;
   --color-violet-100: #eee9fd;
   --color-violet-800: #5a3ea6;
+  /* Neutral pair, for calendar notices. */
+  --color-gray-100: #eeeeee;
+  --color-gray-800: #4b4b4b;
 
   /* Attendance calendar: attended, excused late, late, absent, excused absence. */
   --color-attend-present: #1f9d63;
@@ -261,6 +264,8 @@
   --color-silver-800: #c3cbd7;
   --color-violet-100: #2a2538;
   --color-violet-800: #bba9f6;
+  --color-gray-100: #292929;
+  --color-gray-800: #c6c6c6;
 
   --color-attend-excused: #5c5c5c;
 
