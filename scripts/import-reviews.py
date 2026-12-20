@@ -34,6 +34,7 @@ only for writers who could not be linked.
 """
 import json
 import subprocess
+from pathlib import Path
 from collections import Counter, defaultdict
 
 from aiku_db import NotionApi, Roster, SupabaseRest, read_env, script_args
@@ -45,7 +46,10 @@ env_file, apply = script_args()
 db = SupabaseRest.from_env_file(env_file)
 notion = NotionApi(read_env(".env.local")["NOTION_TOKEN"])
 report = defaultdict(list)
-roster = Roster(db, report)
+# Writers' names the owner has confirmed (a misspelling, a nickname, or which
+# of two members of one name), as {"written": "이름 (N기)"}: names, so kept in data/.
+ALIASES = Path("data/review-name-aliases.json")
+roster = Roster(db, report, json.loads(ALIASES.read_text()) if ALIASES.exists() else None)
 counts = Counter()
 
 

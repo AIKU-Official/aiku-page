@@ -310,17 +310,21 @@ def person_name(raw):
 class Roster:
     """Roster members by exact name, for linking people written in Notion. A
     name shared by two members, a generation that does not match, or a name
-    not on the roster is left unlinked and noted in `report` (a dict of lists)."""
+    not on the roster is left unlinked and noted in `report` (a dict of lists).
+    `aliases` maps a name as written to the member it is, as "박승현 (2기)":
+    misspellings and nicknames the owner has confirmed. Being names, they live
+    in a file under data/, never in the repository."""
 
-    def __init__(self, db, report):
+    def __init__(self, db, report, aliases=None):
         self.report = report
+        self.aliases = aliases or {}
         self.by_name = {}
         for m in db.get("/rest/v1/members?select=id,name,generations(name)"):
             self.by_name.setdefault(m["name"].strip(), []).append((m["id"], m["generations"]["name"]))
 
     def match(self, raw, missing="명단에 없는 사람 (이름만 저장)"):
         """(name, member id or None) for a person as written."""
-        name, generation = person_name(raw)
+        name, generation = person_name(self.aliases.get(raw.strip(), raw))
         found = self.by_name.get(name, [])
         if generation:
             same = [m for m in found if m[1] == generation]
