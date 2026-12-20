@@ -304,6 +304,9 @@
 
 @layer base {
   html {
+    /* The page's own background, also where the browser draws past its edges
+       (Safari's pull past the top or bottom), so it follows the theme too. */
+    background-color: var(--color-surface);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
