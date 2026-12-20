@@ -49,6 +49,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Some clients ask for the touch icon at its old fixed path without reading the page.
+  async rewrites() {
+    return [
+      { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },
+      { source: "/apple-touch-icon-precomposed.png", destination: "/apple-icon.png" },
+    ];
+  },
   async redirects() {
     return [
       { source: "/index.html", destination: "/", permanent: true },

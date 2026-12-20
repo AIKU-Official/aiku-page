@@ -14,10 +14,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.siteUrl),
   title: { default: siteTitle, template: `%s | ${siteName}` },
   description: siteDescription,
-  icons: {
-    icon: [{ url: "/assets/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    apple: [{ url: "/assets/favicon-180.png", sizes: "180x180" }],
-  },
+  // Icons are the app/ files favicon.ico (16, 32, 48), icon.png (192) and
+  // apple-icon.png (180), which Next.js links itself.
   openGraph: {
     type: "website",
     siteName,
