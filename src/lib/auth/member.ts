@@ -38,7 +38,7 @@ export type MemberAccount = {
   } | null;
   /** A sign-up request is waiting for an admin. */
   pending: boolean;
-  /** A current officer (회장 or 부회장), so an admin; their admin session is set. */
+  /** An admin (a root, or the current 회장 or 부회장); their admin session is set. */
   admin: boolean;
 };
 
@@ -143,7 +143,7 @@ export function watchMemberAccount() {
         if (turn !== latest) return;
         const account = withMembership(base, membership);
         publish(account);
-        // Current officers are admins: the server checks and sets (or clears)
+        // Admins (roots, current 회장 and 부회장): the server checks and sets (or clears)
         // the admin session, and the account learns the answer.
         if (account.member) {
           const { syncAdminSession } = await import("@/actions/auth");

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { publicEnv } from "@/lib/env.public";
 import { serverEnv } from "@/lib/env.server";
-import { isCurrentOfficer } from "@/lib/members/officers";
+import { isSiteAdmin } from "@/lib/members/officers";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import {
@@ -15,9 +15,10 @@ import {
   verifySessionToken,
 } from "./token";
 
-// Admins are the current generation's officers (회장, 부회장). Signing in as
-// one of them issues this session (actions/auth.ts); it holds their member id
-// and is honoured only while they are still a current officer.
+// Admins are the roots and the newest generation's 회장 and 부회장
+// (isSiteAdmin). Signing in as one of them issues this session
+// (actions/auth.ts); it holds their member id and is honoured only while they
+// are still an admin.
 
 export type AdminSession = { memberId: string };
 
@@ -25,7 +26,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const memberId = await verifySessionToken(token, serverEnv().SESSION_SECRET);
   if (!memberId) return null;
-  return (await isCurrentOfficer(createAdminClient(), memberId)) ? { memberId } : null;
+  return (await isSiteAdmin(createAdminClient(), memberId)) ? { memberId } : null;
 }
 
 /** For pages: sends anyone who is not an admin to the member sign-in page. */

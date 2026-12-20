@@ -7,6 +7,9 @@ describe("parsePositions", () => {
     expect(parsePositions("8기 회장")).toEqual([{ generation: "8기", title: "회장" }]);
     expect(parsePositions("  10기   부회장 ")).toEqual([{ generation: "10기", title: "부회장" }]);
     expect(parsePositions("8기회장")).toEqual([{ generation: "8기", title: "회장" }]);
+    expect(parsePositions("9기 기술학술부장")).toEqual([
+      { generation: "9기", title: "기술학술부장" },
+    ]);
   });
 
   it("reads several separated by commas, once each", () => {
@@ -41,6 +44,11 @@ describe("formatPositions", () => {
     expect(formatPositions([row("10기", "회장"), row("8기", "부회장"), row("8기", "회장")])).toBe(
       "8기 회장, 8기 부회장, 10기 회장",
     );
+  });
+
+  it("shows only 회장 and 부회장", () => {
+    expect(formatPositions([row("9기", "기술학술부장"), row("8기", "부회장")])).toBe("8기 부회장");
+    expect(formatPositions([row("9기", "기술학술부장")])).toBe("");
   });
 
   it("is empty without titles", () => {

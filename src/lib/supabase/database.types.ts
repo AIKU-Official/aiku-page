@@ -1512,6 +1512,7 @@ export type Database = {
         Returns: undefined
       }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
+      member_access_level: { Args: { p_member: string }; Returns: string }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string

@@ -1,11 +1,16 @@
 /**
  * Officer titles. The database keeps one `member_positions` row per title
- * (a generation plus "회장" or "부회장"); the site shows them as one string
- * such as "8기 회장", and the admin types them the same way.
+ * (a generation plus "회장", "부회장" or "기술학술부장"); the site shows them
+ * as one string such as "8기 회장", and the admin types them the same way.
+ * Only 회장 and 부회장 are shown on the site (SHOWN_POSITION_TITLES);
+ * 기술학술부장 is kept for access control (src/lib/members/officers.ts).
  */
 
-export const POSITION_TITLES = ["회장", "부회장"] as const;
+export const POSITION_TITLES = ["회장", "부회장", "기술학술부장"] as const;
 export type PositionTitle = (typeof POSITION_TITLES)[number];
+
+/** The titles the roster, profiles and name cards show. */
+export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
 
 export type PositionInput = {
   /** Generation name, e.g. "8기". It need not be the member's own generation. */
@@ -20,9 +25,9 @@ export type PositionRow = { title: string; generations: { name: string } };
 export const POSITION_SELECT = "member_positions(title, generations(name))";
 
 export const POSITION_FORMAT_MESSAGE =
-  '직책은 "8기 회장"처럼 기수와 회장 또는 부회장으로 입력하세요. 여러 개는 쉼표로 구분합니다.';
+  '직책은 "8기 회장"처럼 기수와 회장, 부회장 또는 기술학술부장으로 입력하세요. 여러 개는 쉼표로 구분합니다.';
 
-const POSITION_PATTERN = /^(\d+기)\s*(회장|부회장)$/;
+const POSITION_PATTERN = new RegExp(`^(\\d+기)\\s*(${POSITION_TITLES.join("|")})$`);
 
 /**
  * Reads the admin's 직책 input: "8기 회장", several separated by commas, or
@@ -52,11 +57,12 @@ const titleRank = (title: string) => {
 };
 
 /**
- * The display value of a member's titles: "7기 부회장, 8기 회장", earliest
- * generation first; empty for a member without one.
+ * The display value of a member's shown titles: "7기 부회장, 8기 회장",
+ * earliest generation first; empty for a member without one.
  */
 export function formatPositions(rows: PositionRow[] | null | undefined): string {
   return [...(rows ?? [])]
+    .filter((row) => (SHOWN_POSITION_TITLES as readonly string[]).includes(row.title))
     .sort(
       (a, b) =>
         generationNumber(a.generations.name) - generationNumber(b.generations.name) ||

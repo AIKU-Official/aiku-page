@@ -44,7 +44,8 @@ The site is AIKU's public homepage and its internal management tool. The owner i
 
 ## Members and sign-in
 
-- Admins are the current generation's officers (회장, 부회장 of the newest generation in `member_positions`), signed in with their member account; there is no separate admin login. The admin session cookie holds the member id and is honoured only while they are still a current officer (`src/lib/auth/session.ts`, `src/lib/members/officers.ts`).
+- Access has four levels, decided in one place, `public.member_access_level` (`supabase/migrations/20261221000030_access_levels.sql`, read by `accessLevel` in `src/lib/members/officers.ts` and by `ops.actor_can`): **root** (members in `access.roots`, kept whatever their position; only a root changes who is root), **president** (회장, 부회장 of the newest generation: everything else), **tech** (기술학술부장 of the newest generation: reads everything and writes everything except the members' own information, `ops.member_info_areas`), **member** (their own things and what the public site shows). Capabilities are `area:read` / `area:write`.
+- Admins of the site are root and president, signed in with their member account; there is no separate admin login. The admin session cookie holds the member id and is honoured only while they are still an admin (`isSiteAdmin`, `src/lib/auth/session.ts`). 기술학술부장 is not a site admin, and only 회장 and 부회장 are shown on the site (`SHOWN_POSITION_TITLES`).
 
 - One person, one member: an AIKU ID, Google and GitHub all link to the same roster member. Identity is checked with name, joining generation (`가입 기수`) and student ID; replies never say which field was wrong.
 - Members two or more generations behind the newest are OB automatically (database trigger) unless pinned.
