@@ -1,3 +1,9 @@
+# The site is the root package. The tools/ submodules (aiku-cli, aiku-mcp) join the
+# same workspace so that one install and one lockfile cover all three repos.
+packages:
+  - tools/aiku-cli/packages/*
+  - tools/aiku-mcp
+
 allowBuilds:
   esbuild: true
   sharp: false

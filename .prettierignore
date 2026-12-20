@@ -10,3 +10,4 @@ supabase/
 test-results/
 playwright-report/
 src/app/fonts/
+tools/

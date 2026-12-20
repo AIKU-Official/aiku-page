@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -20,3 +22,17 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm format:check
+      # The tools/ submodules (aiku-cli, aiku-mcp) against the site's lockfile.
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+      - run: pnpm -r build
+      - name: Warn when a tools/ pointer is not its repo's main
+        run: |
+          git submodule foreach --quiet '
+            git fetch --quiet --depth=1 origin main
+            pinned=$(git rev-parse --short HEAD)
+            latest=$(git rev-parse --short FETCH_HEAD)
+            if [ "$pinned" != "$latest" ]; then
+              echo "::warning title=$name is behind::$name is pinned at $pinned but its main is at $latest. Commit the new pointer in aiku-page."
+            fi
+          '
