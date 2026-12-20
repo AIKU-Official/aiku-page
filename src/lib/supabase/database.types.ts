@@ -1524,6 +1524,10 @@ export type Database = {
         Args: { p_create?: boolean; p_day: string }
         Returns: string
       }
+      season_name_parts: {
+        Args: { p_name: string }
+        Returns: Record<string, unknown>
+      }
       set_aikuthon_tags: {
         Args: { p_aikuthon_id: string; p_names: string[] }
         Returns: undefined

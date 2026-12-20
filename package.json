@@ -16,6 +16,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts --ignore-path=/dev/null",
+    "db:types:ops": "supabase gen types typescript --local --schema ops > tools/aiku-cli/packages/core/src/ops.types.ts",
+    "db:test": "supabase test db",
+    "db:agent:local": "node scripts/agent-password-local.mjs",
     "storage:gc": "tsx --env-file=.env.local scripts/storage-gc.ts",
     "test:e2e": "playwright test"
   },
