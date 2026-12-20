@@ -19,9 +19,9 @@ The site is AIKU's public homepage and its internal management tool. The owner i
 
 - This repo holds two submodules under `tools/`: `aiku-cli` (`@aiku/core`, the catalog of operations, and `@aiku/cli`, the `aiku` command) and `aiku-mcp` (the MCP server, deployed apart at `mcp.aiku.kr`). All three share this repo's pnpm workspace and lockfile; after cloning, run `git submodule update --init`.
 - Everything an agent or the `aiku` command can do is an operation in `@aiku/core`'s catalog backed by one function in the database's `ops` schema, which checks the actor's permission and is logged. A new operation adds both in the same piece of work.
-- Schema changes, `ops` functions and their tests live only here; the tool repos hold no SQL.
+- Schema changes, `ops` functions and their pgTAP tests (`supabase/tests`, run with `pnpm db:test`) live only here; the tool repos hold no SQL. A migration that adds an `ops` function revokes it from PUBLIC, grants it to `aiku_agent` by name and extends `supabase/tests/ops_permissions.test.sql`; then `pnpm db:types:ops` regenerates the types the catalog checks its function names against.
 - Changing a tool: commit and push inside the submodule first (to its own `main`), then commit the new pointer here. Never commit a pointer to an unpushed commit. CI warns when a pointer is behind its repo's main.
-- Agents reach the database only through `ops.*`, never with table access, the service key or `admin_apply_batch`. The Supabase MCP connector is not used on the production project.
+- Agents reach the database only as the `aiku_agent` role through `ops.*`, never with table access, the service key or `admin_apply_batch`: on the local stack with the password `pnpm db:agent:local` writes to `.env.agent.local`, in production only through aiku-mcp once sign-in exists. The Supabase MCP connector is not used on the production project.
 
 ## Data
 
