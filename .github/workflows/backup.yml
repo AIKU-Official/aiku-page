@@ -5,9 +5,10 @@
 #
 # Secrets (GitHub: Settings -> Secrets and variables -> Actions):
 #   SUPABASE_DB_URL       the Session pooler connection string, with the password
-#   BACKUP_S3_ENDPOINT    https://<account id>.r2.cloudflarestorage.com
-#   BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY
-#                         an R2 token that may read and write aiku-backups
+#   R2_ENDPOINT           https://<account id>.r2.cloudflarestorage.com
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+#                         the R2 token (it may read and write aiku-backups),
+#                         shared with the Storage GC workflow
 name: Backup
 
 on:
@@ -20,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto
-      ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      ENDPOINT: ${{ secrets.R2_ENDPOINT }}
     steps:
       - name: Check the secrets are set
         run: |

@@ -60,6 +60,15 @@ export function createObjectKey(
   return `${scope}/${entityId}/${now}-${random}-${asciiBaseName(fileName)}${fileExtension(fileName)}`;
 }
 
+/**
+ * When the file behind a key from `createObjectKey` was uploaded (ms), read from
+ * the key itself so it survives copies between buckets; null for other keys.
+ */
+export function objectKeyUploadedAt(path: string): number | null {
+  const stamp = /^(\d{13})-/.exec(path.split("/").pop() ?? "")?.[1];
+  return stamp ? Number(stamp) : null;
+}
+
 /** True when `path` is an object key inside the folder of the given entity. */
 export function isObjectKeyOf(path: string, scope: UploadScope, entityId: string): boolean {
   const prefix = `${scope}/${entityId}/`;

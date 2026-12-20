@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { asciiBaseName, createObjectKey, fileExtension, isObjectKey, isObjectKeyOf } from "./keys";
+import {
+  asciiBaseName,
+  createObjectKey,
+  fileExtension,
+  isObjectKey,
+  isObjectKeyOf,
+  objectKeyUploadedAt,
+} from "./keys";
 
 describe("fileExtension", () => {
   it("returns the lower-cased extension", () => {
@@ -24,6 +31,15 @@ describe("createObjectKey", () => {
     expect(createObjectKey("projects", "abc", "발표.PPTX", "a1b2c3", 1700000000000)).toBe(
       "projects/abc/1700000000000-a1b2c3-file.pptx",
     );
+  });
+});
+
+describe("objectKeyUploadedAt", () => {
+  it("reads the upload time from the key", () => {
+    const key = createObjectKey("members", "abc", "photo.png", "a1b2c3", 1797754274592);
+    expect(objectKeyUploadedAt(key)).toBe(1797754274592);
+    expect(objectKeyUploadedAt("projects/abc/presentation02.pdf")).toBeNull();
+    expect(objectKeyUploadedAt("projects/abc/17977-x.pdf")).toBeNull();
   });
 });
 
