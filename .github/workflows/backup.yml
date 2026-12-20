@@ -33,7 +33,8 @@ jobs:
           done
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # A fixed release: "latest" asks GitHub's API, which refuses shared runners at times.
+          version: 2.117.0
       - name: Dump roles, schema and data
         run: |
           mkdir dump
