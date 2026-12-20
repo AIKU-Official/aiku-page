@@ -11,7 +11,11 @@ Source (NOTION_TOKEN, read only): the review table ("Seminar Review") on each
 session page of the kinds whose pages members write (session_kinds.
 members_write: Seminar), found through activity_sessions.notion_page_id. Each
 row is one person's review: its title is the writer's name, its "Review"
-column the text.
+column the text. The text comes in as the site's rich text (Markdown), with
+its typed lists made real lists and its bold, italic, underline,
+strikethrough, code and links kept, through scripts/notion-text-markdown.ts,
+the converter the site's editor shares; a text whose marks Markdown cannot
+hold comes in without them, and is reported.
 
 Reviews are keyed by their Notion page (source_key "notion:<id>"), so running
 this again updates rather than duplicates. A writer is linked to the roster
@@ -28,6 +32,8 @@ Only the writer and the admins see a review, so no public page is rebuilt.
 Names and review texts are never printed: the report gives counts, and names
 only for writers who could not be linked.
 """
+import json
+import subprocess
 from collections import Counter, defaultdict
 
 from aiku_db import NotionApi, Roster, SupabaseRest, read_env, script_args
@@ -48,8 +54,17 @@ def plain(prop):
     return "".join(part.get("plain_text", "") for part in prop.get(prop["type"], [])).strip()
 
 
+def to_markdown(cells):
+    """Notion rich_text arrays as the site's Markdown, in one run of the shared converter."""
+    done = subprocess.run(["npx", "tsx", "scripts/notion-text-markdown.ts"], input=json.dumps(cells),
+                          capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise SystemExit(f"notion-text-markdown.ts failed:\n{done.stderr[-2000:]}")
+    return json.loads(done.stdout)
+
+
 def review_rows(page_id):
-    """(created, notion id, writer as written, text) for each review on a session page."""
+    """(created, notion id, writer as written, rich_text parts) for each review on a session page."""
     out = []
     for block in notion.children(page_id):
         if block["type"] != "child_database" or "review" not in block["child_database"]["title"].lower():
@@ -58,8 +73,9 @@ def review_rows(page_id):
             props = row["properties"]
             title = next((p for p in props.values() if p["type"] == "title"), None)
             text = props.get("Review") or next((p for p in props.values() if p["type"] == "rich_text"), None)
-            out.append((row["created_time"], row["id"], plain(title) if title else "", plain(text) if text else ""))
-    return sorted(out)
+            out.append((row["created_time"], row["id"], plain(title) if title else "",
+                        text.get(text["type"], []) if text else []))
+    return sorted(out, key=lambda r: (r[0], r[1]))
 
 
 kinds = [k["code"] for k in db.get("/rest/v1/session_kinds?select=code&members_write=is.true")]
@@ -69,7 +85,12 @@ sessions = db.get(
 )
 print(f"리뷰를 읽을 회차: {len(sessions)}개 ({', '.join(kinds)})")
 
-for session in sessions:
+# Read every session first, so all texts go through the converter in one run.
+read = [(session, review_rows(session["notion_page_id"])) for session in sessions]
+cells = [parts for _, rows in read for *_, parts in rows]
+texts = iter(to_markdown(cells))
+
+for session, rows in read:
     label = f"{(session['program_runs'] or {}).get('seasons', {}).get('name', '?')} {session['title']}"
     stored = {r["source_key"]: r for r in db.get(
         f"/rest/v1/session_reviews?select=id,source_key,member_id,revision&session_id=eq.{session['id']}"
@@ -78,8 +99,9 @@ for session in sessions:
 
     # One review per linked member; unlinked writers each keep their own.
     reviews = {}
-    for created, notion_id, writer, text in review_rows(session["notion_page_id"]):
+    for (created, notion_id, writer, _), converted in zip(rows, texts):
         counts["rows"] += 1
+        text = converted["markdown"]
         if not text:
             counts["empty"] += 1
             continue
@@ -87,9 +109,11 @@ for session in sessions:
             report["이름 없는 리뷰 (건너뜀)"].append(label)
             continue
         name, member_id = roster.match(writer, missing="명단에 없는 작성자 (이름만 저장)")
+        if converted["marksDropped"]:
+            report["서식(굵게 등)을 옮기지 못해 글만 옮김"].append(f"{label} {name}")
         key = member_id or f"notion:{notion_id}"
         if key in reviews:
-            reviews[key]["body"] += "\n\n" + text
+            reviews[key]["body"] += "\n\n&nbsp;\n\n" + text
             report["한 회차에 리뷰를 두 번 써서 합침"].append(f"{label} {name}")
         else:
             reviews[key] = {"session_id": session["id"], "member_id": member_id, "name": name,

@@ -624,12 +624,12 @@
     color: var(--color-body);
   }
 
-  .markdown-body strong {
+  :is(.markdown-body, .rich-text) strong {
     color: var(--color-ink);
     font-weight: 700;
   }
 
-  .markdown-body a {
+  :is(.markdown-body, .rich-text) a {
     color: var(--color-green-800);
     font-weight: 600;
     text-decoration: underline;
@@ -638,7 +638,7 @@
     text-underline-offset: 4px;
   }
 
-  .markdown-body a:hover {
+  :is(.markdown-body, .rich-text) a:hover {
     text-decoration-color: currentColor;
   }
 
@@ -681,7 +681,7 @@
     margin-top: 8px;
   }
 
-  .markdown-body code {
+  :is(.markdown-body, .rich-text) code {
     padding: 0.15em 0.4em;
     border-radius: 6px;
     background: var(--color-surface-soft);
@@ -690,14 +690,14 @@
     font-size: 0.88em;
   }
 
-  .markdown-body pre {
+  :is(.markdown-body, .rich-text) pre {
     overflow-x: auto;
     padding: 18px 20px;
     border-radius: var(--radius-control);
     background: var(--color-aiku-black);
   }
 
-  .markdown-body pre code {
+  :is(.markdown-body, .rich-text) pre code {
     padding: 0;
     background: transparent;
     color: #f6f6f6; /* always on the brand black, in either theme */
@@ -707,6 +707,151 @@
   .markdown-body hr {
     border: 0;
     border-top: 1px solid var(--color-line);
+  }
+
+  /*
+   * Rich text being written (RichTextEditor), spaced as Notion spaces a
+   * page's blocks: lines close together, an empty line a line high. Marks,
+   * links and code look as in rendered markdown (shared rules above).
+   */
+  .rich-text {
+    color: var(--color-ink);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    outline: none;
+  }
+
+  .rich-text
+    :is(p, h1, h2, h3, blockquote, pre, ul, ol, hr)
+    + :is(p, h1, h2, h3, blockquote, pre, ul, ol, hr) {
+    margin-top: 0.25rem;
+  }
+
+  .rich-text p {
+    min-height: 1.6em;
+  }
+
+  .rich-text :is(h1, h2, h3) {
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  .rich-text > :is(h1, h2, h3):not(:first-child) {
+    margin-top: 1rem;
+  }
+
+  .rich-text h1 {
+    font-size: 1.5rem;
+  }
+
+  .rich-text h2 {
+    font-size: 1.25rem;
+  }
+
+  .rich-text h3 {
+    font-size: 1.0625rem;
+  }
+
+  .rich-text :is(ul, ol) {
+    padding-left: 1.5rem;
+  }
+
+  .rich-text li + li,
+  .rich-text li > * + * {
+    margin-top: 0.125rem;
+  }
+
+  .rich-text ul {
+    list-style: disc;
+  }
+
+  .rich-text ul ul {
+    list-style: circle;
+  }
+
+  .rich-text ul ul ul {
+    list-style: square;
+  }
+
+  .rich-text ol {
+    list-style: decimal;
+  }
+
+  .rich-text ol ol {
+    list-style: lower-alpha;
+  }
+
+  .rich-text ol ol ol {
+    list-style: lower-roman;
+  }
+
+  .rich-text li::marker {
+    color: var(--color-body);
+  }
+
+  .rich-text ul[data-type="taskList"] {
+    padding-left: 0.125rem;
+    list-style: none;
+  }
+
+  .rich-text ul[data-type="taskList"] > li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  .rich-text ul[data-type="taskList"] > li > label {
+    display: flex;
+    flex: none;
+    height: 1.6em;
+    align-items: center;
+  }
+
+  .rich-text ul[data-type="taskList"] > li > label input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-green-600);
+    cursor: pointer;
+  }
+
+  .rich-text ul[data-type="taskList"] > li > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rich-text li[data-checked="true"] > div > p {
+    color: var(--color-muted);
+    text-decoration: line-through;
+  }
+
+  .rich-text blockquote {
+    padding-left: 0.875rem;
+    border-left: 3px solid var(--color-ink);
+  }
+
+  .rich-text hr {
+    margin-block: 0.75rem;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rich-text pre {
+    padding: 14px 16px;
+  }
+
+  .rich-text u {
+    text-underline-offset: 3px;
+  }
+
+  /* The prompt in an empty box (Tiptap's Placeholder marks the empty line). */
+  .rich-text p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: color-mix(in srgb, var(--color-muted) 70%, transparent);
+    pointer-events: none;
   }
 
   .markdown-table {

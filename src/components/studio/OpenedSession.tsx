@@ -28,6 +28,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { ChevronDownIcon, PencilIcon, UploadIcon } from "@/components/ui/icons";
 import { KeywordInput } from "@/components/ui/KeywordInput";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { formatDay } from "@/lib/activity/calendar";
 import type { ActionResult } from "@/lib/actions/result";
 import { currentAccessToken, useSignedInData } from "@/lib/auth/signed-in-data";
@@ -306,7 +307,7 @@ function ReviewPicker({
                     written(target.key) ? "font-semibold text-green-800" : "text-muted",
                   )}
                 >
-                  {written(target.key) ? "작성함" : "아직 안 씀"}
+                  {written(target.key) ? "작성 완료" : "미작성"}
                 </span>
               </button>
             </li>
@@ -353,6 +354,7 @@ function ReviewEditor({
   });
   const written = text.trim() !== "";
   useEffect(() => onWritten?.(written), [written, onWritten]);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   return (
     <div className="grid grid-cols-1 gap-2" hidden={hidden}>
       {/* White, its edges shaded inward so the writing area looks pressed into the page. */}
@@ -364,21 +366,25 @@ function ReviewEditor({
         )}
       >
         {top}
-        <textarea
-          aria-label={label}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          maxLength={REVIEW_MAX_LENGTH}
-          rows={12}
-          placeholder={placeholder}
+        <div
+          ref={setScroller}
           className={clsx(
-            "block min-h-72 w-full resize-y rounded-control bg-transparent px-3 pb-2.5 leading-[1.6] text-ink outline-none placeholder:text-muted/70",
+            "flex h-[24.5rem] min-h-72 resize-y flex-col overflow-y-auto rounded-control px-3 pb-2.5",
             // Room for the floating picker over the top; scrolled text passes under
             // it. A clear top border as deep as the picker's inset clips the text at
             // the picker's top edge, so none shows in the gap above it.
             top ? "border-t-[0.625rem] border-transparent pt-[4.125rem]" : "pt-2.5",
           )}
-        />
+        >
+          <RichTextEditor
+            label={label}
+            value={text}
+            onChange={setText}
+            limit={REVIEW_MAX_LENGTH}
+            placeholder={placeholder}
+            scroller={scroller}
+          />
+        </div>
       </div>
       <SaveLine state={state} />
       {state.kind === "conflict" ? (
