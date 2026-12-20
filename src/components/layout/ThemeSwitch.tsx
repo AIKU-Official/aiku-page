@@ -34,19 +34,33 @@ function useThemeChoice(): ThemeChoice {
 export const themeMenuPanelClassName = "lg:w-60";
 
 /**
- * 화면 테마: 시스템 / 라이트 / 다크 side by side, inside a header menu (the
- * account menu when signed in, the theme menu otherwise) and in the phone
- * menu. The selected one is neutral grey; choosing keeps the menu open so
- * the change can be seen.
+ * 화면 테마: its label, then 시스템 / 라이트 / 다크 as icons in one track, a
+ * light thumb sliding under the chosen one (each named for screen readers and
+ * on hover). Inside a header menu (the account menu when signed in, the theme
+ * menu otherwise) and in the phone menu; choosing keeps the menu open so the
+ * change can be seen.
  */
 export function ThemeChoices({ className }: { className?: string }) {
   const choice = useThemeChoice();
+  const index = THEME_CHOICES.indexOf(choice);
   return (
-    <div role="group" aria-label="화면 테마" className={clsx("grid gap-1.5", className)}>
-      <span aria-hidden="true" className="px-1.5 text-label text-muted max-lg:px-3">
+    <div
+      role="group"
+      aria-label="화면 테마"
+      className={clsx("flex items-center justify-between gap-3", className)}
+    >
+      <span
+        aria-hidden="true"
+        className="px-1.5 text-small font-medium text-body max-lg:px-3 max-lg:text-[0.9375rem]"
+      >
         화면 테마
       </span>
-      <div className="grid grid-cols-3 gap-1 rounded-control border border-line p-1">
+      <div className="relative grid grid-cols-3 rounded-full bg-surface-soft p-0.5 ring-1 ring-line ring-inset">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0.5 left-0.5 w-[calc((100%-0.25rem)/3)] rounded-full bg-surface shadow-[0_1px_3px_rgb(29_29_29/0.14)] ring-1 ring-line/70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ transform: `translateX(${Math.max(0, index) * 100}%)` }}
+        />
         {THEME_CHOICES.map((option) => {
           const Icon = ICONS[option];
           return (
@@ -55,11 +69,12 @@ export function ThemeChoices({ className }: { className?: string }) {
               type="button"
               role="menuitemradio"
               aria-checked={option === choice}
+              aria-label={THEME_LABELS[option]}
+              title={THEME_LABELS[option]}
               onClick={() => setThemeChoice(option)}
-              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] text-small font-medium text-body transition-colors hover:text-ink aria-checked:bg-surface-soft aria-checked:font-semibold aria-checked:text-ink max-lg:h-10 max-lg:text-[0.9375rem]"
+              className="relative inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-checked:text-ink max-lg:size-9"
             >
-              <Icon className="size-3.5 shrink-0 max-lg:size-4" />
-              {THEME_LABELS[option]}
+              <Icon className="size-3.5 max-lg:size-4" />
             </button>
           );
         })}
