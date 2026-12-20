@@ -520,11 +520,13 @@ begin
       from public.member_positions p
       join public.generations g on g.id = p.generation_id
       where p.member_id = member),
-    'has_account', exists (select 1 from public.member_accounts a where a.member_id = member),
-    'profile', (
+    -- A member's account and profile are theirs: only for actors who may read them.
+    'has_account', case when ops.actor_can(p_actor, 'accounts:read') then
+      exists (select 1 from public.member_accounts a where a.member_id = member) end,
+    'profile', case when ops.actor_can(p_actor, 'profiles:read') then (
       select jsonb_build_object('is_public', pr.is_public, 'headline', pr.headline)
       from public.member_profiles pr
-      where pr.member_id = member),
+      where pr.member_id = member) end,
     'projects', (
       select coalesce(jsonb_agg(jsonb_build_object(
           'id', pj.id, 'title', pj.title, 'season', s.name, 'role', pm.role,

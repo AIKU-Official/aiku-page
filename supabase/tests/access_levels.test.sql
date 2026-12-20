@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(29);
+select plan(40);
 
 insert into public.generations (name) values ('98기'), ('99기');
 
@@ -84,6 +84,19 @@ select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'positions:w
   'tech may not change positions');
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'sessions:write'), 'tech may change sessions');
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'projects:write'), 'tech may change projects');
+select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000b4', a || ':read'),
+  'tech may not read ' || a)
+from unnest(array['points', 'attendance', 'reviews', 'profiles', 'accounts', 'history']) a;
+select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'attendance:write'),
+  'tech may not change attendance');
+select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b2', 'attendance:read'),
+  'president may read attendance');
+select is(ops.members_get('00000000-0000-4000-8000-0000000000b4', '{"member":"테스트회원"}') -> 'profile',
+  'null'::jsonb, 'members.get leaves out the profile for tech');
+select is(ops.members_get('00000000-0000-4000-8000-0000000000b4', '{"member":"테스트회원"}') -> 'has_account',
+  'null'::jsonb, 'members.get leaves out the account for tech');
+select is(ops.members_get('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') -> 'has_account',
+  'false'::jsonb, 'members.get tells a president whether the member has an account');
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b5', 'me:write'), 'member may change their own');
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b5', 'projects:read'),
   'member may read what the public site shows');

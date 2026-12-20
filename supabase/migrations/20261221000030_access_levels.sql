@@ -11,9 +11,11 @@
 --              position, so it lasts when the officers change. Everything.
 --   president  회장 or 부회장 of the newest generation. Everything except
 --              changing who is root.
---   tech       기술학술부장 of the newest generation. Reads everything a
---              president reads, and writes everything except the members'
---              own information (ops.member_info_areas).
+--   tech       기술학술부장 of the newest generation. Everything except the
+--              members' information: it neither reads nor changes their
+--              personal records (ops.personal_areas: points, attendance,
+--              profiles, reviews, accounts …), and reads but does not change
+--              the roster itself (ops.roster_areas).
 --   member     any other roster member. Their own things (area "me") and the
 --              areas the public site shows anyway (ops.public_areas).
 --   null       not a roster member: nothing.
@@ -70,14 +72,24 @@ grant execute on function public.member_access_level(uuid) to service_role;
 comment on function public.member_access_level(uuid) is
   'root, president, tech or member; null for an id that is not a roster member.';
 
--- The members' own information: what a tech level may read but not change.
-create function ops.member_info_areas()
+-- Members' personal records: a tech level neither reads nor changes them.
+-- "history" is here because the change log holds the rows it changed.
+create function ops.personal_areas()
 returns text[]
 language sql
 immutable
 set search_path = ''
-as $$ select array['members', 'profiles', 'positions', 'accounts', 'student_ids',
-                   'generations', 'signup_requests', 'roots'] $$;
+as $$ select array['points', 'attendance', 'reviews', 'profiles', 'accounts', 'student_ids',
+                   'signup_requests', 'history'] $$;
+
+-- The roster itself: a tech level reads it (the public site shows most of
+-- it) but does not change it.
+create function ops.roster_areas()
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$ select array['members', 'positions', 'generations', 'roots'] $$;
 
 -- What the public site shows anyway: what a member level may read.
 create function ops.public_areas()
@@ -88,7 +100,8 @@ set search_path = ''
 as $$ select array['seasons', 'sessions', 'projects', 'aikuthons', 'recruitments',
                    'tags', 'calendar'] $$;
 
-revoke all on function ops.member_info_areas() from public;
+revoke all on function ops.personal_areas() from public;
+revoke all on function ops.roster_areas() from public;
 revoke all on function ops.public_areas() from public;
 
 -- Whether the actor may do what the capability names: "points:read",
@@ -111,7 +124,8 @@ begin
     when 'root' then true
     when 'president' then area <> 'roots' or action = 'read'
     when 'tech' then area <> 'roots'
-      and (action = 'read' or not (area = any (ops.member_info_areas())))
+      and not (area = any (ops.personal_areas()))
+      and (action = 'read' or not (area = any (ops.roster_areas())))
     else area = 'me' or (action = 'read' and area = any (ops.public_areas()))
   end;
 end;
