@@ -8,6 +8,7 @@ import { Checkbox, StatusMessage, TextField, type Status } from "@/components/ad
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { GitHubIcon, GoogleIcon } from "@/components/ui/icons";
 import { loginIdToEmail } from "@/lib/auth/login-id";
+import { rememberReturnPath } from "@/lib/auth/return-to";
 import { loadMembership, useMemberAccount } from "@/lib/auth/member";
 import {
   getAuthClient,
@@ -28,7 +29,8 @@ const providerLabels: Record<string, string> = {
   email: "AIKU",
 };
 
-export function MemberLogin({ error }: { error?: string }) {
+/** `next`: a path on this site to go back to once signed in (safeReturnPath). */
+export function MemberLogin({ error, next }: { error?: string; next?: string }) {
   const account = useMemberAccount({ eager: true });
   const [status, setStatus] = useState<Status>(
     error ? { tone: "error", message: "로그인하지 못했습니다. 다시 시도해주세요." } : null,
@@ -44,6 +46,8 @@ export function MemberLogin({ error }: { error?: string }) {
   const signIn = async (provider: MemberAuthProvider) => {
     setBusy(provider);
     setStatus(null);
+    // The callback page reads it once Google or GitHub sends the visitor back.
+    rememberReturnPath(next ?? null);
     const { error: signInError } = await getAuthClient().auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/login/callback` },
@@ -73,7 +77,7 @@ export function MemberLogin({ error }: { error?: string }) {
     }
     // Accounts not yet linked to a roster member go through sign-up first.
     const { member } = await loadMembership();
-    router.replace(member ? "/" : "/login/register");
+    router.replace(member ? (next ?? "/") : "/login/register");
   };
 
   const signOut = async () => {
@@ -100,9 +104,16 @@ export function MemberLogin({ error }: { error?: string }) {
             </p>
           </div>
           {account.member ? (
-            <p className="text-small text-body">
-              {account.member.generation} {account.member.name} 회원으로 등록되어 있습니다.
-            </p>
+            <>
+              <p className="text-small text-body">
+                {account.member.generation} {account.member.name} 회원으로 등록되어 있습니다.
+              </p>
+              {next ? (
+                <ButtonLink href={next} variant="dark">
+                  하던 일로 돌아가기
+                </ButtonLink>
+              ) : null}
+            </>
           ) : (
             <div className="grid gap-3">
               <p className="text-small text-body">

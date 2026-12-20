@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(40);
+select plan(42);
 
 -- ---------------------------------------------------------------------------
 -- The role itself.
@@ -55,8 +55,8 @@ select set_eq($$
     and has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
 $$, array['seasons_resolve', 'members_find', 'members_get', 'members_roster', 'sessions_list',
           'attendance_get', 'points_summary', 'points_at_risk', 'projects_list', 'projects_get',
-          'recruitment_current', 'history_list'],
-  'aiku_agent executes exactly the catalog operations in ops');
+          'recruitment_current', 'history_list', 'actor_allowed'],
+  'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed');
 
 select is_empty($$
   select p.proname from pg_proc p
@@ -151,6 +151,11 @@ select throws_ok($$ select public.season_for_date(current_date, true) $$, '42501
   'aiku_agent cannot call season_for_date');
 select throws_ok($$ select ops.actor_can('00000000-0000-4000-8000-0000000000a1', 'points:read') $$,
   '42501', null, 'aiku_agent cannot call the ops helpers');
+select is(ops.actor_allowed('00000000-0000-4000-8000-0000000000a2', '{"capabilities":["seasons:read","points:read"]}'),
+  '{"seasons:read": true, "points:read": false}'::jsonb,
+  'actor_allowed answers each capability by ops.actor_can');
+select throws_ok($$ select public.oauth_token_actor(repeat('0', 64)) $$, '42501', null,
+  'aiku_agent cannot call the sign-in functions');
 
 -- Who may act.
 select throws_ok($$ select ops.members_find('00000000-0000-4000-8000-0000000000a2', '{"query":"테스트"}') $$,

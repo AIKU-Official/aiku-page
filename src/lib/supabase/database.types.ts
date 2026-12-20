@@ -1513,6 +1513,108 @@ export type Database = {
       }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
       member_access_level: { Args: { p_member: string }; Returns: string }
+      oauth_client: {
+        Args: { p_client_id: string }
+        Returns: {
+          device: boolean
+          id: string
+          name: string
+          redirect_uris: string[]
+        }[]
+      }
+      oauth_create_code: {
+        Args: {
+          p_client_id: string
+          p_code_challenge: string
+          p_code_hash: string
+          p_member: string
+          p_redirect_uri: string
+          p_resource: string
+        }
+        Returns: undefined
+      }
+      oauth_device_decide: {
+        Args: { p_approve: boolean; p_member: string; p_user_code_hash: string }
+        Returns: boolean
+      }
+      oauth_device_show: {
+        Args: { p_member: string; p_user_code_hash: string }
+        Returns: {
+          client_name: string
+          device_name: string
+          expires_at: string
+        }[]
+      }
+      oauth_exchange_code: {
+        Args: {
+          p_access_hash: string
+          p_client_id: string
+          p_code_challenge: string
+          p_code_hash: string
+          p_redirect_uri: string
+          p_refresh_hash: string
+          p_resource: string
+        }
+        Returns: {
+          expires_in: number
+          member_id: string
+        }[]
+      }
+      oauth_poll_device: {
+        Args: {
+          p_access_hash: string
+          p_client_id: string
+          p_device_code_hash: string
+          p_refresh_hash: string
+          p_resource: string
+        }
+        Returns: {
+          expires_in: number
+          member_id: string
+          status: string
+        }[]
+      }
+      oauth_refresh: {
+        Args: {
+          p_access_hash: string
+          p_client_id: string
+          p_new_refresh_hash: string
+          p_refresh_hash: string
+          p_resource: string
+        }
+        Returns: {
+          expires_in: number
+          member_id: string
+        }[]
+      }
+      oauth_register_client: {
+        Args: { p_id: string; p_name: string; p_redirect_uris: string[] }
+        Returns: undefined
+      }
+      oauth_revoke: { Args: { p_token_hash: string }; Returns: undefined }
+      oauth_start_device: {
+        Args: {
+          p_client_id: string
+          p_device_code_hash: string
+          p_device_name: string
+          p_resource: string
+          p_user_code_hash: string
+        }
+        Returns: {
+          expires_in: number
+          poll_interval: number
+        }[]
+      }
+      oauth_token_actor: {
+        Args: { p_access_hash: string }
+        Returns: {
+          generation: string
+          level: string
+          member_id: string
+          name: string
+          resource: string
+        }[]
+      }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string

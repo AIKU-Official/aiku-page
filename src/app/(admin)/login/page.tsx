@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { MemberLogin } from "@/components/auth/MemberLogin";
 import { PageHero } from "@/components/layout/PageHero";
 import { Section } from "@/components/layout/Section";
+import { safeReturnPath } from "@/lib/auth/return-to";
 
 export const metadata: Metadata = {
   title: "로그인",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
 
   return (
     <>
@@ -21,7 +22,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       />
       <Section>
         <div className="site-container grid justify-items-center">
-          <MemberLogin error={typeof error === "string" ? error : undefined} />
+          <MemberLogin
+            error={typeof error === "string" ? error : undefined}
+            next={safeReturnPath(next) ?? undefined}
+          />
         </div>
       </Section>
     </>

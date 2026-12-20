@@ -1,0 +1,181 @@
+import { catalog, describeCatalog, type Op, type OpErrorCode, toOpError } from "@aiku/core";
+
+import type { TokenActor } from "@/lib/oauth/endpoints";
+import { sha256Hex } from "@/lib/oauth/codes";
+import { acceptedResource } from "@/lib/oauth/resource";
+
+/**
+ * aiku.kr's gateway for operations (GET /api/ops, POST /api/ops/{name}), apart
+ * from the database so that it can be tested. Every call carries an access
+ * token from aiku.kr's OAuth server; the operation runs as aiku_agent with the
+ * token's member as the actor, and the database decides what that member may do.
+ */
+
+export type GatewayDeps = {
+  /** The member behind an access token's hash, with the resource it was issued for. */
+  tokenActor(accessHash: string): Promise<TokenActor | null>;
+  /** ops.actor_allowed: capability → whether the actor holds it now. */
+  allowed(actorId: string, capabilities: readonly string[]): Promise<Record<string, boolean>>;
+  /** ops.<rpc>(actor, args). Throws an OpError when refused. */
+  run(actorId: string, op: Op, args: Record<string, unknown>): Promise<unknown>;
+};
+
+export type GatewayContext = { origin: string; mcpResource?: string };
+
+export type GatewayErrorCode = OpErrorCode | "UNAUTHENTICATED";
+
+const STATUS: Record<GatewayErrorCode, number> = {
+  OPS_FORBIDDEN: 403,
+  OPS_NOT_FOUND: 404,
+  OPS_AMBIGUOUS: 409,
+  OPS_INVALID_ARGS: 400,
+  OPS_UNAVAILABLE: 503,
+  UNAUTHENTICATED: 401,
+};
+
+const NO_STORE = { "Cache-Control": "no-store" };
+
+const errorResponse = (code: GatewayErrorCode, detail: string, headers: HeadersInit = {}) =>
+  Response.json(
+    { error: { code, detail } },
+    { status: STATUS[code], headers: { ...NO_STORE, ...headers } },
+  );
+
+/** The token in `Authorization: Bearer …`, or null. */
+export function bearerToken(request: Request): string | null {
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(request.headers.get("authorization") ?? "");
+  return match?.[1] ?? null;
+}
+
+/** The actor of the request's token, or the 401 to answer with. */
+async function authenticate(
+  request: Request,
+  context: GatewayContext,
+  deps: GatewayDeps,
+): Promise<{ actor: TokenActor } | { response: Response }> {
+  const token = bearerToken(request);
+  const actor = token ? await deps.tokenActor(sha256Hex(token)) : null;
+  // A token for another resource than this gateway or the MCP server is not taken here.
+  const forHere =
+    actor &&
+    (actor.resource === null ||
+      acceptedResource(actor.resource, context.origin, context.mcpResource) !== null);
+  if (actor && forHere) return { actor };
+  return {
+    response: errorResponse(
+      "UNAUTHENTICATED",
+      token
+        ? "로그인이 만료되었거나 취소되었습니다. aiku login으로 다시 로그인하세요."
+        : "로그인이 필요합니다. aiku login으로 로그인하세요.",
+      {
+        "WWW-Authenticate": token
+          ? 'Bearer realm="aiku", error="invalid_token"'
+          : 'Bearer realm="aiku"',
+      },
+    ),
+  };
+}
+
+// The catalog does not change while the server runs.
+const described = describeCatalog(catalog);
+const capabilities = [...new Set(catalog.map((op) => op.capability))];
+
+/** Whether an If-None-Match header names this ETag (weak comparison, RFC 9110 §13.1.2). */
+function matches(ifNoneMatch: string | null, etag: string): boolean {
+  if (!ifNoneMatch) return false;
+  if (ifNoneMatch.trim() === "*") return true;
+  const bare = (tag: string) => tag.trim().replace(/^W\//, "");
+  return ifNoneMatch.split(",").some((tag) => bare(tag) === bare(etag));
+}
+
+/**
+ * GET /api/ops: the actor and every operation with whether they may run it now.
+ * The ETag covers the whole answer for this member, so a change of level or of
+ * the catalog changes it; the token is checked before a 304.
+ */
+export async function catalogResponse(
+  request: Request,
+  context: GatewayContext,
+  deps: GatewayDeps,
+): Promise<Response> {
+  const auth = await authenticate(request, context, deps);
+  if ("response" in auth) return auth.response;
+  const { actor } = auth;
+  try {
+    const allowed = await deps.allowed(actor.id, capabilities);
+    const body = JSON.stringify({
+      actor: { id: actor.id, name: actor.name, generation: actor.generation, level: actor.level },
+      operations: described.map(({ examples, input, ...op }) => ({
+        ...op,
+        allowed: allowed[op.capability] === true,
+        examples,
+        input,
+      })),
+    });
+    const etag = `"${sha256Hex(body).slice(0, 32)}"`;
+    const headers = {
+      ETag: etag,
+      "Cache-Control": "private, no-cache",
+      Vary: "Authorization",
+    };
+    if (matches(request.headers.get("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(body, {
+      status: 200,
+      headers: { ...headers, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** POST /api/ops/{name}: runs one operation with the JSON body as its arguments. */
+export async function runResponse(
+  request: Request,
+  name: string,
+  context: GatewayContext,
+  deps: GatewayDeps,
+): Promise<Response> {
+  const auth = await authenticate(request, context, deps);
+  if ("response" in auth) return auth.response;
+  const op = catalog.find((entry) => entry.name === name);
+  if (!op) {
+    return errorResponse(
+      "OPS_NOT_FOUND",
+      `없는 작업입니다: ${name.slice(0, 80)}. GET /api/ops에서 작업 목록을 볼 수 있습니다.`,
+    );
+  }
+  const text = await request.text().catch(() => "");
+  let args: unknown = {};
+  try {
+    if (text.trim()) args = JSON.parse(text);
+  } catch {
+    args = null;
+  }
+  if (typeof args !== "object" || args === null || Array.isArray(args)) {
+    return errorResponse("OPS_INVALID_ARGS", "인자는 JSON 객체로 보내 주세요.");
+  }
+  try {
+    const result = await deps.run(auth.actor.id, op, args as Record<string, unknown>);
+    return Response.json({ result }, { headers: NO_STORE });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * A refusal keeps the database's code and Korean detail. Anything else is
+ * logged and answered without its text, which can hold connection details.
+ */
+function failure(error: unknown): Response {
+  const opError = toOpError(error);
+  if (opError.code === "OPS_UNAVAILABLE") {
+    console.error("[ops gateway]", opError.cause ?? error);
+    return errorResponse(
+      "OPS_UNAVAILABLE",
+      "지금은 작업을 실행할 수 없습니다. 잠시 후 다시 시도하세요.",
+    );
+  }
+  return errorResponse(opError.code, opError.message);
+}
