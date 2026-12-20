@@ -46,8 +46,11 @@ export type ProfileProject = {
   oneLine: string;
 };
 
-/** A 1st to 3rd place the member won at an AIKUTHON; comes from the award records. */
-export type ProfileAward = {
+/**
+ * An AIKUTHON the member placed 1st to 3rd at (from the award records) or ran
+ * (from the organizer records).
+ */
+export type ProfileAikuthon = {
   /** Fragment of the event's card on /aikuthon, e.g. "aikuthon-13". */
   anchor: string;
   event: string;
@@ -55,9 +58,7 @@ export type ProfileAward = {
   task: string;
   /** "2026.08". */
   month: string;
-  rank: Rank;
-  teamName: string;
-};
+} & ({ part: "award"; rank: Rank; teamName: string } | { part: "organizer" });
 
 /** A DeepIntoDeep lecture the member gave; comes from the session talk records. */
 export type ProfileLecture = {

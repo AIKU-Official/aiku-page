@@ -129,6 +129,8 @@ export type Aikuthon = {
   tags: string[];
   competitionUrl: string | null;
   awards: AikuthonAward[];
+  /** The people who ran it, in their stored order; empty when not recorded. */
+  organizers: ProjectPerson[];
 };
 
 export type AikuthonPartner = {

@@ -126,11 +126,23 @@ type AikuthonRow = Tables<"aikuthons"> & {
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
   aikuthon_tracks: Pick<Tables<"aikuthon_tracks">, "name" | "sort_order">[];
   aikuthon_awards: (Pick<Tables<"aikuthon_awards">, "rank" | "team_name"> & {
-    aikuthon_award_members: (Pick<Tables<"aikuthon_award_members">, "name" | "sort_order"> & {
-      members: PersonMemberRow | null;
-    })[];
+    aikuthon_award_members: EventPersonRow[];
   })[];
+  aikuthon_organizers: EventPersonRow[];
 };
+
+/** A person on an AIKUTHON (a winner or an organizer), with the roster member when linked. */
+type EventPersonRow = { name: string; sort_order: number; members: PersonMemberRow | null };
+
+/** Winners or organizers in their stored order, under their roster names when linked. */
+const eventPeople = (rows: EventPersonRow[]) =>
+  [...rows]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((person) => ({
+      name: person.members?.name ?? person.name,
+      role: "member" as const,
+      member: mapPersonMember(person.members),
+    }));
 
 export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
   id: row.id,
@@ -167,12 +179,7 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
     .map((award) => ({
       rank: award.rank as Rank,
       teamName: award.team_name,
-      people: [...award.aikuthon_award_members]
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((person) => ({
-          name: person.members?.name ?? person.name,
-          role: "member" as const,
-          member: mapPersonMember(person.members),
-        })),
+      people: eventPeople(award.aikuthon_award_members),
     })),
+  organizers: eventPeople(row.aikuthon_organizers),
 });

@@ -15,7 +15,7 @@ import { LectureList } from "@/components/profile/LectureList";
 import { MyActivity } from "@/components/profile/MyActivity";
 import type {
   MemberProfile,
-  ProfileAward,
+  ProfileAikuthon,
   ProfileLecture,
   ProfileProject,
   ProfileSubject,
@@ -69,15 +69,15 @@ export function ProfileContent({
   subject,
   profile,
   projects = [],
-  awards = [],
+  aikuthons = [],
   lectures = [],
 }: {
   subject: ProfileSubject;
   profile: MemberProfile;
   /** Projects the member took part in, from the project records. */
   projects?: ProfileProject[];
-  /** AIKUTHON placings, from the award records. */
-  awards?: ProfileAward[];
+  /** AIKUTHONs placed at or run, from the award and organizer records. */
+  aikuthons?: ProfileAikuthon[];
   /** DeepIntoDeep lectures given, from the session talk records. */
   lectures?: ProfileLecture[];
 }) {
@@ -238,27 +238,32 @@ export function ProfileContent({
           </MainSection>
         ) : null}
 
-        {awards.length ? (
+        {aikuthons.length ? (
           <MainSection title="AIKUTHON">
             <ul className="divide-y divide-soft-line border-y border-soft-line">
-              {awards.map((award) => (
-                <li key={award.anchor}>
+              {aikuthons.map((entry) => (
+                <li key={`${entry.anchor} ${entry.part}`}>
                   <Link
-                    href={`/aikuthon#${award.anchor}`}
+                    href={`/aikuthon#${entry.anchor}`}
                     className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-4"
                   >
                     <span className="w-16 shrink-0 text-small text-muted tabular-nums">
-                      {award.month}
+                      {entry.month}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-ink underline-offset-4 group-hover:underline">
-                        {award.event}
+                        {entry.event}
                       </span>
-                      {award.task ? (
-                        <span className="mt-0.5 block text-small text-muted">{award.task}</span>
+                      {entry.task ? (
+                        <span className="mt-0.5 block text-small text-muted">{entry.task}</span>
                       ) : null}
                     </span>
-                    <RankPill rank={award.rank} />
+                    {entry.part === "award" ? (
+                      <RankPill rank={entry.rank} />
+                    ) : (
+                      // Neutral, like 팀장 on a project: a part taken, not a prize.
+                      <span className={clsx(pillClassName, "bg-surface-soft text-body")}>운영</span>
+                    )}
                   </Link>
                 </li>
               ))}
