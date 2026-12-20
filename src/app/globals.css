@@ -854,6 +854,49 @@
     pointer-events: none;
   }
 
+  /* Inline equations (KaTeX): click one to edit its TeX in the box below it. */
+  .rich-text .inline-math {
+    position: relative;
+    display: inline-block;
+    padding: 0 0.125rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  .rich-text .inline-math:hover,
+  .rich-text .inline-math.ProseMirror-selectednode,
+  .rich-text .inline-math.is-editing {
+    background: var(--color-surface-soft);
+  }
+  .rich-text .inline-math [data-empty] {
+    color: var(--color-muted);
+    font-style: italic;
+  }
+  .rich-text .inline-math-editor {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 30;
+    display: block;
+    padding: 0.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow:
+      0 2px 4px rgb(29 29 29 / 0.06),
+      0 8px 20px rgb(29 29 29 / 0.1);
+  }
+  .rich-text .inline-math-editor input {
+    width: min(18rem, 70vw);
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--color-surface-soft);
+    color: var(--color-ink);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.875rem;
+    outline: none;
+  }
+
   .markdown-table {
     overflow-x: auto;
     border: 1px solid var(--color-line);

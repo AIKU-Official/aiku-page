@@ -134,3 +134,29 @@ describe("Notion text cells", () => {
     expect(result).toEqual({ markdown: "말: “인용”", marksDropped: true });
   });
 });
+
+describe("inline equations", () => {
+  it("reads $…$ as an equation and writes it back", () => {
+    const doc = fromMarkdown("손실은 $\\mathcal{L} = -\\log p(x)$ 이다");
+    const content = doc.content?.[0].content ?? [];
+    expect(content.map((n) => n.type)).toEqual(["text", "inlineMath", "text"]);
+    expect(content[1].attrs?.latex).toBe("\\mathcal{L} = -\\log p(x)");
+    expect(toMarkdown(doc)).toBe("손실은 $\\mathcal{L} = -\\log p(x)$ 이다");
+  });
+
+  it("keeps dollar signs in text as text", () => {
+    for (const text of ["가격은 $5 와 $10", "달러 $ 기호"]) {
+      const doc = fromMarkdown(text);
+      expect(doc.content?.[0].content?.every((n) => n.type === "text")).toBe(true);
+    }
+    const typed = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "$x$ 는 글자" }] }],
+    };
+    const stored = toMarkdown(typed);
+    expect(stored).toBe("\\$x\\$ 는 글자");
+    expect(fromMarkdown(stored).content?.[0].content).toEqual([
+      { type: "text", text: "$x$ 는 글자" },
+    ]);
+  });
+});

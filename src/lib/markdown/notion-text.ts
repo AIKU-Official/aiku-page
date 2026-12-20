@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 
+import { mathNode } from "./inline-math";
 import { fromMarkdown, toMarkdown } from "./rich-text";
 
 // Notion's text cells (a database property's rich_text) as the site's rich
@@ -9,7 +10,7 @@ import { fromMarkdown, toMarkdown } from "./rich-text";
 // lists, nested as indented; an indented line that is not an item continues
 // the item above it, and an empty line stays an empty line where it was.
 // Bold, italic, underline, strikethrough, inline code and links are kept;
-// colours are not, nor links into Notion. Equations stay as $…$ text.
+// colours are not, nor links into Notion. Equations become inline equations.
 
 /** One piece of a Notion rich_text array (only the fields read here). */
 export type NotionText = {
@@ -23,7 +24,11 @@ export type NotionText = {
 };
 
 type Mark = NonNullable<JSONContent["marks"]>[number];
-type Piece = { text: string; marks: Mark[] };
+/** A run of text with its marks; an equation is one piece holding MATH as its text. */
+type Piece = { text: string; marks: Mark[]; math?: string };
+
+/** Stands for an equation in a line's text, one character long, so lines are measured as before. */
+const MATH = "\ufffc";
 
 const BULLET = /^[-*•◦▪‣][ \t\u00a0]+/;
 const NUMBER = /^(\d{1,9})[.)][ \t\u00a0]+/;
@@ -61,10 +66,14 @@ function marksOf(part: NotionText): Mark[] {
 function linesOf(parts: NotionText[]): Piece[][] {
   const lines: Piece[][] = [[]];
   for (const part of parts) {
-    const text =
-      part.type === "equation"
-        ? `$${part.equation?.expression ?? part.plain_text}$`
-        : (part.plain_text ?? "");
+    if (part.type === "equation") {
+      const math = (part.equation?.expression ?? part.plain_text ?? "")
+        .replace(/\s*\n\s*/g, " ")
+        .trim();
+      if (math) lines[lines.length - 1].push({ text: MATH, marks: [], math });
+      continue;
+    }
+    const text = part.plain_text ?? "";
     const marks = marksOf(part);
     text.split(/\r?\n/).forEach((chunk, index) => {
       if (index > 0) lines.push([]);
@@ -104,7 +113,11 @@ function trimEnd(line: Piece[]): Piece[] {
 }
 
 const textNodes = (line: Piece[]): JSONContent[] =>
-  line.map(({ text, marks }) => ({ type: "text", text, ...(marks.length ? { marks } : {}) }));
+  line.map(({ text, marks, math }) =>
+    math !== undefined
+      ? mathNode(math)
+      : { type: "text", text, ...(marks.length ? { marks } : {}) },
+  );
 
 const paragraph = (line: Piece[] = []): JSONContent => {
   const content = textNodes(line);
@@ -193,6 +206,7 @@ const withoutMarks = (parts: NotionText[]): NotionText[] =>
 /** The words of a document, a line per paragraph, without marks or nesting. */
 function wordsOf(node: JSONContent): string {
   if (node.type === "text") return node.text ?? "";
+  if (node.type === "inlineMath") return `$${node.attrs?.latex ?? ""}$`;
   const inner = (node.content ?? []).map(wordsOf);
   return node.type === "paragraph" ? inner.join("") : inner.join("\n");
 }

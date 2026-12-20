@@ -8,6 +8,8 @@ import {
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Paragraph from "@tiptap/extension-paragraph";
 import { MarkdownManager } from "@tiptap/markdown";
+
+import { InlineMath } from "./inline-math";
 import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -17,8 +19,9 @@ import StarterKit from "@tiptap/starter-kit";
 // is saved reads back as the same document.
 //
 // Kept to what Markdown can hold: paragraphs, headings 1–3, bulleted,
-// numbered and to-do lists nested to any depth, quotes, code, dividers, and
-// bold, italic, underline (<u>), strikethrough, inline code and links.
+// numbered and to-do lists nested to any depth, quotes, code, dividers,
+// bold, italic, underline (<u>), strikethrough, inline code, links, and
+// inline equations ($…$, inline-math.ts).
 
 /** An empty line, kept as its own paragraph (Markdown would collapse a bare blank line). */
 const EMPTY_LINE = "&nbsp;";
@@ -155,10 +158,27 @@ export const richTextExtensions = [
   TaskItem.configure({ nested: true }),
   NotionKeys,
   NotionLift,
+  InlineMath,
 ];
 
+type Escaper = { escapeMarkdownSyntax: (text: string) => string };
+
+/**
+ * Tiptap's Markdown, with "$" in text escaped too, so a dollar sign typed as
+ * text never reads back as an equation. Tiptap escapes text in one private
+ * method and offers no hook; the tests in rich-text.test.ts fail if a new
+ * version stops calling it.
+ */
+function createMarkdown() {
+  const created = new MarkdownManager({ extensions: richTextExtensions });
+  const escaper = created as unknown as Escaper;
+  const escape = escaper.escapeMarkdownSyntax.bind(created);
+  escaper.escapeMarkdownSyntax = (text) => escape(text).replace(/\$/g, "\\$");
+  return created;
+}
+
 let manager: MarkdownManager | null = null;
-const markdown = () => (manager ??= new MarkdownManager({ extensions: richTextExtensions }));
+const markdown = () => (manager ??= createMarkdown());
 
 /** Trailing empty lines are dropped, and a document with nothing in it is "". */
 export function tidyMarkdown(text: string) {
