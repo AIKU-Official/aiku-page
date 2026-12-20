@@ -2,10 +2,9 @@
 
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getProgramSessions } from "@/actions/studio";
-import { CenterPeek } from "@/components/ui/CenterPeek";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -13,10 +12,8 @@ import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
-import { isPhone } from "@/lib/ui/viewport";
 
 import { SessionFace, seasonTracks, type SeasonTracks } from "./SessionFace";
-import { OpenedSession } from "./OpenedSession";
 import { StudioGate } from "./StudioGate";
 
 /**
@@ -41,28 +38,13 @@ export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
       load={(token) => getProgramSessions(token, slug)}
       loading="일정을 불러오는 중입니다…"
     >
-      {(sessions, member) => <ProgramList slug={slug} sessions={sessions} memberId={member.id} />}
+      {(sessions) => <ProgramList slug={slug} sessions={sessions} />}
     </StudioGate>
   );
 }
 
-function ProgramList({
-  slug,
-  sessions: loaded,
-  memberId,
-}: {
-  slug: ProgramSlug;
-  sessions: ProgramSession[];
-  memberId: string;
-}) {
+function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramSession[] }) {
   const router = useRouter();
-  // A presenter's changes on an opened session show on its card too.
-  const [sessions, setSessions] = useState(loaded);
-  const replace = useCallback(
-    (changed: ProgramSession) =>
-      setSessions((list) => list.map((row) => (row.id === changed.id ? changed : row))),
-    [],
-  );
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -151,8 +133,6 @@ function ProgramList({
                   tracks={tracks}
                   now={now}
                   marked={marked === sessionAnchor(session.date)}
-                  memberId={memberId}
-                  onChange={replace}
                 />
               ))}
             </ol>
@@ -163,15 +143,10 @@ function ProgramList({
   );
 }
 
-/** Padding of a session card, and of the session opened from it, so one turns into the other. */
-const cardPadding = "p-5 max-sm:p-4";
-
 /**
- * One session as a card. Clicking it unfolds the card into the session
- * (OpenedSession). Phones open the session's own page instead, as project
- * cards do, and so does a Seminar card on every screen (PROGRAMS.page): its
- * talks, each with the member's review box or their own talk's form, need
- * the room.
+ * One session as a card. Where the program's sessions have their own page
+ * (PROGRAMS.sessionPage: Seminar), the card opens it, on every screen; the
+ * others' cards open nothing for now.
  */
 function SessionCard({
   slug,
@@ -179,69 +154,37 @@ function SessionCard({
   tracks,
   now,
   marked,
-  memberId,
-  onChange,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
   tracks: SeasonTracks;
   now: string;
   marked: boolean;
-  memberId: string;
-  onChange: (session: ProgramSession) => void;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const card = useRef<HTMLLIElement>(null);
-  const cardRect = useCallback(() => card.current?.getBoundingClientRect(), []);
-  const href = sessionHref(slug, session.id);
-  const openSession = () => {
-    // A panel over a small screen is just a page without an address; a
-    // Seminar session needs the room on any screen.
-    if (PROGRAMS[slug].page || isPhone()) router.push(href);
-    else setOpen(true);
-  };
-
+  const opens = PROGRAMS[slug].sessionPage;
   return (
-    <>
-      <li
-        ref={card}
-        id={sessionAnchor(session.date)}
-        className={clsx(
-          // One column at the card's own width, so a long title or keyword wraps or is cut short
-          // rather than pushing the date and the download buttons out of the card.
-          "relative grid grid-cols-1 content-start gap-4 rounded-card border bg-surface transition-[translate,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
-          cardPadding,
-          marked
-            ? "border-green-400 bg-green-50 duration-700"
-            : "border-line hover:border-line-strong",
-          // While open, the panel is this card: the original steps out of view.
-          open && "invisible",
-        )}
-      >
-        <SessionFace slug={slug} session={session} tracks={tracks} now={now} onOpen={openSession} />
-      </li>
-      {open ? (
-        <CenterPeek
-          label={`${session.season} ${PROGRAMS[slug].label} ${session.title}`}
-          onClose={close}
-          origin={cardRect}
-          expandHref={href}
-          width={PROGRAMS[slug].wide ? undefined : "max-w-[760px]"}
-          className={clsx("grid grid-cols-1 content-start gap-4 border border-line", cardPadding)}
-        >
-          <OpenedSession
-            slug={slug}
-            session={session}
-            tracks={tracks}
-            now={now}
-            memberId={memberId}
-            onChange={onChange}
-          />
-        </CenterPeek>
-      ) : null}
-    </>
+    <li
+      id={sessionAnchor(session.date)}
+      className={clsx(
+        // One column at the card's own width, so a long title or keyword wraps or is cut short
+        // rather than pushing the date and the download buttons out of the card.
+        "relative grid grid-cols-1 content-start gap-4 rounded-card border bg-surface p-5 transition-[translate,box-shadow,background-color,border-color] duration-200 max-sm:p-4",
+        opens &&
+          "hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
+        marked
+          ? "border-green-400 bg-green-50 duration-700"
+          : clsx("border-line", opens && "hover:border-line-strong"),
+      )}
+    >
+      <SessionFace
+        slug={slug}
+        session={session}
+        tracks={tracks}
+        now={now}
+        onOpen={opens ? () => router.push(sessionHref(slug, session.id)) : undefined}
+      />
+    </li>
   );
 }
 

@@ -30,10 +30,10 @@ export function seasonTracks(sessions: ProgramSession[]): SeasonTracks {
  * DeepIntoDeep lecture shows its topic and lecturer; a Seminar lists each
  * talk; a Momentum session puts each track in its own column, so it grows
  * sideways rather than down. The card and the top of the opened session both
- * render this, at the same padding, so one can turn into the other; with
- * `onOpen` the number is a button whose click layer covers the whole card.
- * Without it this is the opened session, where there is room to read: its
- * number, names and titles are larger there, with each presenter's tags.
+ * render this; with `onOpen` the number is a button whose click layer
+ * covers the whole card. `opened` is the session's own page, where there is
+ * room to read: its number, names and titles are larger there, with each
+ * presenter's tags.
  * `aside` may put something on the right of a talk in place of its slides
  * (the presenter's own button to fill it in).
  */
@@ -43,6 +43,7 @@ export function SessionFace({
   tracks,
   now,
   onOpen,
+  opened = false,
   aside,
 }: {
   slug: ProgramSlug;
@@ -51,10 +52,10 @@ export function SessionFace({
   tracks: SeasonTracks;
   now: string;
   onOpen?: () => void;
+  opened?: boolean;
   aside?: (talk: ProgramTalk) => ReactNode;
 }) {
   const upcoming = session.date > now;
-  const opened = !onOpen;
   // The season's tracks, plus a column for this session's talks without one.
   const columns = [
     ...tracks.filter(([key]) => key !== ""),

@@ -66,7 +66,7 @@ type OpenedProps = {
 };
 
 /**
- * A session opened, in its panel or on its own page. Where members write the
+ * A session on its own page. Where members write the
  * page (Seminar) its talks are listed, the member's own with a button on its
  * right that opens the form to fill it in (업로드, then 수정). Below the
  * talks: one large review box whose top picks the talk it is about; every
@@ -76,7 +76,7 @@ type OpenedProps = {
 export function OpenedSession(props: OpenedProps) {
   if (!presentersWrite(props.session)) {
     const { slug, session, tracks, now } = props;
-    return <SessionFace slug={slug} session={session} tracks={tracks} now={now} />;
+    return <SessionFace slug={slug} session={session} tracks={tracks} now={now} opened />;
   }
   return <WrittenSession {...props} />;
 }
@@ -107,7 +107,7 @@ function WrittenSession({ slug, session, tracks, now, memberId, onChange }: Open
 
   return (
     <>
-      <SessionFace slug={slug} session={session} tracks={tracks} now={now} aside={aside} />
+      <SessionFace slug={slug} session={session} tracks={tracks} now={now} opened aside={aside} />
       {/* Its own section, well apart from the talks, so it does not read as one more talk. */}
       <section className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-10 max-sm:mt-6 max-sm:pt-8">
         <div>

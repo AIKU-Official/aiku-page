@@ -34,11 +34,12 @@ export const PROGRAMS: Record<
      */
     wide: boolean;
     /**
-     * A session card opens the session's own page on every screen, not a
-     * panel: a Seminar session, whose talks each take a review box, needs
-     * the room. Elsewhere only phones do.
+     * Its sessions have their own page, where presenters fill in their talk
+     * and members review it, and a card opens it (Seminar). The others' cards
+     * open nothing for now: Momentum, whose talks are reviewed alike, takes
+     * the Seminar page as its template next.
      */
-    page: boolean;
+    sessionPage: boolean;
   }
 > = {
   deepintodeep: {
@@ -53,7 +54,7 @@ export const PROGRAMS: Record<
       text: "text-amber-800",
     },
     wide: false,
-    page: false,
+    sessionPage: false,
   },
   momentum: {
     kind: "momentum",
@@ -67,7 +68,7 @@ export const PROGRAMS: Record<
       text: "text-sky-800",
     },
     wide: true,
-    page: false,
+    sessionPage: false,
   },
   seminar: {
     kind: "seminar",
@@ -81,7 +82,7 @@ export const PROGRAMS: Record<
       text: "text-green-800",
     },
     wide: true,
-    page: true,
+    sessionPage: true,
   },
 };
 
