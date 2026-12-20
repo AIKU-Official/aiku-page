@@ -86,7 +86,11 @@ export function visit(path: string) {
 /** Fills in the current page's title once the page has set it. */
 export function nameCurrentStep(path: string) {
   // The home page carries the full site title; "홈" reads better as a step.
-  const title = path === "/" ? "홈" : document.title.replace(/\s*\|\s*AIKU\s*$/, "").trim();
+  // Dashboard pages end in "· AIKU Dashboard", the rest in "| AIKU"; neither belongs in a step's name.
+  const title =
+    path === "/"
+      ? "홈"
+      : document.title.replace(/\s*(\|\s*AIKU|·\s*AIKU Dashboard)\s*$/, "").trim();
   const trail = read();
   const named = name(trail, path, title);
   if (named !== trail) write(named);

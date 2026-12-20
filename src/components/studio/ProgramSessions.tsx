@@ -2,22 +2,21 @@
 
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { getProgramSessions, type ProgramSession, type ProgramTalk } from "@/actions/studio";
-import { PersonName } from "@/components/projects/PersonName";
-import { resourceIconClassName } from "@/components/projects/ProjectResources";
+import { getProgramSessions } from "@/actions/studio";
+import { CenterPeek } from "@/components/ui/CenterPeek";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { Pill } from "@/components/ui/Pill";
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "@/components/ui/icons";
-import { formatDay } from "@/lib/activity/calendar";
-import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
-import { storageDownloadUrl } from "@/lib/storage/public-url";
-import { programHref, type ProgramSlug } from "@/lib/studio/programs";
-import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
-
 import { GroupHeading } from "@/components/ui/GroupHeading";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
+import type { ProgramSession } from "@/lib/studio/load-sessions";
+import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
+import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
+import { isPhone } from "@/lib/ui/viewport";
 
+import { SessionFace, seasonTracks, type SeasonTracks } from "./SessionFace";
+import { OpenedSession } from "./OpenedSession";
 import { StudioGate } from "./StudioGate";
 
 /**
@@ -42,13 +41,28 @@ export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
       load={(token) => getProgramSessions(token, slug)}
       loading="일정을 불러오는 중입니다…"
     >
-      {(sessions) => <ProgramList slug={slug} sessions={sessions} />}
+      {(sessions, member) => <ProgramList slug={slug} sessions={sessions} memberId={member.id} />}
     </StudioGate>
   );
 }
 
-function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramSession[] }) {
+function ProgramList({
+  slug,
+  sessions: loaded,
+  memberId,
+}: {
+  slug: ProgramSlug;
+  sessions: ProgramSession[];
+  memberId: string;
+}) {
   const router = useRouter();
+  // A presenter's changes on an opened session show on its card too.
+  const [sessions, setSessions] = useState(loaded);
+  const replace = useCallback(
+    (changed: ProgramSession) =>
+      setSessions((list) => list.map((row) => (row.id === changed.id ? changed : row))),
+    [],
+  );
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -99,11 +113,7 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
         const rows = sessions.filter((session) => session.season === season);
         // Momentum's tracks in one order for the whole season, so CV, NLP and RL
         // keep their columns from session to session.
-        const tracks = [
-          ...new Map(
-            rows.flatMap((row) => row.talks).map((talk) => [talk.track?.label ?? "", talk.track]),
-          ).entries(),
-        ].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+        const tracks = seasonTracks(rows);
         return (
           <section key={season} className="grid gap-3" aria-label={season}>
             {/* The season's name between arrows in the program's colour (the page's
@@ -135,12 +145,14 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
             <ol className={clsx("grid gap-4", SESSION_COLUMNS[slug])}>
               {rows.map((session) => (
                 <SessionCard
-                  key={`${session.date}-${session.title}`}
+                  key={session.id}
                   slug={slug}
                   session={session}
                   tracks={tracks}
                   now={now}
                   marked={marked === sessionAnchor(session.date)}
+                  memberId={memberId}
+                  onChange={replace}
                 />
               ))}
             </ol>
@@ -151,11 +163,15 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
   );
 }
 
+/** Padding of a session card, and of the session opened from it, so one turns into the other. */
+const cardPadding = "p-5 max-sm:p-4";
+
 /**
- * One session as a card: its number and date, then its talks. A
- * DeepIntoDeep lecture shows its topic and lecturer; a Seminar lists each
- * talk; a Momentum session puts each track in its own column, so the card
- * grows sideways rather than down.
+ * One session as a card. Clicking it unfolds the card into the session
+ * (OpenedSession). Phones open the session's own page instead, as project
+ * cards do, and so does a Seminar card on every screen (PROGRAMS.page): its
+ * talks, each with the member's review box or their own talk's form, need
+ * the room.
  */
 function SessionCard({
   slug,
@@ -163,152 +179,69 @@ function SessionCard({
   tracks,
   now,
   marked,
+  memberId,
+  onChange,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
-  /** The season's tracks in their fixed order (Momentum). */
-  tracks: [string, ProgramTalk["track"]][];
+  tracks: SeasonTracks;
   now: string;
   marked: boolean;
+  memberId: string;
+  onChange: (session: ProgramSession) => void;
 }) {
-  const upcoming = session.date > now;
-  // The season's tracks, plus a column for this session's talks without one.
-  const columns = [
-    ...tracks.filter(([key]) => key !== ""),
-    ...(session.talks.some((talk) => !talk.track) ? [["", null] as [string, null]] : []),
-  ];
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const card = useRef<HTMLLIElement>(null);
+  const cardRect = useCallback(() => card.current?.getBoundingClientRect(), []);
+  const href = sessionHref(slug, session.id);
+  const openSession = () => {
+    // A panel over a small screen is just a page without an address; a
+    // Seminar session needs the room on any screen.
+    if (PROGRAMS[slug].page || isPhone()) router.push(href);
+    else setOpen(true);
+  };
 
   return (
-    <li
-      id={sessionAnchor(session.date)}
-      className={clsx(
-        // One column at the card's own width, so a long title or keyword wraps or is cut short
-        // rather than pushing the date and the download buttons out of the card.
-        "grid grid-cols-1 content-start gap-4 rounded-card border bg-surface p-5 transition-[background-color,border-color] duration-700 max-sm:p-4",
-        marked ? "border-green-400 bg-green-50" : "border-line",
-      )}
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-subheading font-bold text-ink tabular-nums">
-          {session.title}
-          {session.note ? (
-            <span className="ml-2 text-small font-medium text-muted">{session.note}</span>
-          ) : null}
-        </span>
-        <span className={clsx("text-small tabular-nums", upcoming ? "text-muted" : "text-body")}>
-          {formatDay(session.date)}
-          {session.date === now ? (
-            <Pill tone="bg-ink text-surface" className="ml-2">
-              오늘
-            </Pill>
-          ) : null}
-        </span>
-      </div>
-
-      {session.talks.length === 0 ? (
-        <p className="text-small text-muted">
-          {upcoming ? "아직 발표가 정해지지 않았습니다." : "발표 기록이 없습니다."}
-        </p>
-      ) : slug === "momentum" && session.talks.some((talk) => talk.track) ? (
-        // One column per track of the season, in the season's order, side by
-        // side; stacked on narrower screens (an inline grid template would
-        // override the stacking class, so a variable). Talks this session left
-        // without a track get a last, unlabelled column; an empty track keeps
-        // its place without a label.
-        <div
-          className="grid grid-cols-[repeat(var(--tracks),minmax(0,1fr))] gap-5 max-lg:grid-cols-1"
-          style={{ "--tracks": columns.length } as CSSProperties}
+    <>
+      <li
+        ref={card}
+        id={sessionAnchor(session.date)}
+        className={clsx(
+          // One column at the card's own width, so a long title or keyword wraps or is cut short
+          // rather than pushing the date and the download buttons out of the card.
+          "relative grid grid-cols-1 content-start gap-4 rounded-card border bg-surface transition-[translate,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
+          cardPadding,
+          marked
+            ? "border-green-400 bg-green-50 duration-700"
+            : "border-line hover:border-line-strong",
+          // While open, the panel is this card: the original steps out of view.
+          open && "invisible",
+        )}
+      >
+        <SessionFace slug={slug} session={session} tracks={tracks} now={now} onOpen={openSession} />
+      </li>
+      {open ? (
+        <CenterPeek
+          label={`${session.season} ${PROGRAMS[slug].label} ${session.title}`}
+          onClose={close}
+          origin={cardRect}
+          expandHref={href}
+          width={PROGRAMS[slug].wide ? undefined : "max-w-[760px]"}
+          className={clsx("grid grid-cols-1 content-start gap-4 border border-line", cardPadding)}
         >
-          {columns.map(([key, track]) => {
-            const talks = session.talks.filter((talk) => (talk.track?.label ?? "") === key);
-            return (
-              <div
-                key={key}
-                className={clsx(
-                  "grid grid-cols-1 content-start gap-3",
-                  !talks.length && "max-lg:hidden",
-                )}
-              >
-                {track && talks.length ? (
-                  <Pill tone="bg-green-100 text-green-800" className="w-fit font-semibold">
-                    <span title={track.name}>{track.label}</span>
-                  </Pill>
-                ) : null}
-                <TalkList talks={talks} />
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <TalkList talks={session.talks} lecture={slug === "deepintodeep"} />
-      )}
-    </li>
-  );
-}
-
-/** Talks one under another: a lecture's topic then its lecturer, or a talk's speaker then its title; then keywords. */
-function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: boolean }) {
-  return (
-    <ul className="grid grid-cols-1 gap-3.5">
-      {talks.map((talk, index) => {
-        const speakers = talk.speakers.length ? (
-          <>
-            {talk.speakers.map((speaker, i) => (
-              <span key={speaker.name}>
-                {i > 0 ? ", " : ""}
-                <PersonName person={speaker} />
-              </span>
-            ))}
-          </>
-        ) : null;
-        const title = talk.title || <span className="text-muted">제목 없음</span>;
-        return (
-          <li key={index} className="flex items-start gap-3">
-            <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
-              {lecture ? (
-                // A lecture: its topic, then who gave it.
-                <>
-                  <p className="text-subheading leading-snug font-semibold text-ink">{title}</p>
-                  {speakers ? <p className="text-small text-muted">강의자 · {speakers}</p> : null}
-                </>
-              ) : (
-                // A talk: who gave it, then its title.
-                <>
-                  {speakers ? <p className="font-semibold text-ink">{speakers}</p> : null}
-                  <p className="text-small leading-snug text-body">{title}</p>
-                </>
-              )}
-              {talk.keywords.length ? (
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {talk.keywords.map((keyword) => (
-                    <Pill key={keyword} title={keyword}>
-                      {keyword}
-                    </Pill>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            {talk.files.length ? (
-              // Its slides as round download icons in the corner, as on a project
-              // card, saved under their own names (shown on hover).
-              <div className="flex shrink-0 gap-1.5" role="group" aria-label="발표자료">
-                {talk.files.map((file, i) => (
-                  <a
-                    key={file.path}
-                    href={storageDownloadUrl(file.path, file.name)}
-                    title={file.name}
-                    aria-label={talk.files.length > 1 ? `발표자료 PDF ${i + 1}` : "발표자료 PDF"}
-                    className={resourceIconClassName}
-                  >
-                    <DownloadIcon className="size-4" />
-                  </a>
-                ))}
-              </div>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+          <OpenedSession
+            slug={slug}
+            session={session}
+            tracks={tracks}
+            now={now}
+            memberId={memberId}
+            onChange={onChange}
+          />
+        </CenterPeek>
+      ) : null}
+    </>
   );
 }
 

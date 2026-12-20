@@ -4,12 +4,11 @@ import clsx from "clsx";
 import { Fragment, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
+import { MemberTags } from "@/components/members/MemberTags";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { storagePublicUrl } from "@/lib/storage/public-url";
-import { MEMBER_GRADE_LABELS, type ProjectPerson } from "@/lib/types";
-import { pillClassName as pill } from "@/components/ui/Pill";
+import type { ProjectPerson } from "@/lib/types";
 import { isPhone } from "@/lib/ui/viewport";
 import { useMemberAccount } from "@/lib/auth/member";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
@@ -81,17 +80,11 @@ export function PersonName({ person }: { person: ProjectPerson }) {
                 </span>
               ) : null}
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {member.position ? (
-                <span className={clsx(pill, positionToneClassName(member.position))}>
-                  {member.position}
-                </span>
-              ) : null}
-              <span className={clsx(pill, gradeToneClassName[member.grade])}>
-                {MEMBER_GRADE_LABELS[member.grade]}
-              </span>
-              <span className={clsx(pill, "bg-surface-soft text-body")}>{member.generation}</span>
-            </div>
+            <MemberTags
+              position={member.position}
+              grade={member.grade}
+              generation={member.generation}
+            />
           </div>
         </CursorTip>
       ) : null}

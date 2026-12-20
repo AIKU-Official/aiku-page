@@ -17,11 +17,13 @@ import { useMyProfile } from "@/components/profile/useMyProfile";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { KeywordInput } from "@/components/ui/KeywordInput";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { MAX_AVATAR_BYTES, PROFILE_LIMITS, type MemberProfile } from "@/lib/members/profile";
 import { putUpload } from "@/lib/storage/keys";
 import { storagePublicUrl } from "@/lib/storage/public-url";
 import { startLinking, type MemberAuthProvider } from "@/lib/supabase/auth-client";
+import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -206,9 +208,11 @@ type Draft = Omit<
   instagramUrl: string;
   linkedinUrl: string;
   websiteUrl: string;
-  /** Comma-separated while editing. */
-  focus: string;
+  /** Pills while editing, and the keyword still being typed. */
+  focus: KeywordDraft;
 };
+
+const FOCUS_LIMITS = { max: PROFILE_LIMITS.focus, length: PROFILE_LIMITS.keyword };
 
 const toDraft = (profile: MemberProfile): Draft => ({
   ...profile,
@@ -217,7 +221,7 @@ const toDraft = (profile: MemberProfile): Draft => ({
   instagramUrl: profile.instagramUrl ?? "",
   linkedinUrl: profile.linkedinUrl ?? "",
   websiteUrl: profile.websiteUrl ?? "",
-  focus: profile.focus.join(", "),
+  focus: keywordDraft(profile.focus),
 });
 
 function EditorForm({ page }: { page: ProfilePage }) {
@@ -243,8 +247,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
       | "githubUrl"
       | "instagramUrl"
       | "linkedinUrl"
-      | "websiteUrl"
-      | "focus",
+      | "websiteUrl",
   ) => ({
     value: draft[key],
     onChange: (event: { target: { value: string } }) => set(key, event.target.value),
@@ -292,7 +295,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     const result = await saveMyProfile({
       ...draft,
       accessToken: await currentAccessToken(),
-      focus: draft.focus.split(","),
+      focus: draftKeywords(draft.focus, FOCUS_LIMITS),
     });
     if (!result.ok) {
       setTask(null);
@@ -421,12 +424,14 @@ function EditorForm({ page }: { page: ProfilePage }) {
 
       <Panel
         title="Focus"
-        hint={`관심 키워드를 쉼표로 구분해 ${PROFILE_LIMITS.focus}개까지 적어주세요.`}
+        hint={`관심 키워드를 쉼표나 Enter로 하나씩, ${PROFILE_LIMITS.focus}개까지 넣어주세요.`}
       >
-        <TextField
+        <KeywordInput
           label="키워드"
+          value={draft.focus}
+          onChange={(focus) => set("focus", focus)}
+          limits={FOCUS_LIMITS}
           placeholder="예: Diffusion, Computer vision, World models"
-          {...text("focus")}
         />
       </Panel>
 

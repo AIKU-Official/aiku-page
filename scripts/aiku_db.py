@@ -267,6 +267,16 @@ class NotionApi:
                     raise
                 time.sleep(2 * (attempt + 1))
 
+    def children(self, block_id):
+        """Every child block of a page or block, following the pages."""
+        out, cursor = [], None
+        while True:
+            page = self.request(f"blocks/{block_id}/children?page_size=100" + (f"&start_cursor={cursor}" if cursor else ""))
+            out += page["results"]
+            if not page.get("has_more"):
+                return out
+            cursor = page["next_cursor"]
+
     def query_all(self, database_id):
         """Every row of a database, following the pages."""
         rows, cursor = [], None
@@ -277,3 +287,49 @@ class NotionApi:
             if not page.get("has_more"):
                 return rows
             cursor = page["next_cursor"]
+
+
+def person_name(raw):
+    """A person as written in Notion, made into a roster-style name, with the
+    generation written beside it: "고건영 (5기)" gives ("고건영", "5기"); "김민영."
+    gives "김민영"; a Notion mention shown given name first ("@규민 김") gives
+    "김규민"."""
+    name = raw.strip().rstrip(".").strip()
+    generation = None
+    found = re.search(r"\s*\((\d+기)\)\s*$", name)
+    if found:
+        generation, name = found.group(1), name[: found.start()].strip()
+    if name.startswith("@"):
+        name = name[1:].strip()
+        parts = name.split()
+        if len(parts) == 2 and len(parts[1]) == 1 and re.fullmatch(r"[가-힣]+", parts[0] + parts[1]):
+            name = parts[1] + parts[0]
+    return name, generation
+
+
+class Roster:
+    """Roster members by exact name, for linking people written in Notion. A
+    name shared by two members, a generation that does not match, or a name
+    not on the roster is left unlinked and noted in `report` (a dict of lists)."""
+
+    def __init__(self, db, report):
+        self.report = report
+        self.by_name = {}
+        for m in db.get("/rest/v1/members?select=id,name,generations(name)"):
+            self.by_name.setdefault(m["name"].strip(), []).append((m["id"], m["generations"]["name"]))
+
+    def match(self, raw, missing="명단에 없는 사람 (이름만 저장)"):
+        """(name, member id or None) for a person as written."""
+        name, generation = person_name(raw)
+        found = self.by_name.get(name, [])
+        if generation:
+            same = [m for m in found if m[1] == generation]
+            if found and not same:
+                self.report["적힌 기수의 회원이 없어 연결하지 않음"].append(f"{raw} (명단: {', '.join(m[1] for m in found)})")
+            found = same
+        if len(found) > 1:
+            self.report["이름이 같은 회원이 여럿이라 연결하지 않음"].append(name)
+        elif not found:
+            self.report[missing].append(raw if raw != name else name)
+        return name, found[0][0] if len(found) == 1 else None
+

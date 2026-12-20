@@ -3,15 +3,10 @@ import type { CSSProperties } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { storagePublicUrl } from "@/lib/storage/public-url";
-import { MEMBER_GRADE_LABELS, type Member } from "@/lib/types";
+import type { Member } from "@/lib/types";
 
-import {
-  cardHoverBorderClassName,
-  gradeToneClassName,
-  positionCardClassName,
-  positionToneClassName,
-} from "./tones";
-import { pillClassName as pill } from "@/components/ui/Pill";
+import { MemberTags } from "./MemberTags";
+import { cardHoverBorderClassName, positionCardClassName } from "./tones";
 
 /** Directory entry laid out like a name card: picture on the left, name and tags beside it. */
 export function MemberCard({
@@ -68,16 +63,7 @@ export function MemberCard({
             </span>
           ) : null}
         </h3>
-        <div className="flex flex-wrap gap-1.5">
-          {member.position ? (
-            <span className={clsx(pill, positionToneClassName(member.position))}>
-              {member.position}
-            </span>
-          ) : null}
-          <span className={clsx(pill, gradeToneClassName[member.grade])}>
-            {MEMBER_GRADE_LABELS[member.grade]}
-          </span>
-        </div>
+        <MemberTags position={member.position} grade={member.grade} />
       </div>
     </article>
   );

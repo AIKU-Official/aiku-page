@@ -6,6 +6,9 @@
 //            and is swapped for it, with no fade, so the card never vanishes.
 //   "fade"   The element stays where it is (a button): the panel fades in as
 //            it leaves it and fades out as it returns, so nothing pops.
+//   "focus"  No origin: the panel comes into focus in the middle of the
+//            window, from a blur to sharp as it fades in, and blurs away as
+//            it fades out (a form opened from a small button).
 //
 // Kept apart from the component so the motion has a single definition.
 
@@ -16,7 +19,7 @@ export const CLOSE_MS = 420;
 /** Returns the current rectangle of the element the panel opens from. */
 export type PeekOrigin = () => DOMRect | null | undefined;
 
-export type PeekBlend = "morph" | "fade";
+export type PeekBlend = "morph" | "fade" | "focus";
 
 type Pose = { shell: Keyframe; panel: Keyframe };
 
@@ -49,6 +52,10 @@ export class PeekMotion {
       return;
     }
     const timing = { duration: OPEN_MS, easing: EASING } as const;
+    if (this.blend === "focus") {
+      this.focus("in");
+      return;
+    }
     this.fadeMarked("in", OPEN_MS);
     const from = this.atOrigin();
     if (from) {
@@ -88,6 +95,10 @@ export class PeekMotion {
     // Back to the top, where the panel looks like its origin again.
     this.parts.panel.scrollTop = 0;
     const timing = { duration: CLOSE_MS, easing: EASING, fill: "forwards" } as const;
+    if (this.blend === "focus") {
+      this.focus("out", done);
+      return;
+    }
     this.fadeMarked("out", CLOSE_MS);
     const to = this.atOrigin();
     const shell = to
@@ -116,6 +127,54 @@ export class PeekMotion {
     );
     shell.onfinish = done;
     shell.oncancel = done;
+  }
+
+  /** The "focus" blend: in the middle of the window, out of a blur and back into one. */
+  private focus(direction: "in" | "out", done?: () => void): void {
+    const blurred = { filter: "blur(18px)", opacity: 0, transform: "scale(0.98)" };
+    const sharp = { filter: "blur(0px)", opacity: 1, transform: "none" };
+    const timing = { duration: direction === "in" ? 480 : 360, easing: EASING };
+    const panel = this.parts.panel.animate(
+      direction === "in" ? [blurred, sharp] : [sharp, blurred],
+      {
+        ...timing,
+        fill: direction === "in" ? "none" : "forwards",
+      },
+    );
+    const fade =
+      direction === "in" ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
+    this.parts.backdrop?.animate(fade, { ...timing, fill: "forwards" });
+    this.parts.controls?.animate(fade, { ...timing, fill: "forwards" });
+    // The shadow lives on the shell; it fades with the panel.
+    this.parts.shell.animate(fade, { ...timing, fill: "forwards" });
+    if (done) {
+      panel.onfinish = done;
+      panel.oncancel = done;
+    }
+  }
+
+  /**
+   * Shakes the panel side to side and rings it in red for a moment: an
+   * attempt refused (a form saved with fields left empty). The ring is inset,
+   * so it shows on a phone's full-screen panel too; without motion, only the ring.
+   */
+  shake(): void {
+    const { panel, shell } = this.parts;
+    const danger = getComputedStyle(panel).getPropertyValue("--color-danger").trim() || "red";
+    const ring = `inset 0 0 0 2px ${danger}`;
+    panel.animate(
+      [
+        { boxShadow: ring },
+        { boxShadow: ring, offset: 0.6 },
+        { boxShadow: "inset 0 0 0 2px transparent" },
+      ],
+      { duration: 1600, easing: "ease-out" },
+    );
+    if (PeekMotion.prefersReducedMotion()) return;
+    shell.animate(
+      [0, -14, 12, -9, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 520, easing: "ease-in-out" },
+    );
   }
 
   /**

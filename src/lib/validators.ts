@@ -8,6 +8,7 @@ import { UPLOAD_SCOPES } from "@/lib/storage/keys";
 import { MEMBER_GRADES } from "@/lib/types";
 
 import { parseSeasonName } from "@/lib/seasons/name";
+import { REVIEW_MAX_LENGTH, TALK_LIMITS } from "@/lib/studio/session-page";
 import type { Rank } from "@/lib/ranks";
 
 // Input schemas for the admin Server Actions. Messages reuse the legacy
@@ -115,7 +116,7 @@ export const profileSchema = z.object({
   linkedinUrl: link("linkedin", "LinkedIn"),
   websiteUrl: link("website", "웹사이트"),
   focus: z
-    .array(text(40))
+    .array(text(PROFILE_LIMITS.keyword))
     .transform((tags) => [...new Set(tags.filter(Boolean))])
     .pipe(
       z
@@ -157,4 +158,48 @@ export const uploadRequestSchema = z.object({
     )
     .min(1)
     .max(30),
+});
+
+// Session pages (Dashboard) ----------------------------------------------------
+
+const memberToken = z.string().min(1, "로그인이 필요합니다.");
+
+export const sessionTargetSchema = z.object({ accessToken: memberToken, sessionId: idSchema });
+export const talkTargetSchema = z.object({ accessToken: memberToken, talkId: idSchema });
+export const talkFileTargetSchema = z.object({ accessToken: memberToken, fileId: idSchema });
+
+/** A presenter's own talk: its title and keywords ("Topic" on the Notion pages). */
+export const talkSchema = talkTargetSchema.extend({
+  title: text(TALK_LIMITS.title),
+  keywords: z
+    .array(text(TALK_LIMITS.keyword))
+    .transform((keywords) => [...new Set(keywords.filter(Boolean))])
+    .pipe(
+      z
+        .array(z.string())
+        .max(TALK_LIMITS.keywords, `키워드는 ${TALK_LIMITS.keywords}개까지 넣을 수 있습니다.`),
+    ),
+});
+
+export const talkUploadSchema = talkTargetSchema.extend({
+  name: z.string().min(1).max(255),
+  size: z.number().int().positive("빈 파일은 올릴 수 없습니다."),
+});
+
+export const talkFileSchema = talkTargetSchema.extend({
+  path: z.string().max(300),
+  name: z.string().trim().min(1).max(255),
+  bytes: z.number().int().positive(),
+});
+
+/** One autosave of the signed-in member's review (POST /api/session-review). */
+export const reviewSaveSchema = z.object({
+  sessionId: idSchema,
+  /** The talk reviewed; null for the review of the whole session (kept from Notion). */
+  talkId: idSchema.nullable(),
+  body: z
+    .string()
+    .max(REVIEW_MAX_LENGTH, `리뷰는 ${REVIEW_MAX_LENGTH.toLocaleString()}자까지 쓸 수 있습니다.`),
+  /** The saved revision this text was written on; 0 before the first save. */
+  revision: z.number().int().min(0),
 });

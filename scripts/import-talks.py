@@ -45,7 +45,7 @@ import tempfile
 import urllib.request
 from collections import Counter, defaultdict
 
-from aiku_db import MAX_UPLOAD_BYTES, STORAGE_BUDGET_BYTES, NotionApi, SupabaseRest, read_env, script_args
+from aiku_db import MAX_UPLOAD_BYTES, STORAGE_BUDGET_BYTES, NotionApi, Roster, SupabaseRest, read_env, script_args
 
 env_file, apply = script_args()
 db = SupabaseRest.from_env_file(env_file)
@@ -67,20 +67,7 @@ def text(block):
     return "".join(part.get("plain_text", "") for part in value.get("rich_text", [])).strip()
 
 
-def children(block_id):
-    out, cursor = [], None
-    while True:
-        page = notion.request(f"blocks/{block_id}/children?page_size=100" + (f"&start_cursor={cursor}" if cursor else ""))
-        out += page["results"]
-        if not page.get("has_more"):
-            return out
-        cursor = page["next_cursor"]
-
-
 # --- the roster and the tracks ---------------------------------------------------
-members = defaultdict(list)
-for m in db.get("/rest/v1/members?select=id,name,generations(name)"):
-    members[m["name"].strip()].append((m["id"], m["generations"]["name"]))
 tags = db.get("/rest/v1/tags?select=id,name,abbreviation")
 track_of = {}
 for tag in tags:
@@ -89,40 +76,15 @@ for tag in tags:
             track_of[label.strip().lower()] = tag["id"]
 
 report = defaultdict(list)
-
-
-def clean_name(raw):
-    """A speaker as written, made into a roster-style name: "고건영 (5기)" gives
-    ("고건영", "5기"); "김민영." gives "김민영"; a Notion mention of a person
-    shown given name first ("@규민 김") gives "김규민"."""
-    name = raw.strip().rstrip(".").strip()
-    generation = None
-    found = re.search(r"\s*\((\d+기)\)\s*$", name)
-    if found:
-        generation, name = found.group(1), name[: found.start()].strip()
-    if name.startswith("@"):
-        name = name[1:].strip()
-        parts = name.split()
-        if len(parts) == 2 and len(parts[1]) == 1 and re.fullmatch(r"[가-힣]+", parts[0] + parts[1]):
-            name = parts[1] + parts[0]
-    return name, generation
+roster = Roster(db, report)
+children = notion.children
 
 
 def speaker_rows(names):
     rows = []
     for position, raw in enumerate(names):
-        name, generation = clean_name(raw)
-        found = members.get(name, [])
-        if generation:
-            same = [m for m in found if m[1] == generation]
-            if found and not same:
-                report["적힌 기수의 회원이 없어 연결하지 않음"].append(f"{raw} (명단: {', '.join(m[1] for m in found)})")
-            found = same
-        if len(found) > 1:
-            report["이름이 같은 회원이 여럿이라 연결하지 않음"].append(name)
-        elif not found:
-            report["명단에 없는 발표자 (이름만 저장)"].append(raw if raw != name else name)
-        rows.append({"name": name, "member_id": found[0][0] if len(found) == 1 else None, "sort_order": position})
+        name, member_id = roster.match(raw, missing="명단에 없는 발표자 (이름만 저장)")
+        rows.append({"name": name, "member_id": member_id, "sort_order": position})
     return rows
 
 

@@ -30,6 +30,11 @@ const controlClassName =
  * panel's top looks like the origin (same content, same padding), the element
  * appears to turn into the panel. Without an origin it fades and rises.
  *
+ * `alarm` counts refused attempts (a form saved with fields left empty): each
+ * new count rings the panel in red and shakes it, as a sign-in window does at
+ * a wrong password. `closing` folds it away, as its close button does (a form
+ * that saved).
+ *
  * Rendered at the end of <body>, so a transformed ancestor cannot trap it.
  */
 export function CenterPeek({
@@ -41,6 +46,8 @@ export function CenterPeek({
   blend = "morph",
   expandable = true,
   width = "max-w-[1120px]",
+  alarm = 0,
+  closing: closeNow = false,
   children,
   className,
 }: {
@@ -63,6 +70,10 @@ export function CenterPeek({
   expandable?: boolean;
   /** Largest width of the floating panel, as a class; it stays centred. */
   width?: string;
+  /** Raised by one at each refused attempt; the panel shakes in red. */
+  alarm?: number;
+  /** True folds the panel away and then calls `onClose`. */
+  closing?: boolean;
   children: ReactNode;
   /** Size, padding and surface of the panel. */
   className?: string;
@@ -114,11 +125,28 @@ export function CenterPeek({
   }, [onClose, origin, originRadius, blend]);
 
   useEffect(() => {
+    if (alarm) motion()?.shake();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- motion() reads refs, not state
+  }, [alarm]);
+
+  useEffect(() => {
+    if (closeNow) close();
+  }, [closeNow, close]);
+
+  // The latest close for Escape, so the listener and the first focus are set up
+  // once: a panel whose parent re-renders it (a form being typed in) must not
+  // send the cursor back to its close button.
+  const latestClose = useRef(close);
+  useEffect(() => {
+    latestClose.current = close;
+  }, [close]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       // With a peek or a confirmation opened over this one, Escape is theirs.
       const dialogs = document.querySelectorAll('[aria-modal="true"]');
-      if (dialogs[dialogs.length - 1] === panel.current) close();
+      if (dialogs[dialogs.length - 1] === panel.current) latestClose.current();
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -128,7 +156,7 @@ export function CenterPeek({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [close]);
+  }, []);
 
   if (!mounted) return null;
 

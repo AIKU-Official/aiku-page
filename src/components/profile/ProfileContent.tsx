@@ -2,7 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
+import { MemberTags } from "@/components/members/MemberTags";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   GitHubIcon,
@@ -21,7 +21,6 @@ import type {
   ProfileSubject,
 } from "@/lib/members/profile";
 import { storagePublicUrl } from "@/lib/storage/public-url";
-import { MEMBER_GRADE_LABELS } from "@/lib/types";
 import { pillClassName } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
@@ -104,19 +103,11 @@ export function ProfileContent({
                 <p className="mt-0.5 text-muted">{subject.department}</p>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {subject.position ? (
-                <span className={clsx(pillClassName, positionToneClassName(subject.position))}>
-                  {subject.position}
-                </span>
-              ) : null}
-              <span className={clsx(pillClassName, gradeToneClassName[subject.grade])}>
-                {MEMBER_GRADE_LABELS[subject.grade]}
-              </span>
-              <span className={clsx(pillClassName, "bg-surface-soft text-body")}>
-                {subject.generation}
-              </span>
-            </div>
+            <MemberTags
+              position={subject.position}
+              grade={subject.grade}
+              generation={subject.generation}
+            />
           </div>
           <div className="grid gap-1">
             {profile.headline ? (

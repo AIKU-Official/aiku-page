@@ -23,7 +23,23 @@ export type ProgramTone = {
 
 export const PROGRAMS: Record<
   ProgramSlug,
-  { kind: SessionKind; label: string; lead: string; tone: ProgramTone }
+  {
+    kind: SessionKind;
+    label: string;
+    lead: string;
+    tone: ProgramTone;
+    /**
+     * An opened session lays its talks side by side (Momentum's tracks, a
+     * Seminar's talks), so its panel and page take the site's full width.
+     */
+    wide: boolean;
+    /**
+     * A session card opens the session's own page on every screen, not a
+     * panel: a Seminar session, whose talks each take a review box, needs
+     * the room. Elsewhere only phones do.
+     */
+    page: boolean;
+  }
 > = {
   deepintodeep: {
     kind: "deepintodeep",
@@ -36,6 +52,8 @@ export const PROGRAMS: Record<
       card: "border-amber-800/10 bg-linear-to-bl from-amber-100/60 to-surface to-70%",
       text: "text-amber-800",
     },
+    wide: false,
+    page: false,
   },
   momentum: {
     kind: "momentum",
@@ -48,6 +66,8 @@ export const PROGRAMS: Record<
       card: "border-sky-800/10 bg-linear-to-bl from-sky-100/70 to-surface to-70%",
       text: "text-sky-800",
     },
+    wide: true,
+    page: false,
   },
   seminar: {
     kind: "seminar",
@@ -60,6 +80,8 @@ export const PROGRAMS: Record<
       card: "border-green-800/10 bg-linear-to-bl from-green-100/70 to-surface to-70%",
       text: "text-green-800",
     },
+    wide: true,
+    page: true,
   },
 };
 
@@ -71,3 +93,11 @@ export const DASHBOARD_HREF = "/dashboard";
 /** "/dashboard/seminar?season=26-2". */
 export const programHref = (slug: ProgramSlug, semester?: string) =>
   `${DASHBOARD_HREF}/${slug}${semester ? `?season=${encodeURIComponent(semester)}` : ""}`;
+
+/** The program whose sessions are of this kind, or null for other kinds. */
+export const programOfKind = (kind: string): ProgramSlug | null =>
+  (Object.keys(PROGRAMS) as ProgramSlug[]).find((slug) => PROGRAMS[slug].kind === kind) ?? null;
+
+/** "/dashboard/seminar/<session id>": one session's own page. */
+export const sessionHref = (slug: ProgramSlug, sessionId: string) =>
+  `${DASHBOARD_HREF}/${slug}/${sessionId}`;

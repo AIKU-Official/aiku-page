@@ -88,7 +88,14 @@ export const emptyProfile: MemberProfile = {
   experience: [],
 };
 
-export const PROFILE_LIMITS = { focus: 8, interests: 6, skills: 8, experience: 12 } as const;
+/** How many of each a profile holds; `keyword` is the length of one focus keyword. */
+export const PROFILE_LIMITS = {
+  focus: 8,
+  keyword: 40,
+  interests: 6,
+  skills: 8,
+  experience: 12,
+} as const;
 export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");

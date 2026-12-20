@@ -6,13 +6,30 @@ import type { ComponentProps, ReactNode } from "react";
 
 export const adminFormClassName = "card grid gap-5 p-7 max-sm:p-5";
 
-const controlClassName =
-  "w-full min-h-11 rounded-control border border-line bg-surface px-3 py-2.5 leading-[1.45] text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-green-500 focus:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-soft";
+const controlSurface =
+  "w-full min-h-11 rounded-control border border-line bg-surface px-3 py-2.5 leading-[1.45] text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 disabled:cursor-not-allowed disabled:bg-surface-soft";
+
+/** The look of every text input and text area; red while aria-invalid (a required field left empty). */
+export const controlClassName = clsx(
+  controlSurface,
+  "focus:border-green-500 focus:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus:outline-none",
+  "aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_16%,transparent)]",
+);
+
+/** The same look for a box around its own input (keywords), lit while that input has focus; red with data-invalid. */
+export const controlBoxClassName = clsx(
+  controlSurface,
+  "focus-within:border-green-500 focus-within:shadow-[0_0_0_3px_rgb(33_208_129/0.14)]",
+  "data-invalid:border-danger data-invalid:focus-within:border-danger data-invalid:focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_16%,transparent)]",
+);
+
+/** A field's label above its control. */
+export const fieldLabelClassName = "text-small font-semibold text-ink";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-2">
-      <span className="text-small font-semibold text-ink">{label}</span>
+      <span className={fieldLabelClassName}>{label}</span>
       {children}
     </label>
   );
