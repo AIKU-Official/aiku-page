@@ -533,9 +533,12 @@
   }
 }
 
-/* A page hero in a light flat tint of the accent in scope, its faint wordmark white. */
+/*
+ * A page hero shaded down into the accent in scope, as the grey hero shades
+ * from surface to surface-soft (PageHero); its faint wordmark white.
+ */
 @utility page-hero-accent {
-  background-color: color-mix(in srgb, var(--color-green-100) 60%, var(--color-surface));
+  background-image: linear-gradient(to bottom, var(--color-surface), var(--color-green-100));
 
   &::after {
     background: url("/assets/aiku-logo-white.png") center / contain no-repeat;
