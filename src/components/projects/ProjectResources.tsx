@@ -1,12 +1,26 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { DownloadIcon, GitHubIcon } from "@/components/ui/icons";
 import { storageDownloadUrl } from "@/lib/storage/public-url";
 import type { Project } from "@/lib/types";
 
+// The outline every resource link wears: a project's slides and GitHub, a talk's slides.
+const resourceSurface =
+  "border border-line bg-surface text-ink transition-colors hover:border-line-strong hover:bg-surface-soft";
+
+/** A resource as a round icon: a project's links on phones, a talk's slides everywhere. */
+export const resourceIconClassName = clsx(
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full",
+  resourceSurface,
+);
+
 // On phones the two links shrink to round icons in the card's top corner.
-const resourceClassName =
-  "inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-small font-semibold whitespace-nowrap text-ink transition-colors hover:border-line-strong hover:bg-surface-soft max-sm:size-9 max-sm:min-h-0 max-sm:justify-center max-sm:rounded-full max-sm:px-0";
+const resourceClassName = clsx(
+  "inline-flex min-h-10 items-center gap-2 rounded-control px-4 text-small font-semibold whitespace-nowrap",
+  resourceSurface,
+  "max-sm:size-9 max-sm:min-h-0 max-sm:justify-center max-sm:rounded-full max-sm:px-0",
+);
 
 function Resource({
   href,
