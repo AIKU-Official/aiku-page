@@ -15,6 +15,14 @@ The site is AIKU's public homepage and its internal management tool. The owner i
 - **Read `node_modules/next/dist/docs/` before using a Next.js API you have not used in this repo.**
 - **Reuse before writing; no copy-paste patches.** Before adding UI or logic, look for the shared piece and extend it rather than copying class strings or helpers. Current shared pieces: `Pill` and `pillClassName` (`src/components/ui/Pill.tsx`), the medal styling `RankPill` / `RANK_TONES` (`src/components/ui/ranks.tsx`) over `src/lib/ranks.ts`, `FieldTags`, `CenterPeek` with its single motion `PeekMotion` (`src/components/ui/peek-motion.ts`), `CursorTip` / `useCursorPoint` for any box beside the cursor (`src/components/ui/CursorTip.tsx`, rendered at the end of `<body>` so an open peek cannot shift it), icons in `src/components/ui/icons.tsx`, `isPhone()` (`src/lib/ui/viewport.ts`), `useSignedInData` and `currentAccessToken` (`src/lib/auth/signed-in-data.ts`), `signedInMember` (`src/lib/members/signed-in.ts`), and for import scripts `SupabaseRest`, `NotionApi`, `read_env`, `season_name` (`scripts/aiku_db.py`). When a second copy of something appears, move it into a shared module in the same change.
 
+## Three repos: the site, aiku-cli, aiku-mcp
+
+- This repo holds two submodules under `tools/`: `aiku-cli` (`@aiku/core`, the catalog of operations, and `@aiku/cli`, the `aiku` command) and `aiku-mcp` (the MCP server, deployed apart at `mcp.aiku.kr`). All three share this repo's pnpm workspace and lockfile; after cloning, run `git submodule update --init`.
+- Everything an agent or the `aiku` command can do is an operation in `@aiku/core`'s catalog backed by one function in the database's `ops` schema, which checks the actor's permission and is logged. A new operation adds both in the same piece of work.
+- Schema changes, `ops` functions and their tests live only here; the tool repos hold no SQL.
+- Changing a tool: commit and push inside the submodule first (to its own `main`), then commit the new pointer here. Never commit a pointer to an unpushed commit. CI warns when a pointer is behind its repo's main.
+- Agents reach the database only through `ops.*`, never with table access, the service key or `admin_apply_batch`. The Supabase MCP connector is not used on the production project.
+
 ## Data
 
 - **Nothing that is content lives in the source.** Projects, members, profiles, seasons and news are rows in Supabase, in one uniform shape. Page copy that explains the society (About, Activity, Curriculum) is the exception.

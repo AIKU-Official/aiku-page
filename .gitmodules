@@ -1,0 +1,6 @@
+[submodule "tools/aiku-cli"]
+	path = tools/aiku-cli
+	url = https://github.com/AIKU-Official/aiku-cli.git
+[submodule "tools/aiku-mcp"]
+	path = tools/aiku-mcp
+	url = https://github.com/AIKU-Official/aiku-mcp.git

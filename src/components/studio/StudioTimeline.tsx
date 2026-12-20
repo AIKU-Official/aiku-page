@@ -45,8 +45,8 @@ const LANES: Lane[] = [
   {
     kinds: ["notice"],
     label: "공지",
-    tone: "bg-surface text-body border-line",
-    accent: "bg-line-strong",
+    tone: "bg-gray-100 text-gray-800 border-gray-800/20",
+    accent: "bg-gray-800/60",
   },
 ];
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -288,10 +288,11 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
             );
           })}
 
-          {/* Lane names and the corner stay at the left; the days pass under a fade. */}
+          {/* Lane names and the corner stay at the left; the days, and even an open
+              bar (EventPill, z-10), pass under them and a fade. */}
           <div
             className={clsx(
-              "sticky left-0 z-3 flex items-center justify-center border-b border-line bg-surface",
+              "sticky left-0 z-20 flex items-center justify-center border-b border-line bg-surface",
               fade,
             )}
             style={{ gridRow: 1, gridColumn: 1 }}
@@ -302,7 +303,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
             <div
               key={lane.label}
               className={clsx(
-                "sticky left-0 z-3 flex min-w-0 items-center gap-2 bg-surface px-5 text-label font-semibold text-body max-sm:px-3",
+                "sticky left-0 z-20 flex min-w-0 items-center gap-2 bg-surface px-5 text-label font-semibold text-body max-sm:px-3",
                 row < LANES.length - 1 && "border-b border-soft-line",
                 fade,
               )}

@@ -22,6 +22,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Legacy beta site kept locally for reference only.
     "legacy/**",
+    // aiku-cli and aiku-mcp are their own repos with their own checks.
+    "tools/**",
   ]),
 ]);
 

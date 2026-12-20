@@ -178,7 +178,9 @@ function SessionCard({
     <li
       id={sessionAnchor(session.date)}
       className={clsx(
-        "grid content-start gap-4 rounded-card border bg-surface p-5 transition-[background-color,border-color] duration-700 max-sm:p-4",
+        // One column at the card's own width, so a long title or keyword wraps or is cut short
+        // rather than pushing the date and the download buttons out of the card.
+        "grid grid-cols-1 content-start gap-4 rounded-card border bg-surface p-5 transition-[background-color,border-color] duration-700 max-sm:p-4",
         marked ? "border-green-400 bg-green-50" : "border-line",
       )}
     >
@@ -218,7 +220,10 @@ function SessionCard({
             return (
               <div
                 key={key}
-                className={clsx("grid content-start gap-3", !talks.length && "max-lg:hidden")}
+                className={clsx(
+                  "grid grid-cols-1 content-start gap-3",
+                  !talks.length && "max-lg:hidden",
+                )}
               >
                 {track && talks.length ? (
                   <Pill tone="bg-green-100 text-green-800" className="w-fit font-semibold">
@@ -240,7 +245,7 @@ function SessionCard({
 /** Talks one under another: a lecture's topic then its lecturer, or a talk's speaker then its title; then keywords. */
 function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: boolean }) {
   return (
-    <ul className="grid gap-3.5">
+    <ul className="grid grid-cols-1 gap-3.5">
       {talks.map((talk, index) => {
         const speakers = talk.speakers.length ? (
           <>
@@ -255,7 +260,7 @@ function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: 
         const title = talk.title || <span className="text-muted">제목 없음</span>;
         return (
           <li key={index} className="flex items-start gap-3">
-            <div className="grid min-w-0 flex-1 gap-1">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
               {lecture ? (
                 // A lecture: its topic, then who gave it.
                 <>
@@ -272,7 +277,9 @@ function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: 
               {talk.keywords.length ? (
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {talk.keywords.map((keyword) => (
-                    <Pill key={keyword}>{keyword}</Pill>
+                    <Pill key={keyword} title={keyword}>
+                      {keyword}
+                    </Pill>
                   ))}
                 </div>
               ) : null}
