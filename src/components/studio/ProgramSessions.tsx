@@ -21,6 +21,17 @@ import { GroupHeading } from "@/components/ui/GroupHeading";
 import { StudioGate } from "./StudioGate";
 
 /**
+ * Session cards a row: a Momentum session is wide, one column per track; a
+ * Seminar session lists several talks, so two a row keep it from growing
+ * long; a DeepIntoDeep lecture is short, so three.
+ */
+const SESSION_COLUMNS: Record<ProgramSlug, string> = {
+  deepintodeep: "grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1",
+  momentum: "grid-cols-1",
+  seminar: "grid-cols-2 max-sm:grid-cols-1",
+};
+
+/**
  * One program, one season at a time (?season=26-2, kept in the address so a
  * link can open a season), moved between with arrows beside the season's
  * name; its sessions newest first.
@@ -120,15 +131,8 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
             {rows.length === 0 ? (
               <EmptyNotice>이 시즌에는 아직 일정이 없습니다.</EmptyNotice>
             ) : null}
-            {/* Cards as in a gallery: a Momentum session is wide, one column per track. */}
-            <ol
-              className={clsx(
-                "grid gap-4",
-                slug === "momentum"
-                  ? "grid-cols-1"
-                  : "grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1",
-              )}
-            >
+            {/* Cards as in a gallery, one a row on phones. */}
+            <ol className={clsx("grid gap-4", SESSION_COLUMNS[slug])}>
               {rows.map((session) => (
                 <SessionCard
                   key={`${session.date}-${session.title}`}
