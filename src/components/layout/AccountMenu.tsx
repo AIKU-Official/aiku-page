@@ -9,14 +9,16 @@ import {
   headerMenuPanelClassName,
   useDismiss,
 } from "@/components/layout/header-menu";
+import { ThemeChoices, themeMenuPanelClassName } from "@/components/layout/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
 import { startTrail } from "@/lib/navigation/trail";
 import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
 
 /**
- * Signed-in replacement for the header's Login link. On wide screens the
- * picture opens a small menu; in the mobile menu the two actions are listed directly.
+ * Signed-in replacement for the header's Login link: 프로필, 관리자 (for
+ * officers), the screen theme and 로그아웃. On wide screens the picture opens
+ * a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
   account,
@@ -65,7 +67,10 @@ export function AccountMenu({
         </span>
       </div>
 
-      <div role="menu" className={clsx(headerMenuPanelClassName, !open && "lg:hidden")}>
+      <div
+        role="menu"
+        className={clsx(headerMenuPanelClassName, themeMenuPanelClassName, !open && "lg:hidden")}
+      >
         <Link
           href="/profile"
           role="menuitem"
@@ -91,6 +96,7 @@ export function AccountMenu({
             관리자
           </Link>
         ) : null}
+        <ThemeChoices className="my-1.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
         <button
           type="button"
           role="menuitem"

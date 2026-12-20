@@ -139,11 +139,14 @@ export function SiteHeader() {
           className="mx-2 h-4 w-px bg-line max-lg:mx-0 max-lg:my-2 max-lg:h-px max-lg:w-full"
         />
         {account ? (
+          // Signed-in members choose the screen theme in the account menu.
           <AccountMenu account={account} onNavigate={closeNav} />
         ) : (
-          navItems.filter((item) => item.utility).map(renderLink)
+          <>
+            {navItems.filter((item) => item.utility).map(renderLink)}
+            <ThemeSwitch />
+          </>
         )}
-        <ThemeSwitch />
       </nav>
     </header>
   );
