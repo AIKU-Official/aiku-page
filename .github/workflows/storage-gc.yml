@@ -1,0 +1,39 @@
+# Nightly clean-up of the uploads bucket aiku-uploads (Cloudflare R2): deletes
+# the files no database row references once they are a day old, such as a
+# picture picked and then replaced before the profile was saved. The rules,
+# and the stop when a run would delete more than a small share of the bucket,
+# are in scripts/storage-gc.ts.
+#
+# Secrets (GitHub: Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL, SUPABASE_SECRET_KEY   the production project and its secret key
+#   R2_ENDPOINT                         https://<account id>.r2.cloudflarestorage.com
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+#                                       the R2 token, shared with the Backup workflow
+name: Storage GC
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 04:00 in Korea, every day
+  workflow_dispatch:
+
+concurrency: storage-gc
+
+jobs:
+  gc:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      STORAGE_S3_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      STORAGE_S3_REGION: auto
+      STORAGE_S3_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      STORAGE_S3_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/storage-gc.ts --apply

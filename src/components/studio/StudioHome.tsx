@@ -62,7 +62,7 @@ function Dashboard({ data }: { data: StudioHomeData }) {
       value: counts.projects,
       unit: "개",
       href: `/projects${hashForFilter(season)}`,
-      card: "border-line bg-linear-to-bl from-surface-soft to-white to-70%",
+      card: "border-line bg-linear-to-bl from-surface-soft to-surface to-70%",
       text: "text-ink",
       note: `${season} 프로젝트 보기`,
     },

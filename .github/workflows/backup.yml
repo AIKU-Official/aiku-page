@@ -1,0 +1,49 @@
+# Weekly backup of the production database into the private R2 bucket
+# aiku-backups (Supabase's free plan keeps no backups). Each run stores the
+# roles, the schema and the data as the Supabase CLI dumps them, which is the
+# set `supabase db` can restore from; the newest 12 runs are kept.
+#
+# Secrets (GitHub: Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_URL       the Session pooler connection string, with the password
+#   R2_ENDPOINT           https://<account id>.r2.cloudflarestorage.com
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+#                         the R2 token (it may read and write aiku-backups),
+#                         shared with the Storage GC workflow
+name: Backup
+
+on:
+  schedule:
+    - cron: "0 18 * * 0" # Monday 03:00 in Korea
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          for name in SUPABASE_DB_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY ENDPOINT; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set"; exit 1; fi
+          done
+      - uses: supabase/setup-cli@v1
+        with:
+          # A fixed release: "latest" asks GitHub's API, which refuses shared runners at times.
+          version: 2.117.0
+      - name: Dump roles, schema and data
+        run: |
+          mkdir dump
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/data.sql --use-copy --data-only
+          tar -czf "backup-$(date -u +%Y%m%d).tar.gz" -C dump .
+      - name: Upload and keep the newest 12
+        run: |
+          aws s3 cp backup-*.tar.gz s3://aiku-backups/ --endpoint-url "$ENDPOINT"
+          aws s3 ls s3://aiku-backups/ --endpoint-url "$ENDPOINT" | awk '{print $4}' | grep '^backup-' | sort -r | tail -n +13 |
+            while read -r old; do aws s3 rm "s3://aiku-backups/$old" --endpoint-url "$ENDPOINT"; done

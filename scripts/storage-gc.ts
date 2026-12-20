@@ -1,21 +1,39 @@
 /**
- * Finds files in the aiku-uploads bucket that no database row references
- * (e.g. uploads from a form that was abandoned or failed) and deletes them.
+ * Finds files in the uploads bucket (STORAGE_S3_*) that no database row references
+ * (a picture picked and then replaced before saving, a form that was abandoned
+ * or failed) and deletes them. The Storage GC workflow runs it every night.
  *
- *   pnpm storage:gc            # list orphans only (dry run)
- *   pnpm storage:gc --apply    # delete them
+ *   pnpm storage:gc                        # local stack: list orphans only (dry run)
+ *   pnpm storage:gc --apply                # delete them
+ *   pnpm exec tsx --env-file=.env.production.local scripts/storage-gc.ts --min-age-hours=1
  *
- * Files younger than 24 hours are skipped because they may belong to a save
- * that is still in progress.
+ * A file is left alone until it is a day old (--min-age-hours), because it may
+ * belong to a form that is still open. Every column that can hold a file key is
+ * read in `referencedPaths`: a new one must be added there, or its files go.
+ * A run that would delete more than a small share of the bucket stops instead,
+ * since that means the database read went wrong (--force overrides).
  */
 import { createClient } from "@supabase/supabase-js";
 
-import { UPLOAD_SCOPES } from "../src/lib/storage/keys";
+import { openBucket } from "../src/lib/storage/bucket";
+import {
+  UPLOAD_BUCKET as BUCKET,
+  UPLOAD_SCOPES,
+  objectKeyUploadedAt,
+} from "../src/lib/storage/keys";
 import type { Database } from "../src/lib/supabase/database.types";
 
-const BUCKET = "aiku-uploads";
-const MIN_AGE_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const argValue = (name: string) =>
+  process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
 const apply = process.argv.includes("--apply");
+const force = process.argv.includes("--force");
+const minAgeMs = Number(argValue("min-age-hours") ?? 24) * HOUR_MS;
+// Workflow logs of this public repository are public: counts only there.
+const quiet = Boolean(process.env.CI);
+// Above this, a run is treated as a misread database rather than real clutter.
+const MAX_DELETE_SHARE = 0.1;
+const MAX_DELETE_ALWAYS_ALLOWED = 20;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -24,39 +42,43 @@ if (!supabaseUrl || !secretKey) {
     "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set (see .env.example).",
   );
 }
+if (!Number.isFinite(minAgeMs) || minAgeMs < 0) {
+  throw new Error("--min-age-hours must be a number of hours.");
+}
 const supabase = createClient<Database>(supabaseUrl, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const storage = supabase.storage.from(BUCKET);
+const bucket = openBucket(process.env);
 
-async function listAll(prefix: string) {
-  const entries = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await storage.list(prefix, { limit: 1000, offset });
-    if (error) throw new Error(`list ${prefix}: ${error.message}`);
-    entries.push(...data);
-    if (data.length < 1000) return entries;
-  }
-}
-
-/** Every object as { path, createdAt }. Layout: <scope>/<entity id>/<file>. */
+/** Every object as { path, uploadedAt }. Layout: <scope>/<entity id>/<file>. */
 async function listObjects() {
-  const objects: { path: string; createdAt: number }[] = [];
+  const objects: { path: string; uploadedAt: number }[] = [];
   for (const scope of UPLOAD_SCOPES) {
-    for (const folder of await listAll(scope)) {
-      // Folders have no id; files directly under a scope are unexpected but listed too.
-      const files = folder.id ? [folder] : await listAll(`${scope}/${folder.name}`);
-      const base = folder.id ? scope : `${scope}/${folder.name}`;
-      for (const file of files) {
-        if (!file.id) continue;
-        objects.push({
-          path: `${base}/${file.name}`,
-          createdAt: Date.parse(file.created_at ?? "") || Date.now(),
-        });
-      }
+    for (const object of await bucket.list(`${scope}/`)) {
+      objects.push({
+        path: object.key,
+        // The key's own time when it has one: a copy into another bucket resets LastModified.
+        uploadedAt: objectKeyUploadedAt(object.key) ?? object.modifiedAt,
+      });
     }
   }
   return objects;
+}
+
+/** Every row of a table, page by page (a single select stops at 1000 rows). */
+async function allRows<Row>(
+  read: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: Row[] | null; error: { message: string } | null }>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await read(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
 }
 
 const storageKeyPattern = new RegExp(`(?:${UPLOAD_SCOPES.join("|")})/[^\\s)>"']+`, "g");
@@ -64,23 +86,40 @@ const storageKeyPattern = new RegExp(`(?:${UPLOAD_SCOPES.join("|")})/[^\\s)>"']+
 async function referencedPaths(): Promise<Set<string>> {
   const referenced = new Set<string>();
   const add = (path: string | null | undefined) => path && referenced.add(path);
+  // Keys written inside text (imported legacy content, links to a file).
+  const addFromText = (text: string | null | undefined) => {
+    for (const match of (text ?? "").matchAll(storageKeyPattern)) add(match[0]);
+  };
 
-  const projects = await supabase
-    .from("projects")
-    .select("presentation_path, image_paths, markdown");
-  if (projects.error) throw new Error(projects.error.message);
-  for (const project of projects.data) {
+  const [projects, profiles, talkFiles] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("projects")
+        .select("id, presentation_path, image_paths, markdown")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("member_profiles")
+        .select("member_id, avatar_path, bio")
+        .order("member_id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase.from("session_talk_files").select("id, path").order("id").range(from, to),
+    ),
+  ]);
+  for (const project of projects) {
     add(project.presentation_path);
     project.image_paths.forEach(add);
-    // Images referenced inside the markdown text (e.g. imported legacy content).
-    for (const match of project.markdown.matchAll(storageKeyPattern)) {
-      add(match[0]);
-    }
+    addFromText(project.markdown);
   }
-
-  const profiles = await supabase.from("member_profiles").select("avatar_path");
-  if (profiles.error) throw new Error(profiles.error.message);
-  profiles.data.forEach((profile) => add(profile.avatar_path));
+  for (const profile of profiles) {
+    add(profile.avatar_path);
+    addFromText(profile.bio);
+  }
+  talkFiles.forEach((file) => add(file.path));
 
   return referenced;
 }
@@ -88,26 +127,38 @@ async function referencedPaths(): Promise<Set<string>> {
 async function main() {
   const [objects, referenced] = await Promise.all([listObjects(), referencedPaths()]);
   const now = Date.now();
-  const orphans = objects.filter(
-    (object) => !referenced.has(object.path) && now - object.createdAt > MIN_AGE_MS,
-  );
+  const unreferenced = objects.filter((object) => !referenced.has(object.path));
+  const orphans = unreferenced.filter((object) => now - object.uploadedAt > minAgeMs);
 
   console.log(`${objects.length} file(s) in ${BUCKET}, ${referenced.size} referenced.`);
+  const fresh = unreferenced.length - orphans.length;
+  if (fresh) console.log(`${fresh} unreferenced file(s) are younger than the minimum age; kept.`);
   if (!orphans.length) {
     console.log("No orphaned files.");
     return;
   }
 
-  orphans.forEach((orphan) => console.log(`  orphan  ${orphan.path}`));
+  for (const scope of UPLOAD_SCOPES) {
+    const inScope = orphans.filter((orphan) => orphan.path.startsWith(`${scope}/`));
+    if (inScope.length) console.log(`  ${scope}: ${inScope.length} file(s)`);
+    if (!quiet) inScope.forEach((orphan) => console.log(`    orphan  ${orphan.path}`));
+  }
   if (!apply) {
     console.log(`\n${orphans.length} orphaned file(s). Re-run with --apply to delete them.`);
     return;
   }
 
+  const limit = Math.max(MAX_DELETE_ALWAYS_ALLOWED, Math.floor(objects.length * MAX_DELETE_SHARE));
+  if (!force && (referenced.size === 0 || orphans.length > limit)) {
+    throw new Error(
+      `Refusing to delete ${orphans.length} of ${objects.length} files (limit ${limit}): ` +
+        "check the database read, then re-run with --force if this is really clutter.",
+    );
+  }
+
   for (let index = 0; index < orphans.length; index += 100) {
     const batch = orphans.slice(index, index + 100).map((orphan) => orphan.path);
-    const { error } = await storage.remove(batch);
-    if (error) throw new Error(`remove: ${error.message}`);
+    await bucket.remove(batch);
   }
   console.log(`\nDeleted ${orphans.length} orphaned file(s).`);
 }

@@ -13,7 +13,8 @@ const footerChannels = contactChannels.filter((channel) =>
 // about 480px up.
 const aikuLogoHeight = "clamp(20px, 5.4vw, 26px)";
 
-// Official affiliation logos, shown as provided by the university.
+// Official affiliation logos, shown as provided by the university (in the dark
+// theme turned over by `logo-reverse`, so they read light on the dark page).
 const affiliations = [
   {
     name: "고려대학교",
@@ -58,7 +59,7 @@ export function SiteFooter() {
                     href={affiliation.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="block opacity-90 transition-opacity hover:opacity-100"
+                    className="block opacity-90 logo-reverse transition-opacity hover:opacity-100"
                   >
                     <Image
                       src={affiliation.src}

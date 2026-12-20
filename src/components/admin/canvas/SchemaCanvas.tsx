@@ -267,7 +267,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
   const stage = (inPeek: boolean) => (
     <div
       className={clsx(
-        "relative overflow-hidden bg-white",
+        "relative overflow-hidden bg-surface",
         inPeek ? "h-[calc(100dvh-6rem)]" : "rounded-[20px] border border-line",
       )}
     >
@@ -545,7 +545,9 @@ function ChangeToolbar({
       >
         {busy ? "업데이트 중…" : "DB 업데이트"}
         {pending && !busy ? (
-          <span className="rounded-full bg-white/20 px-1.5 text-label tabular-nums">{pending}</span>
+          <span className="rounded-full bg-surface/20 px-1.5 text-label tabular-nums">
+            {pending}
+          </span>
         ) : null}
       </button>
     </div>

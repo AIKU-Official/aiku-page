@@ -89,7 +89,7 @@ export function CalendarRow({
   return (
     <article className="grid reveal grid-cols-[200px_minmax(0,1fr)] gap-6 card p-6 max-lg:grid-cols-1 max-lg:gap-4 max-sm:gap-3 max-sm:p-4">
       <div className="flex flex-col items-start gap-3">
-        <span className="inline-flex h-8 items-center rounded-full bg-aiku-black px-3 text-label text-white">
+        <span className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-label text-surface">
           {label}
         </span>
         <strong className="text-subheading text-ink">{title}</strong>

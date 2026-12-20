@@ -6,11 +6,13 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getProgramSessions, type ProgramSession, type ProgramTalk } from "@/actions/studio";
 import { PersonName } from "@/components/projects/PersonName";
+import { resourceIconClassName } from "@/components/projects/ProjectResources";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { Pill } from "@/components/ui/Pill";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
+import { storageDownloadUrl } from "@/lib/storage/public-url";
 import { programHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
@@ -190,7 +192,7 @@ function SessionCard({
         <span className={clsx("text-small tabular-nums", upcoming ? "text-muted" : "text-body")}>
           {formatDay(session.date)}
           {session.date === now ? (
-            <Pill tone="bg-ink text-white" className="ml-2">
+            <Pill tone="bg-ink text-surface" className="ml-2">
               오늘
             </Pill>
           ) : null}
@@ -252,24 +254,43 @@ function TalkList({ talks, lecture = false }: { talks: ProgramTalk[]; lecture?: 
         ) : null;
         const title = talk.title || <span className="text-muted">제목 없음</span>;
         return (
-          <li key={index} className="grid gap-1">
-            {lecture ? (
-              // A lecture: its topic, then who gave it.
-              <>
-                <p className="text-subheading leading-snug font-semibold text-ink">{title}</p>
-                {speakers ? <p className="text-small text-muted">강의자 · {speakers}</p> : null}
-              </>
-            ) : (
-              // A talk: who gave it, then its title.
-              <>
-                {speakers ? <p className="font-semibold text-ink">{speakers}</p> : null}
-                <p className="text-small leading-snug text-body">{title}</p>
-              </>
-            )}
-            {talk.keywords.length ? (
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {talk.keywords.map((keyword) => (
-                  <Pill key={keyword}>{keyword}</Pill>
+          <li key={index} className="flex items-start gap-3">
+            <div className="grid min-w-0 flex-1 gap-1">
+              {lecture ? (
+                // A lecture: its topic, then who gave it.
+                <>
+                  <p className="text-subheading leading-snug font-semibold text-ink">{title}</p>
+                  {speakers ? <p className="text-small text-muted">강의자 · {speakers}</p> : null}
+                </>
+              ) : (
+                // A talk: who gave it, then its title.
+                <>
+                  {speakers ? <p className="font-semibold text-ink">{speakers}</p> : null}
+                  <p className="text-small leading-snug text-body">{title}</p>
+                </>
+              )}
+              {talk.keywords.length ? (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {talk.keywords.map((keyword) => (
+                    <Pill key={keyword}>{keyword}</Pill>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            {talk.files.length ? (
+              // Its slides as round download icons in the corner, as on a project
+              // card, saved under their own names (shown on hover).
+              <div className="flex shrink-0 gap-1.5" role="group" aria-label="발표자료">
+                {talk.files.map((file, i) => (
+                  <a
+                    key={file.path}
+                    href={storageDownloadUrl(file.path, file.name)}
+                    title={file.name}
+                    aria-label={talk.files.length > 1 ? `발표자료 PDF ${i + 1}` : "발표자료 PDF"}
+                    className={resourceIconClassName}
+                  >
+                    <DownloadIcon className="size-4" />
+                  </a>
                 ))}
               </div>
             ) : null}

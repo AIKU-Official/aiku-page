@@ -14,12 +14,10 @@ listed in the report (data/notion/import-report.json).
 """
 import json, os, re, unicodedata
 
-from aiku_db import SupabaseRest, script_args
+from aiku_db import MAX_UPLOAD_BYTES as MAX_BYTES, SupabaseRest, script_args
 
 ROOT = "data/notion/projects"
-BUCKET = "aiku-uploads"
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
-MAX_BYTES = 50 * 1024 * 1024
 TERM_ORDER = {"겨울": 0, "1": 1, "여름": 2, "2": 3}
 # Notion accounts shown under a romanised name or a nickname. Used only when the
 # roster has exactly one member with the Korean name; reported as uncertain.
@@ -206,8 +204,7 @@ def main():
                     report["skipped_files"].append(f"{p['title']}: {image['file']}")
                     continue
                 key = f"projects/{pid}/{os.path.basename(path)}"
-                db.request("POST", f"/storage/v1/object/{BUCKET}/{key}", raw=open(path, "rb").read(),
-                     headers={"Content-Type": IMAGE_TYPES[ext], "x-upsert": "true"})
+                db.bucket.put(key, open(path, "rb").read(), IMAGE_TYPES[ext])
                 markdown = markdown.replace(f"({image['file']})", f"({key})")
             update = {"markdown": markdown}
             # The slides are offered as a PDF only: one from Notion if the page had
@@ -222,8 +219,7 @@ def main():
                         break
             if choice and os.path.getsize(os.path.join(d, choice["file"])) <= MAX_BYTES:
                 key = f"projects/{pid}/{os.path.basename(choice['file'])}"
-                db.request("POST", f"/storage/v1/object/{BUCKET}/{key}", raw=open(os.path.join(d, choice["file"]), "rb").read(),
-                     headers={"Content-Type": "application/pdf", "x-upsert": "true"})
+                db.bucket.put(key, open(os.path.join(d, choice["file"]), "rb").read(), "application/pdf")
                 update.update({"presentation_path": key, "presentation_name": choice["name"]})
             else:
                 update.update({"presentation_path": None, "presentation_name": None})
@@ -233,7 +229,7 @@ def main():
             stale = [f"projects/{pid}/{os.path.basename(x['file'])}" for x in listed
                      if x["file"].lower().endswith((".ppt", ".pptx"))]
             if stale:
-                db.request("DELETE", f"/storage/v1/object/{BUCKET}", {"prefixes": stale})
+                db.remove_objects(stale)
             db.request("PATCH", f"/rest/v1/projects?id=eq.{pid}", update)
             db.request("DELETE", f"/rest/v1/project_members?project_id=eq.{pid}")
             if people:

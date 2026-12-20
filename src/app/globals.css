@@ -22,7 +22,17 @@
  *
  * Breakpoints are desktop-first: `max-lg:` is below 981px (tablet/mobile) and
  * `max-sm:` below 561px (phones).
+ *
+ * Dark theme: every colour below is a token, and `[data-theme="dark"]` (set on
+ * <html> by src/lib/ui/theme.ts) redefines the tokens, so components follow
+ * the theme without `dark:` classes. Text on a solid ink or danger fill uses
+ * `text-surface`, which is white in light and near-black in dark; washes fade
+ * `to-surface`, not to white.
  */
+
+/* `dark:` follows the site's chosen theme, not only the device setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --breakpoint-*: initial;
   --breakpoint-sm: 561px;
@@ -55,6 +65,13 @@
   --color-soft-line: #efefef; /* +93% white */
   --color-surface: #ffffff;
   --color-surface-soft: #f6f6f6; /* +96% white */
+
+  /* The dimmed page behind a peek or dialog. */
+  --color-scrim: rgb(29 29 29 / 0.35);
+
+  /* A member without a picture: the silhouette and its circle. */
+  --color-avatar: #e3e5e8;
+  --color-avatar-mark: #b3b8bf;
 
   /*
    * Pastel tag tones for member grades and officer titles. Each pair is a
@@ -193,6 +210,65 @@
 
 :root {
   --header-height: 72px;
+  color-scheme: light;
+}
+
+/*
+ * Dark theme. Same roles as the light tokens: surfaces are the brand black
+ * darkened, text the brand white dimmed. The light-background steps (50-200,
+ * the pastel 100s) become deep tints of their hue and the text steps (700-900,
+ * the pastel 800s) light ones, so every tag keeps its colour and its contrast
+ * (at least 5:1 on the surface). The brand green 500 and the accents stay.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-green-50: #17231d;
+  --color-green-100: #182d23;
+  --color-green-200: #1b4430;
+  --color-green-300: #1f6e4a;
+  --color-green-400: #22a96b;
+  --color-green-600: #4dd99a;
+  --color-green-700: #4dd99a; /* 9.9:1 on the surface */
+  --color-green-800: #85e5ba;
+  --color-green-900: #c1f2dc;
+
+  --color-ink: #f3f3f3;
+  --color-ink-hover: #d4d4d4;
+  --color-body: #d0d0d0;
+  --color-muted: #9c9c9c; /* 6.6:1 on the surface */
+  --color-line-strong: #4a4a4a;
+  --color-line: #333333;
+  --color-soft-line: #282828;
+  --color-surface: #161616;
+  --color-surface-soft: #202020;
+
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-avatar: #2c2e32;
+  --color-avatar-mark: #575c64;
+
+  --color-sprout-100: #29331a;
+  --color-sprout-800: #b7dc62;
+  --color-sky-100: #1f2e3a;
+  --color-sky-800: #8ccbf3;
+  --color-sand-100: #2e2b25;
+  --color-sand-800: #d7c59e;
+  --color-amber-100: #3a3018;
+  --color-amber-800: #f2c94c;
+  --color-bronze-100: #35261d;
+  --color-bronze-800: #e8aa7c;
+  --color-silver-100: #282c33;
+  --color-silver-800: #c3cbd7;
+  --color-violet-100: #2a2538;
+  --color-violet-800: #bba9f6;
+
+  --color-attend-excused: #5c5c5c;
+
+  --color-danger: #f0776f;
+  --color-danger-soft: #2e1918;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 32px -12px rgb(0 0 0 / 0.6);
 }
 
 @media (width < 981px) {
@@ -228,6 +304,9 @@
 
 @layer base {
   html {
+    /* The page's own background, also where the browser draws past its edges
+       (Safari's pull past the top or bottom), so it follows the theme too. */
+    background-color: var(--color-surface);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -388,6 +467,10 @@
     pointer-events: none;
   }
 
+  [data-theme="dark"] &::after {
+    opacity: 0.06;
+  }
+
   @media (width < 981px) {
     &::after {
       display: none;
@@ -413,6 +496,17 @@
   --color-green-700: #8a6000; /* labels on white, 5.4:1 */
   --color-green-800: #7d5200;
   --color-green-900: #5c3c00;
+
+  [data-theme="dark"] & {
+    --color-green-50: #29241a;
+    --color-green-100: #3a3018;
+    --color-green-200: #54431a;
+    --color-green-300: #8a6d1c;
+    --color-green-600: #f2c335;
+    --color-green-700: #f0c440;
+    --color-green-800: #f2c94c;
+    --color-green-900: #fbe39a;
+  }
 }
 
 @utility accent-momentum {
@@ -426,15 +520,47 @@
   --color-green-700: #1d6aa8; /* labels on white, 5.6:1 */
   --color-green-800: #1c5a94;
   --color-green-900: #17456f;
+
+  [data-theme="dark"] & {
+    --color-green-50: #1b252d;
+    --color-green-100: #1f2e3a;
+    --color-green-200: #234257;
+    --color-green-300: #2c6a96;
+    --color-green-600: #5fb4ec;
+    --color-green-700: #7cc2f0;
+    --color-green-800: #8ccbf3;
+    --color-green-900: #c3e0f8;
+  }
 }
 
-/* A page hero in a light flat tint of the accent in scope, its faint wordmark white. */
+/*
+ * A page hero shaded down into the accent in scope, as the grey hero shades
+ * from surface to surface-soft (PageHero); its faint wordmark white.
+ */
 @utility page-hero-accent {
-  background-color: color-mix(in srgb, var(--color-green-100) 60%, white);
+  background-image: linear-gradient(to bottom, var(--color-surface), var(--color-green-100));
 
   &::after {
     background: url("/assets/aiku-logo-white.png") center / contain no-repeat;
     opacity: 0.9;
+  }
+
+  /* On a deep tint the white wordmark is as faint as the green one elsewhere. */
+  [data-theme="dark"] &::after {
+    opacity: 0.06;
+  }
+}
+
+/*
+ * Logos drawn in dark colours on white (the university's): in the dark theme
+ * the colours are turned over, keeping their hue, and the white ground turned
+ * black is blended away, so the logo reads light on the dark page. Put it on
+ * the element that holds the image, without an opacity between them.
+ */
+@utility logo-reverse {
+  [data-theme="dark"] & {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: lighten;
   }
 }
 
@@ -569,7 +695,7 @@
   .markdown-body pre code {
     padding: 0;
     background: transparent;
-    color: var(--color-surface-soft);
+    color: #f6f6f6; /* always on the brand black, in either theme */
     font-size: 0.875rem;
   }
 

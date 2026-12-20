@@ -172,6 +172,8 @@ export type ProgramTalk = {
   /** A Momentum talk's track: its short label ("CV", "RL") and full name. */
   track: { label: string; name: string } | null;
   speakers: ProjectPerson[];
+  /** Its slides and other files, PDFs in Storage, in order. */
+  files: { path: string; name: string }[];
 };
 
 export type ProgramSession = {
@@ -203,7 +205,7 @@ export async function getProgramSessions(
         await db
           .from("activity_sessions")
           .select(
-            `title, note, held_on, ends_on, program_runs!inner(seasons(name, sort_order)), session_talks(title, keywords, sort_order, tags(name, abbreviation), session_talk_speakers(name, sort_order, ${PERSON_MEMBER_SELECT}))`,
+            `title, note, held_on, ends_on, program_runs!inner(seasons(name, sort_order)), session_talks(title, keywords, sort_order, tags(name, abbreviation), session_talk_speakers(name, sort_order, ${PERSON_MEMBER_SELECT}), session_talk_files(path, name, sort_order))`,
           )
           .eq("kind", PROGRAMS[slug].kind)
           .order("held_on", { ascending: false }),
@@ -231,6 +233,7 @@ export async function getProgramSessions(
             role: "member" as const,
             member: mapPersonMember(speaker.members),
           })),
+          files: bySort(talk.session_talk_files).map(({ path, name }) => ({ path, name })),
         })),
       })),
     };

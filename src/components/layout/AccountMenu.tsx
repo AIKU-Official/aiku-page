@@ -2,19 +2,23 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import {
+  headerMenuItemClassName as itemClassName,
+  headerMenuPanelClassName,
+  useDismiss,
+} from "@/components/layout/header-menu";
+import { ThemeChoices, themeMenuPanelClassName } from "@/components/layout/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
 import { startTrail } from "@/lib/navigation/trail";
 import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
 
-const itemClassName =
-  "flex h-10 w-full items-center rounded-control px-3 text-left text-[0.9375rem] font-medium transition-colors max-lg:h-12 max-lg:text-[1.0625rem]";
-
 /**
- * Signed-in replacement for the header's Login link. On wide screens the
- * picture opens a small menu; in the mobile menu the two actions are listed directly.
+ * Signed-in replacement for the header's Login link: 프로필, 관리자 (for
+ * officers), the screen theme and 로그아웃. On wide screens the picture opens
+ * a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
   account,
@@ -26,21 +30,7 @@ export function AccountMenu({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  useDismiss(open, setOpen, rootRef);
 
   const close = () => {
     setOpen(false);
@@ -79,11 +69,7 @@ export function AccountMenu({
 
       <div
         role="menu"
-        className={clsx(
-          "max-lg:grid max-lg:gap-1",
-          "lg:absolute lg:top-[calc(100%+0.5rem)] lg:right-0 lg:w-44 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-1.5 lg:shadow-[0_12px_32px_rgb(29_29_29/0.1)]",
-          !open && "lg:hidden",
-        )}
+        className={clsx(headerMenuPanelClassName, themeMenuPanelClassName, !open && "lg:hidden")}
       >
         <Link
           href="/profile"
@@ -110,6 +96,7 @@ export function AccountMenu({
             관리자
           </Link>
         ) : null}
+        <ThemeChoices className="my-1.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
         <button
           type="button"
           role="menuitem"

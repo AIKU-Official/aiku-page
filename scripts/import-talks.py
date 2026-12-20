@@ -16,6 +16,19 @@ Sources (NOTION_TOKEN, read only):
   * Each "<season> DeepIntoDeep" page's 커리큘럼 table (구분 | 주제 | 발표자):
     row "5회" becomes the talk of that season's DeepIntoDeep session numbered 5.
 
+A Momentum run that names its tracks (program_run_tracks) needs one of them
+on every talk: when Notion gives none, or one the run does not name, the
+stored track stays, and a new talk without one is reported and not written.
+
+A talk's files (Notion file and PDF blocks under it) are its slides: a PDF is
+copied to Storage (talks/<talk id>/) and listed in session_talk_files, keyed
+by its Notion block, so a file already copied is not copied again and one
+removed from Notion is removed here. Only PDFs are moved: any other file, a
+link to another site, or a file over the site's 50 MB limit is reported and
+left out. Each PDF is made smaller without loss with qpdf when it is
+installed, and copying stops before the bucket passes 9.5 GB (R2's free plan
+stores 10 GB); the files left are reported, to be copied once there is room.
+
 Talks are keyed by their Notion block, so running this again updates rather
 than duplicates; a session's talks that are no longer in Notion are removed.
 Speakers are matched to the roster by exact name; a name shared by two
@@ -24,10 +37,15 @@ keeps the speakers entered on the site. Template text ("제목을 적어주세�
 is ignored. A talk with no title and no speaker is skipped; when its
 uploaded file names a person, that is reported as a guess, never applied.
 """
+import os
 import re
+import shutil
+import subprocess
+import tempfile
+import urllib.request
 from collections import Counter, defaultdict
 
-from aiku_db import NotionApi, SupabaseRest, read_env, script_args
+from aiku_db import MAX_UPLOAD_BYTES, STORAGE_BUDGET_BYTES, NotionApi, SupabaseRest, read_env, script_args
 
 env_file, apply = script_args()
 db = SupabaseRest.from_env_file(env_file)
@@ -152,15 +170,21 @@ def read_talks(blocks, section_track, out):
                     report["키워드로 보기엔 긴 Topic 항목 (넣지 않음)"].append(value[:50])
                 elif value.lower() != talk["title"].lower() and value not in talk["keywords"]:
                     talk["keywords"].append(value)
-        if kind in ("file", "pdf") and value:
-            talk["files"].append(value)
+        if kind in ("file", "pdf"):
+            source = block[kind]
+            talk["files"].append({"key": block["id"], "name": source.get("name") or "", "host": source["type"]})
     return out
 
 
 sessions = db.get(
-    "/rest/v1/activity_sessions?select=id,kind,title,notion_page_id,season_id"
+    "/rest/v1/activity_sessions?select=id,kind,title,notion_page_id,season_id,run_id"
     "&kind=in.(seminar,momentum)&notion_page_id=not.is.null&order=held_on"
 )
+# The tracks each run names, and the track each stored talk has.
+run_tracks = defaultdict(set)
+for row in db.get("/rest/v1/program_run_tracks?select=run_id,tag_id"):
+    run_tracks[row["run_id"]].add(row["tag_id"])
+stored_track = {t["source_key"]: t["track_tag_id"] for t in db.get("/rest/v1/session_talks?select=source_key,track_tag_id&source_key=not.is.null")}
 plans = []  # (session, [talk rows])
 counts = Counter()
 for session in sessions:
@@ -168,23 +192,45 @@ for session in sessions:
     rows = []
     for position, talk in enumerate(found):
         if not talk["title"] and not talk["speakers"]:
-            guess = next((f.split("_")[0] for f in talk["files"] if "_" in f), None)
+            guess = next((f["name"].split("_")[0] for f in talk["files"] if "_" in f["name"]), None)
             if guess:
                 report["발표자가 비어 있고 파일 이름에만 이름이 있음 (적용 안 함)"].append(f"{session['title']}: {guess}")
             continue
+        key = "notion:" + talk["key"]
         track = None
         if session["kind"] == "momentum" and talk["track"]:
             track = track_of.get(talk["track"].strip().lower())
             if not track:
                 report["태그에 없는 트랙"].append(f"{session['title']}: {talk['track']}")
+        named = run_tracks.get(session["run_id"], set())
+        label = f"{session['title']}: {talk['title'] or ', '.join(talk['speakers'])}"
+        if named and track not in named:
+            # The run's rule wins over Notion: keep the stored track, or skip a new talk.
+            if stored_track.get(key) in named:
+                report["노션에 트랙이 없거나 시즌 트랙이 아님 (저장된 트랙 유지)"].append(label)
+                track = stored_track[key]
+            else:
+                report["트랙이 없어 넣지 않은 Momentum 발표"].append(label)
+                continue
+        elif not named and track:
+            report["트랙을 정하지 않은 시즌이라 트랙을 넣지 않음"].append(label)
+            track = None
         rows.append({
-            "source_key": "notion:" + talk["key"],
+            "source_key": key,
             "title": talk["title"],
             "keywords": talk["keywords"],
             "track_tag_id": track,
             "sort_order": position,
             "speakers": speaker_rows(talk["speakers"]),
+            "files": talk["files"],
         })
+        for file in talk["files"]:
+            if file["host"] != "file":
+                report["다른 사이트로 연결된 파일이라 옮기지 않음"].append(file["name"] or label)
+            elif os.path.splitext(file["name"])[1].lower() != ".pdf":
+                report["PDF가 아니라 옮기지 않은 파일"].append(file["name"] or label)
+            else:
+                counts["pdfs"] += 1
     if not rows:
         report["발표를 찾지 못한 회차"].append(session["title"])
     plans.append((session, rows))
@@ -240,11 +286,86 @@ for season_name, page_id in sorted(d2d_pages):
             "track_tag_id": None,
             "sort_order": 0,
             "speakers": speaker_rows(split_names(lecturer)),
+            "files": [],
         }]))
         counts["deepintodeep"] += 1
 
+# --- files: a talk's slides into Storage --------------------------------------------
+def fetch_pdf(file):
+    """The file's bytes and name when it is a PDF, or None (and a report line)."""
+    name = file["name"] or "발표자료.pdf"
+    if file["host"] != "file":
+        report["다른 사이트로 연결된 파일이라 옮기지 않음"].append(name)
+        return None
+    if os.path.splitext(name)[1].lower() != ".pdf":
+        report["PDF가 아니라 옮기지 않은 파일"].append(name)
+        return None
+    # A fresh link: Notion's file links last an hour.
+    block = notion.request(f"blocks/{file['key']}")
+    data = urllib.request.urlopen(block[block["type"]]["file"]["url"], timeout=300).read()
+    if data[:5] != b"%PDF-":
+        report["PDF가 아니라 옮기지 않은 파일"].append(name)
+        return None
+    data = smaller(data)
+    if len(data) > MAX_UPLOAD_BYTES:
+        report["50MB가 넘어 옮기지 않은 파일"].append(f"{name} ({len(data) // 1_000_000} MB)")
+        return None
+    return data, name
+
+
+qpdf = shutil.which("qpdf")
+
+
+def smaller(data):
+    """The PDF rewritten by qpdf without loss (object streams, recompressed
+    streams), when that is smaller."""
+    if not qpdf:
+        return data
+    with tempfile.TemporaryDirectory() as folder:
+        source, made = os.path.join(folder, "in.pdf"), os.path.join(folder, "out.pdf")
+        open(source, "wb").write(data)
+        done = subprocess.run([qpdf, "--object-streams=generate", "--compress-streams=y", "--recompress-flate",
+                               "--compression-level=9", source, made], capture_output=True, timeout=300)
+        # qpdf exits 3 for warnings with a usable file.
+        if done.returncode in (0, 3) and os.path.exists(made):
+            out = open(made, "rb").read()
+            return out if len(out) < len(data) else data
+    return data
+
+
+def save_files(talk_id, files, label):
+    """Copies the talk's new Notion files, drops the ones gone from Notion."""
+    stored = {f["source_key"]: f for f in db.get(
+        f"/rest/v1/session_talk_files?select=id,source_key,path&talk_id=eq.{talk_id}&source_key=not.is.null")}
+    keep = []
+    for position, file in enumerate(files):
+        key = "notion:" + file["key"]
+        keep.append(key)
+        if key in stored:
+            continue
+        fetched = fetch_pdf(file)
+        if not fetched:
+            continue
+        pdf, pdf_name = fetched
+        if used[0] + len(pdf) > STORAGE_BUDGET_BYTES:
+            report["저장 공간 한도(9.5GB)에 닿아 아직 옮기지 않은 파일"].append(f"{label}: {pdf_name}")
+            continue
+        path = db.upload_pdf("talks", talk_id, pdf_name, pdf)
+        used[0] += len(pdf)
+        db.insert("session_talk_files", [{"talk_id": talk_id, "path": path, "name": pdf_name,
+                                         "bytes": len(pdf), "sort_order": position, "source_key": key}])
+        counts["copied"] += 1
+        counts["copied_bytes"] += len(pdf)
+        print(f"  {label}: {pdf_name} ({len(pdf) / 1e6:.1f} MB)")
+    gone = [f for k, f in stored.items() if k not in keep]
+    for file in gone:
+        db.delete("session_talk_files", f"id=eq.{file['id']}")
+    db.remove_objects(f["path"] for f in gone)
+
+
 # --- report and write --------------------------------------------------------------
 print(f"발표: 세미나 {counts['seminar']}, 모멘텀 {counts['momentum']}, D2D 강의 {counts['deepintodeep']}")
+print(f"옮길 PDF 발표자료: {counts['pdfs']}")
 for heading, lines in report.items():
     unique = sorted(set(lines))
     print(f"\n{heading} ({len(unique)})")
@@ -252,11 +373,15 @@ for heading, lines in report.items():
         print("  ", line)
 
 if apply:
+    used = [db.bucket_bytes()]
+    print(f"Storage 사용량: {used[0] / 1e6:.1f} MB")
     for session, rows in plans:
         keep = [row["source_key"] for row in rows]
         for row in rows:
             speakers = row.pop("speakers")
+            files = row.pop("files")
             saved = db.upsert("session_talks", row | {"session_id": session["id"]}, "source_key")
+            save_files(saved["id"], files, f"{session['title']} {row['title'][:30]}")
             # Notion's speakers replace the stored ones; when Notion has none, the
             # speakers entered on the site (admin canvas) stay.
             if speakers:
@@ -268,6 +393,14 @@ if apply:
             db.delete("session_talks", f"session_id=eq.{session['id']}&source_key=not.in.({quoted})")
     # Profiles list lectures by session; rebuild them now rather than within the hour.
     db.refresh_pages(["members"])
+    print(f"\n새로 옮긴 발표자료: {counts['copied']}개, {counts['copied_bytes'] / 1e6:.1f} MB")
+    print(f"Storage 사용량: {used[0] / 1e6:.1f} MB")
+    for heading in ("다른 사이트로 연결된 파일이라 옮기지 않음", "PDF가 아니라 옮기지 않은 파일", "50MB가 넘어 옮기지 않은 파일",
+                    "저장 공간 한도(9.5GB)에 닿아 아직 옮기지 않은 파일"):
+        if report.get(heading):
+            print(f"\n{heading} ({len(report[heading])})")
+            for line in sorted(report[heading]):
+                print("  ", line)
     print("\n반영했습니다.")
 else:
     print("\n미리보기입니다. 쓰려면 --apply를 붙이세요.")

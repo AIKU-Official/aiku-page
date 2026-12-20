@@ -15,20 +15,20 @@ export const gradeToneClassName: Record<MemberGrade, string> = {
  */
 export const gradeTileClassName: Record<MemberGrade | "all", { rest: string; selected: string }> = {
   all: {
-    rest: "border-ink/8 bg-linear-to-bl from-surface-soft to-white to-70% hover:border-line-strong",
-    selected: "border-line-strong bg-linear-to-bl from-line/70 to-white to-90%",
+    rest: "border-ink/8 bg-linear-to-bl from-surface-soft to-surface to-70% hover:border-line-strong",
+    selected: "border-line-strong bg-linear-to-bl from-line/70 to-surface to-90%",
   },
   junior: {
-    rest: "border-sprout-800/10 bg-linear-to-bl from-sprout-100/60 to-white to-70% hover:border-sprout-500/40",
-    selected: "border-sprout-500/55 bg-linear-to-bl from-sprout-100 to-white to-90%",
+    rest: "border-sprout-800/10 bg-linear-to-bl from-sprout-100/60 to-surface to-70% hover:border-sprout-500/40",
+    selected: "border-sprout-500/55 bg-linear-to-bl from-sprout-100 to-surface to-90%",
   },
   senior: {
-    rest: "border-sky-800/10 bg-linear-to-bl from-sky-100/60 to-white to-70% hover:border-sky-800/30",
-    selected: "border-sky-800/40 bg-linear-to-bl from-sky-100 to-white to-90%",
+    rest: "border-sky-800/10 bg-linear-to-bl from-sky-100/60 to-surface to-70% hover:border-sky-800/30",
+    selected: "border-sky-800/40 bg-linear-to-bl from-sky-100 to-surface to-90%",
   },
   ob: {
-    rest: "border-sand-800/10 bg-linear-to-bl from-sand-100/80 to-white to-70% hover:border-sand-800/30",
-    selected: "border-sand-800/40 bg-linear-to-bl from-sand-100 to-white to-90%",
+    rest: "border-sand-800/10 bg-linear-to-bl from-sand-100/80 to-surface to-70% hover:border-sand-800/30",
+    selected: "border-sand-800/40 bg-linear-to-bl from-sand-100 to-surface to-90%",
   },
 };
 
@@ -49,10 +49,10 @@ export function positionToneClassName(position: string): string {
 /** A faint diagonal wash for the cards of officers, like the one on prize-winning projects. */
 export function positionCardClassName(position: string): string | null {
   if (position.includes("부회장")) {
-    return "border-silver-800/10 bg-linear-to-bl from-silver-100/55 to-white to-70%";
+    return "border-silver-800/10 bg-linear-to-bl from-silver-100/55 to-surface to-70%";
   }
   if (position.includes("회장")) {
-    return "border-amber-800/10 bg-linear-to-bl from-amber-100/45 to-white to-70%";
+    return "border-amber-800/10 bg-linear-to-bl from-amber-100/45 to-surface to-70%";
   }
   return null;
 }

@@ -146,7 +146,7 @@ export function CenterPeek({
       <div
         ref={backdrop}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-ink/35 backdrop-blur-md"
+        className="pointer-events-none absolute inset-0 bg-scrim backdrop-blur-md"
       />
       {/* Moves; the shadow is a filter so that it follows the panel's clipped outline. */}
       <div

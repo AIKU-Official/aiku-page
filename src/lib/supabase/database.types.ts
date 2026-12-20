@@ -948,6 +948,42 @@ export type Database = {
           },
         ]
       }
+      program_run_tracks: {
+        Row: {
+          created_at: string
+          run_id: string
+          sort_order: number
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          run_id: string
+          sort_order?: number
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          run_id?: string
+          sort_order?: number
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_run_tracks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "program_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_run_tracks_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       program_runs: {
         Row: {
           created_at: string
@@ -1226,6 +1262,47 @@ export type Database = {
         }
         Relationships: []
       }
+      session_talk_files: {
+        Row: {
+          bytes: number | null
+          created_at: string
+          id: string
+          name: string
+          path: string
+          sort_order: number
+          source_key: string | null
+          talk_id: string
+        }
+        Insert: {
+          bytes?: number | null
+          created_at?: string
+          id?: string
+          name: string
+          path: string
+          sort_order?: number
+          source_key?: string | null
+          talk_id: string
+        }
+        Update: {
+          bytes?: number | null
+          created_at?: string
+          id?: string
+          name?: string
+          path?: string
+          sort_order?: number
+          source_key?: string | null
+          talk_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_talk_files_talk_id_fkey"
+            columns: ["talk_id"]
+            isOneToOne: false
+            referencedRelation: "session_talks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_talk_speakers: {
         Row: {
           created_at: string
@@ -1370,6 +1447,7 @@ export type Database = {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] }
         Returns: undefined
       }
+      check_run_tracks: { Args: { run: string }; Returns: undefined }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string

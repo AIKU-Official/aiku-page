@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
 import { useMemberAccount } from "@/lib/auth/member";
 import { startTrail } from "@/lib/navigation/trail";
 import { navItems, studioNavItems, type NavItem } from "@/lib/site";
@@ -89,7 +90,7 @@ export function SiteHeader() {
         // would become the containing block of the fixed mobile menu and clip it.
         // The bottom line matches the footer's top line, so both panels meet the page the same way.
         // The shadow is always there, at the top of the page as well as after scrolling.
-        "sticky top-0 z-20 flex min-h-(--header-height) items-center justify-between gap-6 border-b border-soft-line header-gutter shadow-[0_6px_24px_rgb(29_29_29/0.06)] before:absolute before:inset-0 before:-z-10 before:bg-white/85 before:backdrop-blur-md",
+        "sticky top-0 z-20 flex min-h-(--header-height) items-center justify-between gap-6 border-b border-soft-line header-gutter shadow-[0_6px_24px_rgb(29_29_29/0.06)] before:absolute before:inset-0 before:-z-10 before:bg-surface/85 before:backdrop-blur-md",
       )}
     >
       <Link
@@ -126,7 +127,7 @@ export function SiteHeader() {
         aria-label="주요 메뉴"
         className={clsx(
           "flex items-center gap-0.5",
-          "max-lg:fixed max-lg:inset-x-0 max-lg:top-(--header-height) max-lg:bottom-0 max-lg:flex-col max-lg:items-stretch max-lg:gap-1 max-lg:overflow-y-auto max-lg:bg-white max-lg:px-5 max-lg:pt-3 max-lg:pb-8",
+          "max-lg:fixed max-lg:inset-x-0 max-lg:top-(--header-height) max-lg:bottom-0 max-lg:flex-col max-lg:items-stretch max-lg:gap-1 max-lg:overflow-y-auto max-lg:bg-surface max-lg:px-5 max-lg:pt-3 max-lg:pb-8",
           isOpen ? "max-lg:flex max-lg:motion-safe:animate-menu" : "max-lg:hidden",
         )}
       >
@@ -138,9 +139,13 @@ export function SiteHeader() {
           className="mx-2 h-4 w-px bg-line max-lg:mx-0 max-lg:my-2 max-lg:h-px max-lg:w-full"
         />
         {account ? (
+          // Signed-in members choose the screen theme in the account menu.
           <AccountMenu account={account} onNavigate={closeNav} />
         ) : (
-          navItems.filter((item) => item.utility).map(renderLink)
+          <>
+            {navItems.filter((item) => item.utility).map(renderLink)}
+            <ThemeSwitch />
+          </>
         )}
       </nav>
     </header>

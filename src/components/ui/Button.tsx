@@ -10,9 +10,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "border-green-500 bg-green-500 text-aiku-black hover:border-green-600 hover:bg-green-600",
   light: "border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20",
-  dark: "border-ink bg-ink text-white hover:border-ink-hover hover:bg-ink-hover",
+  dark: "border-ink bg-ink text-surface hover:border-ink-hover hover:bg-ink-hover",
   secondary: "border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-soft",
-  danger: "border-danger bg-danger text-white hover:border-danger/90 hover:bg-danger/90",
+  danger: "border-danger bg-danger text-surface hover:border-danger/90 hover:bg-danger/90",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

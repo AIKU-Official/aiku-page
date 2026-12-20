@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { asciiBaseName, createObjectKey, fileExtension, isObjectKeyOf } from "./keys";
+import {
+  asciiBaseName,
+  createObjectKey,
+  fileExtension,
+  isObjectKey,
+  isObjectKeyOf,
+  objectKeyUploadedAt,
+} from "./keys";
 
 describe("fileExtension", () => {
   it("returns the lower-cased extension", () => {
@@ -27,11 +34,30 @@ describe("createObjectKey", () => {
   });
 });
 
+describe("objectKeyUploadedAt", () => {
+  it("reads the upload time from the key", () => {
+    const key = createObjectKey("members", "abc", "photo.png", "a1b2c3", 1797754274592);
+    expect(objectKeyUploadedAt(key)).toBe(1797754274592);
+    expect(objectKeyUploadedAt("projects/abc/presentation02.pdf")).toBeNull();
+    expect(objectKeyUploadedAt("projects/abc/17977-x.pdf")).toBeNull();
+  });
+});
+
 describe("isObjectKeyOf", () => {
   it("accepts only direct children of the entity folder", () => {
     expect(isObjectKeyOf("projects/abc/1-x-deck.pptx", "projects", "abc")).toBe(true);
     expect(isObjectKeyOf("projects/other/1-x-deck.pptx", "projects", "abc")).toBe(false);
     expect(isObjectKeyOf("projects/abc/../other/x.png", "projects", "abc")).toBe(false);
     expect(isObjectKeyOf("members/abc/x.png", "projects", "abc")).toBe(false);
+  });
+});
+
+describe("isObjectKey", () => {
+  it("accepts the site's own keys only", () => {
+    expect(isObjectKey("talks/0012c178-6288/1797699625108-19e6-deck.pdf")).toBe(true);
+    expect(isObjectKey("members/abc/1-x-photo.png")).toBe(true);
+    expect(isObjectKey("talks/abc/../../secret.pdf")).toBe(false);
+    expect(isObjectKey("backups/abc/x.pdf")).toBe(false);
+    expect(isObjectKey("talks/abc/sub/x.pdf")).toBe(false);
   });
 });

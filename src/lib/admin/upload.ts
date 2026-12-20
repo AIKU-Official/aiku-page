@@ -5,10 +5,9 @@ import {
   MAX_IMAGE_BYTES,
   MAX_PRESENTATION_BYTES,
   PRESENTATION_EXTENSIONS,
+  putUpload,
   type UploadScope,
 } from "@/lib/storage/keys";
-import { UPLOAD_BUCKET } from "@/lib/storage/public-url";
-import { getBrowserClient } from "@/lib/supabase/browser-client";
 
 export type PendingFile = { file: File; kind: "image" | "presentation" };
 
@@ -35,7 +34,7 @@ function checkFile({ file, kind }: PendingFile): string | null {
 }
 
 /**
- * Uploads files straight from the browser to Supabase Storage using signed
+ * Uploads files straight from the browser to the bucket using signed
  * upload URLs and returns their object keys in the same order. On failure the
  * files uploaded so far are removed again and an Error with a Korean message
  * is thrown.
@@ -64,17 +63,17 @@ export async function uploadFiles(
     throw new Error(request.message);
   }
 
-  const storage = getBrowserClient().storage.from(UPLOAD_BUCKET);
   const uploaded: string[] = [];
   try {
     onProgress(0, files.length);
     for (const [index, upload] of request.data.entries()) {
       const { file } = files[index];
-      const { error } = await storage.uploadToSignedUrl(upload.path, upload.token, file, {
-        contentType: upload.contentType,
-      });
-      if (error) {
-        throw new Error(`${file.name} 파일을 업로드하지 못했습니다. (${error.message})`);
+      try {
+        await putUpload(upload, file);
+      } catch (error) {
+        throw new Error(
+          `${file.name} 파일을 업로드하지 못했습니다. (${error instanceof Error ? error.message : error})`,
+        );
       }
       uploaded.push(upload.path);
       onProgress(index + 1, files.length);

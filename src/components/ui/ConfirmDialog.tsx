@@ -54,7 +54,7 @@ export function ConfirmDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-[20px] bg-surface p-0 text-body shadow-[0_24px_60px_rgb(29_29_29/0.2)] backdrop:bg-ink/35 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-[20px] bg-surface p-0 text-body shadow-[0_24px_60px_rgb(29_29_29/0.2)] backdrop:bg-scrim backdrop:backdrop-blur-sm"
     >
       <div className="grid gap-5 p-6">
         <div className="grid gap-2">
