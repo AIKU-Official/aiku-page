@@ -142,6 +142,16 @@ export const MOMENTUM_PROGRAMS = [
   "senior-momentum",
 ] as const satisfies ProgramSlug[];
 
+export const isMomentum = (slug: ProgramSlug) =>
+  (MOMENTUM_PROGRAMS as readonly ProgramSlug[]).includes(slug);
+
+/**
+ * A program's name where the member's own program goes without saying, as on a
+ * session's page ("Momentum 12회"): a member opens their grade's Momentum.
+ */
+export const programShortLabel = (slug: ProgramSlug) =>
+  isMomentum(slug) ? MOMENTUM_LABEL : PROGRAMS[slug].label;
+
 /** The members' home, shown as "Dashboard" (the code calls it Studio). */
 export const DASHBOARD_HREF = "/dashboard";
 

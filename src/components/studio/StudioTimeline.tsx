@@ -17,8 +17,8 @@ import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import {
+  isMomentum,
   MOMENTUM_LABEL,
-  MOMENTUM_PROGRAMS,
   programHref,
   PROGRAMS,
   type ProgramSlug,
@@ -27,8 +27,6 @@ import { PHONE_QUERY } from "@/lib/ui/viewport";
 import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
 
 type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
-
-const isMomentum = (slug: ProgramSlug) => (MOMENTUM_PROGRAMS as readonly string[]).includes(slug);
 
 // One lane per program the member's Dashboard shows, in the order a week runs,
 // then the rest of the calendar. A member who sees one Momentum (their grade's)

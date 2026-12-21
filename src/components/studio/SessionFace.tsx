@@ -13,7 +13,7 @@ import { DownloadIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { storageDownloadUrl } from "@/lib/storage/public-url";
 import type { ProgramSession, ProgramTalk, ProgramTrack } from "@/lib/studio/load-sessions";
-import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 
 /**
  * What a session shows at a glance: its number and date, then its talks. A
@@ -78,6 +78,9 @@ export function SessionFace({
             >
               {session.title}
             </button>
+          ) : opened ? (
+            // On its own page the session is named with its program: "Seminar 12회", "Momentum 3회".
+            `${programShortLabel(slug)} ${session.title}`
           ) : (
             session.title
           )}
