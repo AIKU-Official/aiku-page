@@ -90,7 +90,7 @@ function DeviceSteps({
     return (
       <ApprovalCard
         title="이 기기를 내 AIKU 계정에 연결할까요?"
-        lead={`연결하면 이 기기의 aiku 명령이 ${memberLabel} 회원의 권한으로 작업합니다.`}
+        lead={`연결하면 이 기기의 AIKU CLI가 ${memberLabel} 회원의 권한으로 작업합니다.`}
         rows={[
           [
             "코드",
@@ -130,7 +130,7 @@ function DeviceSteps({
     <form onSubmit={submit} className="contents">
       <ApprovalCard
         title="터미널에 나온 코드를 넣어 주세요"
-        lead="터미널에서 aiku login을 실행하면 여덟 글자 코드가 나옵니다."
+        lead="터미널에서 AIKU CLI로 로그인하면 여덟 글자 코드가 나옵니다."
         error={error}
         actions={
           <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2 max-sm:grid-cols-1">

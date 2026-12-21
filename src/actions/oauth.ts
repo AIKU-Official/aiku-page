@@ -72,8 +72,7 @@ export async function decideDeviceCode(
       ? { ok: true, message: "", data: undefined }
       : {
           ok: false,
-          message:
-            "시간이 지났거나 이미 답한 코드입니다. 터미널에서 aiku login을 다시 실행해 주세요.",
+          message: "시간이 지났거나 이미 답한 코드입니다. 터미널에서 다시 로그인해 주세요.",
         };
   } catch (error) {
     return refusal(error, "device decide");
