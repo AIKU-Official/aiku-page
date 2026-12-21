@@ -1,7 +1,7 @@
 import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
-import { mapPersonMember } from "@/lib/data/mappers";
+import { mapPersonMember, onRoster } from "@/lib/data/mappers";
 import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { presentersWrite } from "@/lib/studio/session-page";
@@ -95,7 +95,7 @@ export async function loadProgramSessions(
         title: talk.title,
         keywords: talk.keywords,
         track: talk.tags ? trackOf(talk.tags) : null,
-        speakers: bySort(talk.session_talk_speakers).map((speaker) => ({
+        speakers: bySort(onRoster(talk.session_talk_speakers)).map((speaker) => ({
           name: speaker.members?.name ?? speaker.name,
           role: "member" as const,
           member: mapPersonMember(speaker.members),

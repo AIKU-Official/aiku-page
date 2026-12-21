@@ -29,6 +29,14 @@ type ProjectPersonRow = Pick<Tables<"project_members">, "name" | "role" | "sort_
   members: PersonMemberRow | null;
 };
 
+/**
+ * The people a page shows: only those on the roster (Members). Plain names, such as
+ * people from other societies or members who withdrew, stay in the record but are
+ * never shown, whether they are participants, winners, organizers or speakers.
+ */
+export const onRoster = <T extends { members: unknown }>(rows: readonly T[]): T[] =>
+  rows.filter((row) => row.members !== null);
+
 /** What a name card needs, from the joined member; null when the name is not on the roster. */
 export function mapPersonMember(member: PersonMemberRow | null): ProjectPersonMember | null {
   if (!member) return null;
@@ -74,7 +82,7 @@ export const mapProject = (
   imagePaths: row.image_paths,
   oneLine: row.one_line,
   awardRank: toRank(row.award_rank),
-  people: [...(row.project_members ?? [])]
+  people: onRoster(row.project_members ?? [])
     .sort(
       (a, b) =>
         Number(b.role === "leader") - Number(a.role === "leader") || a.sort_order - b.sort_order,
@@ -138,9 +146,9 @@ type EventPersonRow = { name: string; sort_order: number; members: PersonMemberR
 const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
-/** Winners or organizers in their stored order, under their roster names when linked. */
+/** Winners or organizers on the roster, in their stored order. */
 const eventPeople = (rows: EventPersonRow[]) =>
-  [...rows]
+  onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((person) => ({
       name: person.members?.name ?? person.name,
@@ -186,7 +194,5 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
       teamName: award.team_name,
       people: eventPeople(award.aikuthon_award_members),
     })),
-  // Organizers are shown only when they are on the roster (Members); plain names
-  // (people from other societies, members who withdrew) stay in the record only.
-  organizers: eventPeople(row.aikuthon_organizers.filter((person) => person.members)),
+  organizers: eventPeople(row.aikuthon_organizers),
 });

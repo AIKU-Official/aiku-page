@@ -157,9 +157,11 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
                             {award.teamName}
                           </span>
                         ) : null}
-                        <span className="text-small text-body">
-                          <PersonNames people={award.people} />
-                        </span>
+                        {award.people.length ? (
+                          <span className="text-small text-body">
+                            <PersonNames people={award.people} />
+                          </span>
+                        ) : null}
                       </span>
                     </Fragment>
                   ))}

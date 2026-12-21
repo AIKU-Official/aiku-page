@@ -206,8 +206,11 @@ function Reviews({
         key: talk.id,
         talkId: talk.id,
         track: talk.track?.id ?? null,
-        name: speakerNames(talk) || "발표자 미정",
-        detail: [talk.track?.label, talk.title || "제목 없음"].filter(Boolean).join(" · "),
+        // A talk whose speakers are not on the roster is named by its title.
+        name: speakerNames(talk) || talk.title || "발표자 미정",
+        detail: [talk.track?.label, speakerNames(talk) ? talk.title || "제목 없음" : null]
+          .filter(Boolean)
+          .join(" · "),
       })),
     ...(mine.session
       ? [
