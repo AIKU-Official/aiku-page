@@ -19,7 +19,7 @@ type PageSession = {
   membersWrite: boolean;
 };
 
-/** Presenters add and fill in their own talks on a numbered session of a kind members write (Seminar). */
+/** Presenters add and fill in their own talks on a numbered session of a kind members write (Seminar, Momentum). */
 export const presentersWrite = (session: PageSession) =>
   session.membersWrite && session.number !== null;
 
