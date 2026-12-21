@@ -46,7 +46,9 @@ function Dashboard({ data }: { data: StudioHomeData }) {
         label: PROGRAMS[slug].label,
         value,
         unit: "회",
-        href: programHref(slug, season),
+        // The program's newest season with sessions (its page's own choice), not
+        // today's: Momentum runs in the breaks, so a term season has none.
+        href: programHref(slug),
         card: PROGRAMS[slug].tone.card,
         text: PROGRAMS[slug].tone.text,
         note: upcoming
