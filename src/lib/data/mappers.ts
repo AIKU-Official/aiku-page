@@ -193,8 +193,6 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
       prize: award.prize,
       teamName: award.team_name,
       people: eventPeople(award.aikuthon_award_members),
-    }))
-    // A team none of whose members is on the roster is not shown.
-    .filter((award) => award.people.length > 0),
+    })),
   organizers: eventPeople(row.aikuthon_organizers),
 });
