@@ -157,9 +157,13 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
                             {award.teamName}
                           </span>
                         ) : null}
-                        <span className="text-small text-body">
-                          <PersonNames people={award.people} />
-                        </span>
+                        {/* A team none of whose members is on the roster shows its name alone,
+                            so every prize keeps its count of teams. */}
+                        {award.people.length ? (
+                          <span className="text-small text-body">
+                            <PersonNames people={award.people} />
+                          </span>
+                        ) : null}
                       </span>
                     </Fragment>
                   ))}
