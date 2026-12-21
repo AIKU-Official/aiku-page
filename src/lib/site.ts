@@ -1,5 +1,6 @@
 import {
   DASHBOARD_HREF,
+  MOMENTUM_LABEL,
   MOMENTUM_PROGRAMS,
   programHref,
   PROGRAMS,
@@ -78,7 +79,7 @@ export const studioNavItems: NavEntry[] = [
   { href: DASHBOARD_HREF, label: "Dashboard", prefetch: false, exact: true },
   programItem("deepintodeep"),
   {
-    label: "Momentum",
+    label: MOMENTUM_LABEL,
     accent: PROGRAMS["senior-momentum"].tone.scope,
     items: MOMENTUM_PROGRAMS.map((slug) => ({
       ...programItem(slug),

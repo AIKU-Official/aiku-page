@@ -256,7 +256,12 @@ function TalkItem({
               {title}
             </p>
             {speakers ? (
-              <p className={clsx("text-muted", opened ? "flex items-center gap-2" : "text-small")}>
+              <p
+                className={clsx(
+                  "text-muted",
+                  opened ? "flex items-center gap-2" : "text-[0.9375rem] leading-snug",
+                )}
+              >
                 <span className="shrink-0">{"강의자 · "}</span>
                 {speakers}
               </p>
@@ -266,14 +271,20 @@ function TalkItem({
           // A talk: who gave it, in bold, then its title.
           <>
             {speakers ? (
-              <p className={clsx("font-bold text-ink", opened && "text-[1.375rem] leading-snug")}>
+              <p
+                className={clsx(
+                  "font-bold text-ink",
+                  opened ? "text-[1.375rem] leading-snug" : "text-[1.0625rem]",
+                )}
+              >
                 {speakers}
               </p>
             ) : null}
             <p
               className={clsx(
                 "leading-snug text-body",
-                opened ? "text-subheading font-normal" : "text-small",
+                // On a card a size over the site's small text, so a title reads easily.
+                opened ? "text-subheading font-normal" : "text-[0.9375rem]",
               )}
             >
               {title}

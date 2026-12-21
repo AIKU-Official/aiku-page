@@ -133,6 +133,9 @@ export const dashboardPrograms = (grade: string | null | undefined): ProgramSlug
     return own === null || (grade !== "junior" && grade !== "senior") || own === grade;
   });
 
+/** The name the two Momentums share: the menu's group, and a lane showing only one of them. */
+export const MOMENTUM_LABEL = "Momentum";
+
 /** The two Momentums, which the menu shows under one "Momentum" with Junior and Senior. */
 export const MOMENTUM_PROGRAMS = [
   "junior-momentum",

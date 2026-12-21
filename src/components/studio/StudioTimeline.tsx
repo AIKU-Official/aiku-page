@@ -16,18 +16,30 @@ import { EventPill } from "@/components/studio/EventPill";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
-import { programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import {
+  MOMENTUM_LABEL,
+  MOMENTUM_PROGRAMS,
+  programHref,
+  PROGRAMS,
+  type ProgramSlug,
+} from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
 
 type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
 
+const isMomentum = (slug: ProgramSlug) => (MOMENTUM_PROGRAMS as readonly string[]).includes(slug);
+
 // One lane per program the member's Dashboard shows, in the order a week runs,
-// then the rest of the calendar.
+// then the rest of the calendar. A member who sees one Momentum (their grade's)
+// has it under the plain name; 활동 OB, who sees both, has Junior and Senior.
 const lanesFor = (programs: readonly ProgramSlug[]): Lane[] => [
   ...programs.map((slug) => ({
     kinds: [PROGRAMS[slug].kind] as StudioEvent["kind"][],
-    label: PROGRAMS[slug].label,
+    label:
+      isMomentum(slug) && programs.filter(isMomentum).length === 1
+        ? MOMENTUM_LABEL
+        : PROGRAMS[slug].label,
     tone: PROGRAMS[slug].tone.chip,
     accent: PROGRAMS[slug].tone.accent,
   })),
@@ -232,22 +244,24 @@ export function StudioTimeline({
           {/* Over the past wash the lane hairlines are a step darker, fading
               back to the light rule over the day before today as the wash does. */}
           {pastEnd > 2
-            ? lanes.slice(0, -1).flatMap((lane, row) => [
-                pastEnd > 3 ? (
+            ? lanes
+                .slice(0, -1)
+                .flatMap((lane, row) => [
+                  pastEnd > 3 ? (
+                    <div
+                      key={`past-rule-${lane.label}`}
+                      aria-hidden="true"
+                      className="h-px self-end bg-line"
+                      style={{ gridRow: row + 2, gridColumn: `2 / ${pastEnd - 1}` }}
+                    />
+                  ) : null,
                   <div
-                    key={`past-rule-${lane.label}`}
+                    key={`past-fade-${lane.label}`}
                     aria-hidden="true"
-                    className="h-px self-end bg-line"
-                    style={{ gridRow: row + 2, gridColumn: `2 / ${pastEnd - 1}` }}
-                  />
-                ) : null,
-                <div
-                  key={`past-fade-${lane.label}`}
-                  aria-hidden="true"
-                  className="h-px self-end bg-linear-to-r from-line to-transparent"
-                  style={{ gridRow: row + 2, gridColumn: pastEnd - 1 }}
-                />,
-              ])
+                    className="h-px self-end bg-linear-to-r from-line to-transparent"
+                    style={{ gridRow: row + 2, gridColumn: pastEnd - 1 }}
+                  />,
+                ])
             : null}
           {column(today) >= 0 ? (
             <div
