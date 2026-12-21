@@ -3,11 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 
-import {
-  getStudioHome,
-  type StudioEvent,
-  type StudioHome as StudioHomeData,
-} from "@/actions/studio";
+import { getStudioHome, type StudioHome as StudioHomeData } from "@/actions/studio";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
@@ -31,37 +27,33 @@ export function StudioHome() {
 }
 
 function Dashboard({ data }: { data: StudioHomeData }) {
-  const { season, events, programs, counts } = data;
+  const { season, events, programs, runs, projects } = data;
   const today = todayInKorea();
-  // The next session of a program in the current season, for "다음" on its card.
-  const next = (kind: StudioEvent["kind"]) =>
-    events.find((event) => event.kind === kind && event.current && event.date >= today);
 
+  // Each program in its newest season with sessions, which its page opens on:
+  // Momentum runs in the breaks, so that is not always today's season.
   const cards = [
     ...programs.map((slug) => {
-      const upcoming = next(PROGRAMS[slug].kind);
-      const value = counts[slug] ?? 0;
+      const run = runs[slug] ?? { season: null, sessions: 0, next: null };
       return {
         key: slug,
         label: PROGRAMS[slug].label,
-        value,
+        value: run.sessions,
         unit: "회",
-        // The program's newest season with sessions (its page's own choice), not
-        // today's: Momentum runs in the breaks, so a term season has none.
-        href: programHref(slug),
+        href: programHref(slug, run.season ?? undefined),
         card: PROGRAMS[slug].tone.card,
         text: PROGRAMS[slug].tone.text,
-        note: upcoming
-          ? `다음 · ${formatDay(upcoming.date)}`
-          : value
-            ? "이번 시즌 일정 끝"
-            : "이번 시즌 일정 없음",
+        note: !run.season
+          ? "아직 일정 없음"
+          : run.next
+            ? `${run.season} · 다음 ${formatDay(run.next)}`
+            : `${run.season} 일정 끝`,
       };
     }),
     {
       key: "projects",
       label: "Projects",
-      value: counts.projects,
+      value: projects,
       unit: "개",
       href: `/projects${hashForFilter(season)}`,
       card: "border-line bg-linear-to-bl from-surface-soft to-surface to-70%",

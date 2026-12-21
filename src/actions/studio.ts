@@ -40,9 +40,17 @@ export type StudioHome = {
   events: StudioEvent[];
   /** The programs this member's Dashboard shows (a junior or a senior sees only their own Momentum). */
   programs: ProgramSlug[];
-  /** Sessions of each of those programs in the current season, and its projects. */
-  counts: Partial<Record<ProgramSlug, number>> & { projects: number };
+  /**
+   * Each of those programs in its newest season with sessions, the one its page
+   * opens on (Momentum runs in the breaks, so not always today's season).
+   */
+  runs: Partial<Record<ProgramSlug, ProgramRun>>;
+  /** Projects of the current season. */
+  projects: number;
 };
+
+/** A program's newest run: its season (null when it has none yet), sessions and the next one's date. */
+export type ProgramRun = { season: string | null; sessions: number; next: string | null };
 
 const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
 
@@ -93,7 +101,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
     const from = half[0]?.starts_on ?? current?.starts_on ?? today;
     const until = monthEnd(today, 4);
 
-    const [sessionRows, aikuthonRows, projectCount] = await Promise.all([
+    const [sessionRows, aikuthonRows, projectCount, runRows] = await Promise.all([
       // Everything from the season's start (or still running then) to the
       // months the calendar reaches.
       db
@@ -114,6 +122,15 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
             .select("id", { count: "exact", head: true })
             .eq("season_id", current.id)
         : Promise.resolve({ count: 0 }),
+      // Every session of the member's programs with its run's season, for each
+      // program's newest season (smaller sort_order is newer, as on its page).
+      db
+        .from("activity_sessions")
+        .select("kind, held_on, program_runs!inner(seasons(name, sort_order))")
+        .in(
+          "kind",
+          programs.map((slug) => PROGRAMS[slug].kind),
+        ),
     ]);
     // After-parties belong to the Seminar before them; they are not their own event.
     const sessions = (unwrap(sessionRows) ?? []).filter(
@@ -145,9 +162,24 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         })),
     ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko"));
 
-    // A program's count is its run in the current season.
-    const count = (kind: SessionKind) =>
-      events.filter((event) => event.kind === kind && event.current).length;
+    const allRuns = unwrap(runRows) ?? [];
+    const runOf = (kind: SessionKind): ProgramRun => {
+      const rows = allRuns.filter((row) => row.kind === kind);
+      const newest = rows.reduce<(typeof rows)[number]["program_runs"]["seasons"] | null>(
+        (best, row) =>
+          !best || row.program_runs.seasons.sort_order < best.sort_order
+            ? row.program_runs.seasons
+            : best,
+        null,
+      );
+      const inRun = rows.filter((row) => row.program_runs.seasons.name === newest?.name);
+      const upcoming = inRun.map((row) => row.held_on).filter((day) => day >= today);
+      return {
+        season: newest?.name ?? null,
+        sessions: inRun.length,
+        next: upcoming.length ? upcoming.reduce((a, b) => (a < b ? a : b)) : null,
+      };
+    };
     return {
       ok: true,
       message: "",
@@ -155,10 +187,8 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         season,
         events,
         programs,
-        counts: {
-          ...Object.fromEntries(programs.map((slug) => [slug, count(PROGRAMS[slug].kind)])),
-          projects: projectCount.count ?? 0,
-        },
+        runs: Object.fromEntries(programs.map((slug) => [slug, runOf(PROGRAMS[slug].kind)])),
+        projects: projectCount.count ?? 0,
       },
     };
   } catch (error) {

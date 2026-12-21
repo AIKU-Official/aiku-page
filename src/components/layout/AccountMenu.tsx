@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import {
@@ -17,7 +18,7 @@ import { signOut } from "@/lib/auth/sign-out";
 
 /**
  * Signed-in replacement for the header's Login link: 프로필, 관리자 (for
- * officers), the screen theme and 로그아웃. On wide screens the picture opens
+ * officers), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
  * a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
@@ -27,6 +28,7 @@ export function AccountMenu({
   account: MemberAccount;
   onNavigate: () => void;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -37,8 +39,12 @@ export function AccountMenu({
     onNavigate();
   };
 
+  // Signing out leads to the home page, a new trail: the page it was on may be
+  // for members only, and would only ask to sign in again.
   const leave = async () => {
     close();
+    startTrail("/");
+    router.replace("/");
     await signOut();
   };
 
