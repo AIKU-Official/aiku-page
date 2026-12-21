@@ -222,21 +222,27 @@ export type Database = {
           aikuthon_id: string
           created_at: string
           id: string
+          prize: string
           rank: number
+          sort_order: number
           team_name: string
         }
         Insert: {
           aikuthon_id: string
           created_at?: string
           id?: string
+          prize?: string
           rank: number
+          sort_order?: number
           team_name?: string
         }
         Update: {
           aikuthon_id?: string
           created_at?: string
           id?: string
+          prize?: string
           rank?: number
+          sort_order?: number
           team_name?: string
         }
         Relationships: [

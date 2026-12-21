@@ -58,7 +58,7 @@ export type ProfileAikuthon = {
   task: string;
   /** "2026.08". */
   month: string;
-} & ({ part: "award"; rank: Rank; teamName: string } | { part: "organizer" });
+} & ({ part: "award"; rank: Rank; prize: string; teamName: string } | { part: "organizer" });
 
 /** A DeepIntoDeep lecture the member gave; comes from the session talk records. */
 export type ProfileLecture = {

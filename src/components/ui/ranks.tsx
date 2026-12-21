@@ -43,11 +43,22 @@ export const RANK_TONES: Record<
   },
 };
 
-/** "1등" in gold, "2등" in silver, "3등" in bronze. */
-export function RankPill({ rank, className }: { rank: Rank; className?: string }) {
+/**
+ * "1등" in gold, "2등" in silver, "3등" in bronze; a prize with its own name
+ * (대상, 최우수상) wears its rank's medal colour under that name.
+ */
+export function RankPill({
+  rank,
+  prize,
+  className,
+}: {
+  rank: Rank;
+  prize?: string;
+  className?: string;
+}) {
   return (
     <Pill tone={RANK_TONES[rank].pill} className={className}>
-      {rankLabel(rank)}
+      {prize || rankLabel(rank)}
     </Pill>
   );
 }

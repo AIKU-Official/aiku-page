@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(63);
+select plan(76);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -166,7 +166,8 @@ select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
     "starts_on": "2098-05-16", "date_precision": "day", "ends_on": null, "venue": "", "mode": "online",
     "overnight": null, "team_size_min": null, "team_size_max": null, "platform": "", "task_title": "",
     "metric": "", "competition_url": null, "tags": ["테스트태그A", "테스트태그B"],
-    "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "sponsors": ["테스트후원"]}'::jsonb,
+    "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "supervisors": [],
+    "sponsors": ["테스트후원"]}'::jsonb,
   'aikuthons.add stores the event, names the edition, finds its season and sets its lists');
 select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
                     '{"edition":99,"starts_on":"2098-08-16"}') $$,
@@ -220,7 +221,7 @@ select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
             '{"aikuthon":"99","rank":"1등","team_name":"테스트팀",
               "members":"테스트회원, 테스트동명(98), 테스트회원", "guests":"테스트외부인"}')
     - 'batch' - 'tables' - 'rows_changed',
-  '{"aikuthon": "제99회 AIKUTHON", "rank": 1, "team_name": "테스트팀",
+  '{"aikuthon": "제99회 AIKUTHON", "rank": 1, "prize": "", "team_name": "테스트팀",
     "members": [{"name": "테스트회원", "member_id": "00000000-0000-4000-8000-0000000000b2"},
                 {"name": "테스트동명", "member_id": "00000000-0000-4000-8000-0000000000b5"},
                 {"name": "테스트외부인", "member_id": null}],
@@ -231,7 +232,7 @@ select ok(set_config('test.batch', ops.aikuthons_awards_set('00000000-0000-4000-
   'aikuthons.awards_set replaces the team''s people');
 select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
           -> 'aikuthons' -> 0 -> 'awards' -> 0,
-  '{"rank": 1, "team_name": "테스트팀",
+  '{"rank": 1, "prize": "", "team_name": "테스트팀",
     "members": [{"name": "테스트임원", "member_id": "00000000-0000-4000-8000-0000000000b1"}]}'::jsonb,
   'only the new list is left, and the team name is kept');
 select is((ops.history_undo('00000000-0000-4000-8000-0000000000b1',
@@ -249,6 +250,52 @@ select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon
 select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99","rank":1,"remove":true}') $$,
   'P0002', 'OPS_NOT_FOUND', 'removing a prize that is not there is not found');
+
+-- Named prizes and several teams at one rank (HAIKUTHON: 대상 1, 최우수상 3).
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":2,"prize":"최우수상","team_name":"가팀","members":["테스트회원"]}')
+          ->> 'prize', '최우수상', 'a prize may carry its own name');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":2,"add":true,"guests":["테스트외부인"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'another team at a rank needs a team name');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":2,"add":true,"team_name":"가팀","guests":["테스트외부인"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'two teams at one rank may not share a name');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":2,"add":true,"team_name":"나팀","guests":["테스트외부인"]}')
+          ->> 'prize', '최우수상', 'add puts a second team at the rank, wearing the rank''s prize');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":2,"members":["테스트임원"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'with several teams at a rank, which one must be named');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":2,"team":"나팀","members":["테스트임원"],"guests":["테스트외부인"]}')
+          -> 'members' -> 0 ->> 'name', '테스트임원', 'team picks one of the teams at a rank');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":2,"team":"가팀","prize":"우수상"}') ->> 'prize', '우수상',
+  'prize alone renames the rank''s prize without touching the team');
+select is((select jsonb_agg(jsonb_build_array(a ->> 'prize', a ->> 'team_name', jsonb_array_length(a -> 'members')))
+           from jsonb_array_elements(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1',
+             '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'awards') a),
+  '[["우수상", "가팀", 1], ["우수상", "나팀", 2]]'::jsonb,
+  'both teams are listed in their order, with one prize name and their own people');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":2,"team":"가팀","remove":true}') ->> 'team_name', '가팀',
+  'remove with team takes one team of a tie away');
+select is(jsonb_array_length(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+          -> 'aikuthons' -> 0 -> 'awards'), 1, 'the other team stays');
+
+-- 주관 (supervisors) next to 주최 and 후원.
+select is(ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","supervisors":["테스트사업단"]}') -> 'aikuthon' -> 'supervisors',
+  '["테스트사업단"]'::jsonb, 'aikuthons.update sets the institutions that oversaw an event');
+select is((select jsonb_build_array(e -> 'co_hosts', e -> 'supervisors', e -> 'sponsors')
+           from jsonb_array_elements(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1',
+             '{"aikuthon":"99"}') -> 'aikuthons') e),
+  '[["테스트학회"], ["테스트사업단"], ["테스트후원2"]]'::jsonb,
+  'the other roles keep their names');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","supervisors":["테스트후원2"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a partner cannot be both 주관 and 후원');
 
 -- Organizers.
 select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',

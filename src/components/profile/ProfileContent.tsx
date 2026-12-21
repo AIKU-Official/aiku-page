@@ -250,7 +250,7 @@ export function ProfileContent({
                       ) : null}
                     </span>
                     {entry.part === "award" ? (
-                      <RankPill rank={entry.rank} />
+                      <RankPill rank={entry.rank} prize={entry.prize} />
                     ) : (
                       // Neutral, like 팀장 on a project: a part taken, not a prize.
                       <span className={clsx(pillClassName, "bg-surface-soft text-body")}>운영</span>

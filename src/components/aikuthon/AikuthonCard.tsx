@@ -6,7 +6,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
-import type { Aikuthon } from "@/lib/types";
+import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
@@ -20,6 +20,20 @@ function formatRun(event: Aikuthon): string {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/**
+ * The winning teams by rank, best first: one row per rank, holding every team
+ * that took it (HAIKUTHON gave 최우수상 to three) under the rank's prize name.
+ */
+function prizeRows(awards: AikuthonAward[]) {
+  const rows: { rank: AikuthonAward["rank"]; prize: string; teams: AikuthonAward[] }[] = [];
+  for (const award of awards) {
+    const row = rows.find((candidate) => candidate.rank === award.rank);
+    if (row) row.teams.push(award);
+    else rows.push({ rank: award.rank, prize: award.prize, teams: [award] });
+  }
+  return rows;
 }
 
 /** "2026.08.28 – 08.29", or one date when the event fits in a day. */
@@ -39,12 +53,13 @@ export function formatDates(
 /**
  * One AIKUTHON. Every card has the same parts in the same order: date (and,
  * for a joint event held in an edition's place, which edition it replaced),
- * name, task and its field tags, the facts 진행 and 평가, 주관 and 후원 when
- * the event had them, 운영 (the people who ran it), then the 1st to 3rd
- * places. A fact that was not recorded shows a dash rather than disappearing.
+ * name, task and its field tags, the facts 진행 and 평가, 주최, 주관 and 후원
+ * when the event had them, 운영 (the people who ran it), then the prizes by
+ * rank, the teams sharing a rank separated by "|". A fact that was not
+ * recorded shows a dash rather than disappearing.
  */
 export function AikuthonCard({ event }: { event: Aikuthon }) {
-  const partners = (role: "co_host" | "sponsor") =>
+  const partners = (role: AikuthonPartnerRole) =>
     event.partners
       .filter((partner) => partner.role === role)
       .map((partner) => partner.name)
@@ -52,9 +67,10 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
   const facts = [
     { label: "진행", value: formatRun(event) },
     { label: "평가", value: event.metric },
-    // Only on events run with other societies or companies.
+    // Only on events run with other societies, institutions or companies.
     // AIKU is named first so a joint event does not read as the partner's alone.
-    ...(partners("co_host") ? [{ label: "주관", value: `AIKU, ${partners("co_host")}` }] : []),
+    ...(partners("co_host") ? [{ label: "주최", value: `AIKU, ${partners("co_host")}` }] : []),
+    ...(partners("supervisor") ? [{ label: "주관", value: partners("supervisor") }] : []),
     ...(partners("sponsor") ? [{ label: "후원", value: partners("sponsor") }] : []),
   ];
   const replaces = event.kind === "joint" && event.edition !== null;
@@ -118,22 +134,36 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
       <div className="mt-6 border-t border-soft-line pt-5 max-sm:mt-4 max-sm:pt-4">
         {event.awards.length ? (
           <ul className="grid gap-2.5" aria-label="수상">
-            {event.awards.map((award) => (
-              <li key={award.rank} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <RankPill rank={award.rank} className="self-center" />
-                {award.teamName ? (
-                  // Long team names are cut with "…" at about 12 characters; the
-                  // full name shows on hover.
-                  <span
-                    title={award.teamName}
-                    className="max-w-[12em] truncate font-semibold text-ink"
-                  >
-                    {award.teamName}
-                  </span>
-                ) : null}
-                <span className="text-small text-body">
-                  <PersonNames people={award.people} />
-                </span>
+            {prizeRows(event.awards).map((row) => (
+              <li key={row.rank} className="grid grid-cols-[auto_1fr] items-baseline gap-x-2.5">
+                <RankPill rank={row.rank} prize={row.prize} />
+                {/* Teams that share the rank wrap beside the pill, not under it. */}
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  {row.teams.map((award, index) => (
+                    <Fragment key={award.teamName || index}>
+                      {index > 0 ? (
+                        <span aria-hidden className="text-line-strong">
+                          |
+                        </span>
+                      ) : null}
+                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+                        {award.teamName ? (
+                          // Long team names are cut with "…" at about 12 characters; the
+                          // full name shows on hover.
+                          <span
+                            title={award.teamName}
+                            className="max-w-[12em] truncate font-semibold text-ink"
+                          >
+                            {award.teamName}
+                          </span>
+                        ) : null}
+                        <span className="text-small text-body">
+                          <PersonNames people={award.people} />
+                        </span>
+                      </span>
+                    </Fragment>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

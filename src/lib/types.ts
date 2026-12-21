@@ -135,11 +135,17 @@ export type Aikuthon = {
 
 export type AikuthonPartner = {
   name: string;
-  role: "co_host" | "sponsor";
+  /** 주최 with AIKU, 주관 (an institution that oversaw it), or 후원. */
+  role: AikuthonPartnerRole;
 };
 
+export type AikuthonPartnerRole = "co_host" | "supervisor" | "sponsor";
+
+/** One winning team; a rank may have several (HAIKUTHON's three 최우수상). */
 export type AikuthonAward = {
   rank: Rank;
+  /** The prize's own name (대상, 최우수상); "" when it is called by its rank. */
+  prize: string;
   teamName: string;
   people: ProjectPerson[];
 };

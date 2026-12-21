@@ -132,7 +132,7 @@ export async function getAikuthons(): Promise<Aikuthon[]> {
   const { data, error } = await createPublicClient()
     .from("aikuthons")
     .select(
-      `*, aikuthon_tags(sort_order, tags(name)), aikuthon_partners(name, role, sort_order), aikuthon_tracks(name, sort_order), aikuthon_awards(rank, team_name, aikuthon_award_members(name, sort_order, ${PERSON_MEMBER_SELECT})), aikuthon_organizers(name, sort_order, ${PERSON_MEMBER_SELECT})`,
+      `*, aikuthon_tags(sort_order, tags(name)), aikuthon_partners(name, role, sort_order), aikuthon_tracks(name, sort_order), aikuthon_awards(rank, prize, team_name, sort_order, aikuthon_award_members(name, sort_order, ${PERSON_MEMBER_SELECT})), aikuthon_organizers(name, sort_order, ${PERSON_MEMBER_SELECT})`,
     )
     .order("starts_on", { ascending: false });
   if (error) fail("AIKUTHON", error.message);

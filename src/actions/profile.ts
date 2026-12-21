@@ -90,7 +90,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
   const [won, ran] = await Promise.all([
     db
       .from("aikuthon_award_members")
-      .select(`aikuthon_awards(rank, team_name, ${EVENT})`)
+      .select(`aikuthon_awards(rank, prize, team_name, ${EVENT})`)
       .eq("member_id", memberId),
     db.from("aikuthon_organizers").select(EVENT).eq("member_id", memberId),
   ]);
@@ -110,6 +110,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
         ...about(award.aikuthons),
         part: "award" as const,
         rank: award.rank as Rank,
+        prize: award.prize,
         teamName: award.team_name,
       })),
     ...(unwrap(ran) ?? []).map((entry) => ({

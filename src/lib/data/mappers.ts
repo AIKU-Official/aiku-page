@@ -3,6 +3,7 @@ import type { Tables } from "@/lib/supabase/database.types";
 import {
   MEMBER_GRADES,
   type Aikuthon,
+  type AikuthonPartnerRole,
   type Member,
   type MemberGrade,
   type NewsItem,
@@ -125,7 +126,7 @@ type AikuthonRow = Tables<"aikuthons"> & {
   aikuthon_tags: TagLinkRow[];
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
   aikuthon_tracks: Pick<Tables<"aikuthon_tracks">, "name" | "sort_order">[];
-  aikuthon_awards: (Pick<Tables<"aikuthon_awards">, "rank" | "team_name"> & {
+  aikuthon_awards: (Pick<Tables<"aikuthon_awards">, "rank" | "prize" | "team_name" | "sort_order"> & {
     aikuthon_award_members: EventPersonRow[];
   })[];
   aikuthon_organizers: EventPersonRow[];
@@ -133,6 +134,9 @@ type AikuthonRow = Tables<"aikuthons"> & {
 
 /** A person on an AIKUTHON (a winner or an organizer), with the roster member when linked. */
 type EventPersonRow = { name: string; sort_order: number; members: PersonMemberRow | null };
+
+const partnerRole = (role: string): AikuthonPartnerRole =>
+  role === "supervisor" || role === "sponsor" ? role : "co_host";
 
 /** Winners or organizers in their stored order, under their roster names when linked. */
 const eventPeople = (rows: EventPersonRow[]) =>
@@ -165,7 +169,7 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((partner) => ({
       name: partner.name,
-      role: partner.role === "sponsor" ? "sponsor" : "co_host",
+      role: partnerRole(partner.role),
     })),
   tracks: [...row.aikuthon_tracks].sort((a, b) => a.sort_order - b.sort_order).map((track) => track.name),
   taskTitle: row.task_title,
@@ -175,9 +179,10 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
   competitionUrl: row.competition_url,
   awards: [...row.aikuthon_awards]
     .filter((award) => isRank(award.rank))
-    .sort((a, b) => a.rank - b.rank)
+    .sort((a, b) => a.rank - b.rank || a.sort_order - b.sort_order)
     .map((award) => ({
       rank: award.rank as Rank,
+      prize: award.prize,
       teamName: award.team_name,
       people: eventPeople(award.aikuthon_award_members),
     })),
