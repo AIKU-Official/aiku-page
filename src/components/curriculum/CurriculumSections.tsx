@@ -12,12 +12,13 @@ import { PROGRAMS } from "@/lib/studio/programs";
 const activity = (id: string) => `/activities#activity-${id}`;
 
 const deepIntoDeep = PROGRAMS.deepintodeep.label;
-const momentum = PROGRAMS.momentum.label;
+const juniorMomentum = PROGRAMS["junior-momentum"].label;
+const seniorMomentum = PROGRAMS["senior-momentum"].label;
 const seminar = PROGRAMS.seminar.label;
 
 const juniorPills: Pill[] = [
   { label: deepIntoDeep, href: activity("deepintodeep") },
-  { label: `주니어 ${momentum}`, href: activity("momentum") },
+  { label: juniorMomentum, href: activity("momentum") },
   { label: seminar, href: activity("seminar") },
   { label: "주니어 Project", href: activity("project") },
   { label: "JUNIORTHON", href: activity("juniorthon") },
@@ -25,7 +26,7 @@ const juniorPills: Pill[] = [
 ];
 
 const seniorPills: Pill[] = [
-  { label: `시니어 ${momentum}`, href: activity("momentum") },
+  { label: seniorMomentum, href: activity("momentum") },
   { label: seminar, href: activity("seminar") },
   { label: "시니어 Project", href: activity("project") },
   { label: "AIKUTHON", href: activity("aikuthon") },
@@ -78,9 +79,9 @@ export function CurriculumSections() {
               pills={juniorPills}
               pillsLabel="주니어 활동"
             >
-              방학에는 {deepIntoDeep}으로 딥러닝 기초 이론을 체계적으로 배우고, 주니어 {momentum}
-              에서 논문을 읽고 발표합니다. 학기에는 기술학술부가 발제한 프로젝트 하나를 팀으로
-              진행하고, JUNIORTHON과 AIKUTHON에 참가합니다.
+              방학에는 {deepIntoDeep}으로 딥러닝 기초 이론을 체계적으로 배우고, {juniorMomentum}에서
+              논문을 읽고 발표합니다. 학기에는 기술학술부가 발제한 프로젝트 하나를 팀으로 진행하고,
+              JUNIORTHON과 AIKUTHON에 참가합니다.
             </CurriculumCard>
             <CurriculumCard
               eyebrow="Senior"
@@ -88,7 +89,7 @@ export function CurriculumSections() {
               pills={seniorPills}
               pillsLabel="시니어 활동"
             >
-              시니어 {momentum}과 {seminar} 발표를 맡고, 방학과 학기마다 프로젝트를 하나씩
+              {seniorMomentum}과 {seminar} 발표를 맡고, 방학과 학기마다 프로젝트를 하나씩
               진행합니다. 프로젝트는 시니어 전원이 주제를 발제하고 투표로 팀을 꾸립니다. 또한 집행부
               부서(기획부, 재정총무부, 대외협력부, 홍보전략부, 기술학술부) 중 한 곳에 소속되어 학회
               운영을 함께합니다.
@@ -115,7 +116,7 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Senior"
-                activity={`시니어 ${momentum}`}
+                activity={seniorMomentum}
                 href={activity("momentum")}
                 when="목 17:00–18:00"
               >
@@ -123,7 +124,7 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Junior"
-                activity={`주니어 ${momentum}`}
+                activity={juniorMomentum}
                 href={activity("momentum")}
                 when="화 19:00–20:00"
               >
@@ -150,7 +151,7 @@ export function CurriculumSections() {
             <CalendarRow label="학기 중" title={`직급별 세션과 공통 ${seminar}`}>
               <CalendarLane
                 audience="Junior"
-                activity={`주니어 ${momentum}`}
+                activity={juniorMomentum}
                 href={activity("momentum")}
                 when="화 19:00–20:00"
               >
@@ -158,11 +159,11 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Senior"
-                activity={`시니어 ${momentum}`}
+                activity={seniorMomentum}
                 href={activity("momentum")}
                 when="화 19:00–20:00"
               >
-                주니어 {momentum}과 같은 시간에 따로 진행합니다.
+                {juniorMomentum}과 같은 시간에 따로 진행합니다.
               </CalendarLane>
               <CalendarLane
                 audience="Junior"

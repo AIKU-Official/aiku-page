@@ -11,7 +11,7 @@ import {
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
-import { programHref, PROGRAMS } from "@/lib/studio/programs";
+import { PROGRAM_SLUGS, programHref, PROGRAMS } from "@/lib/studio/programs";
 import { todayInKorea } from "@/lib/studio/timeline";
 
 import { StudioGate } from "./StudioGate";
@@ -39,7 +39,7 @@ function Dashboard({ data }: { data: StudioHomeData }) {
     events.find((event) => event.kind === kind && event.current && event.date >= today);
 
   const cards = [
-    ...(["deepintodeep", "momentum", "seminar"] as const).map((slug) => {
+    ...PROGRAM_SLUGS.map((slug) => {
       const upcoming = next(PROGRAMS[slug].kind);
       return {
         key: slug,
@@ -76,9 +76,10 @@ function Dashboard({ data }: { data: StudioHomeData }) {
         <h2 id="studio-season" className="text-heading text-ink">
           {season}
         </h2>
-        <ul className="grid grid-cols-4 gap-3 max-lg:grid-cols-2">
+        {/* Every program and Projects in one row; two a row below that, Projects across the last. */}
+        <ul className="grid grid-cols-5 gap-3 max-lg:grid-cols-2">
           {cards.map((card) => (
-            <li key={card.key}>
+            <li key={card.key} className="max-lg:last:odd:col-span-2">
               <Link
                 href={card.href}
                 className={clsx(
@@ -87,7 +88,11 @@ function Dashboard({ data }: { data: StudioHomeData }) {
                 )}
               >
                 <span
-                  className={clsx("flex items-center gap-2 text-subheading font-bold", card.text)}
+                  className={clsx(
+                    // One line in the row of five ("Senior Momentum"), a size down there.
+                    "flex items-center gap-2 text-[1.0625rem] font-bold whitespace-nowrap max-lg:text-subheading max-sm:text-[1rem] max-sm:whitespace-normal",
+                    card.text,
+                  )}
                 >
                   {card.label}
                   <ArrowRightIcon className="ml-auto size-4 opacity-60 transition-transform group-hover:translate-x-0.5" />

@@ -58,6 +58,7 @@ const RETAKE_THRESHOLD = -5;
 // Seminar, then its after-party.
 const DAY_ORDER: Record<AttendanceKind, number> = {
   deepintodeep: 0,
+  juniormomentum: 1,
   momentum: 1,
   event: 2,
   seminar: 3,

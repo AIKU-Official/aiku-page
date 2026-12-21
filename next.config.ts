@@ -79,6 +79,13 @@ const nextConfig: NextConfig = {
       // The members' home was called Studio before it became the Dashboard.
       { source: "/studio", destination: "/dashboard", permanent: true },
       { source: "/studio/:program", destination: "/dashboard/:program", permanent: true },
+      // Every Momentum before Junior Momentum began was the seniors'.
+      { source: "/dashboard/momentum", destination: "/dashboard/senior-momentum", permanent: true },
+      {
+        source: "/dashboard/momentum/:session",
+        destination: "/dashboard/senior-momentum/:session",
+        permanent: true,
+      },
     ];
   },
 };

@@ -1,4 +1,10 @@
-import { DASHBOARD_HREF, programHref, PROGRAMS } from "@/lib/studio/programs";
+import {
+  DASHBOARD_HREF,
+  MOMENTUM_PROGRAMS,
+  programHref,
+  PROGRAMS,
+  type ProgramSlug,
+} from "@/lib/studio/programs";
 
 export const siteName = "AIKU";
 export const siteTitle = "AIKU | 고려대학교 딥러닝 학회";
@@ -24,6 +30,34 @@ export type NavItem = {
   accent?: string;
 };
 
+/**
+ * A menu item that opens a short list instead of a page (Momentum: Junior,
+ * Senior); current while one of its pages is. `short` is each item's name in
+ * that list, its full `label` in the phone menu, where the list is shown open.
+ */
+export type NavGroup = {
+  label: string;
+  accent?: string;
+  items: (NavItem & { short: string })[];
+};
+
+export type NavEntry = NavItem | NavGroup;
+
+export const isNavGroup = (entry: NavEntry): entry is NavGroup => "items" in entry;
+
+/** Each Momentum's name in the Momentum menu. */
+const MOMENTUM_SHORT: Record<(typeof MOMENTUM_PROGRAMS)[number], string> = {
+  "junior-momentum": "Junior",
+  "senior-momentum": "Senior",
+};
+
+const programItem = (slug: ProgramSlug): NavItem => ({
+  href: programHref(slug),
+  label: PROGRAMS[slug].label,
+  prefetch: false,
+  accent: PROGRAMS[slug].tone.scope,
+});
+
 export const navItems: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/activities", label: "Activity" },
@@ -39,14 +73,18 @@ export const navItems: NavItem[] = [
  * society's own programs first, then the shared pages. Replaces the public
  * menu as soon as such a member is signed in.
  */
-export const studioNavItems: NavItem[] = [
+export const studioNavItems: NavEntry[] = [
   { href: DASHBOARD_HREF, label: "Dashboard", prefetch: false, exact: true },
-  ...(["deepintodeep", "momentum", "seminar"] as const).map((slug) => ({
-    href: programHref(slug),
-    label: PROGRAMS[slug].label,
-    prefetch: false,
-    accent: PROGRAMS[slug].tone.scope,
-  })),
+  programItem("deepintodeep"),
+  {
+    label: "Momentum",
+    accent: PROGRAMS["senior-momentum"].tone.scope,
+    items: MOMENTUM_PROGRAMS.map((slug) => ({
+      ...programItem(slug),
+      short: MOMENTUM_SHORT[slug],
+    })),
+  },
+  programItem("seminar"),
   { href: "/projects", label: "Projects" },
   { href: "/aikuthon", label: "AIKUTHON" },
   { href: "/members", label: "Members" },

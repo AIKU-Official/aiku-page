@@ -23,7 +23,8 @@ import { StudioGate } from "./StudioGate";
  */
 const SESSION_COLUMNS: Record<ProgramSlug, string> = {
   deepintodeep: "grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1",
-  momentum: "grid-cols-1",
+  "junior-momentum": "grid-cols-1",
+  "senior-momentum": "grid-cols-1",
   seminar: "grid-cols-2 max-sm:grid-cols-1",
 };
 

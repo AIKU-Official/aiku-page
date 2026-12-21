@@ -3,7 +3,8 @@
 
 export type AttendanceStatus = "present" | "excused_late" | "late" | "absent" | "excused_absent";
 /** Sessions attendance is taken for. */
-export type AttendanceKind = "deepintodeep" | "seminar" | "momentum" | "event" | "afterparty";
+export type AttendanceKind =
+  "deepintodeep" | "juniormomentum" | "momentum" | "seminar" | "event" | "afterparty";
 /** Every kind of entry on AIKU's calendar: the sessions and the rest of the schedule. */
 export type SessionKind =
   AttendanceKind | "conference" | "exchange" | "academic" | "holiday" | "notice";

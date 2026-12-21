@@ -6,7 +6,7 @@ import type { SessionKind } from "@/lib/activity/calendar";
 import { signedInStudioMember } from "@/lib/members/signed-in";
 import { pointsPeriod, seasonName, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
 import { createAdminClient } from "@/lib/supabase/admin-client";
-import { isProgram } from "@/lib/studio/programs";
+import { isProgram, PROGRAM_SLUGS, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { loadProgramSessions, type ProgramSession } from "@/lib/studio/load-sessions";
 import type { MyReviews } from "@/lib/studio/session-page";
 import { idSchema } from "@/lib/validators";
@@ -39,7 +39,7 @@ export type StudioHome = {
   /** From the start of the current season to the months the calendar reaches, in date order. */
   events: StudioEvent[];
   /** Sessions of each kind in the current season, and its projects. */
-  counts: Record<"deepintodeep" | "momentum" | "seminar" | "projects", number>;
+  counts: Record<ProgramSlug | "projects", number>;
 };
 
 const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
@@ -144,9 +144,9 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         season,
         events,
         counts: {
-          deepintodeep: count("deepintodeep"),
-          momentum: count("momentum"),
-          seminar: count("seminar"),
+          ...(Object.fromEntries(
+            PROGRAM_SLUGS.map((slug) => [slug, count(PROGRAMS[slug].kind)]),
+          ) as Record<ProgramSlug, number>),
           projects: projectCount.count ?? 0,
         },
       },

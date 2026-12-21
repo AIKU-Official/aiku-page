@@ -3,7 +3,7 @@
 
 import type { SessionKind } from "@/lib/activity/calendar";
 
-export type ProgramSlug = "deepintodeep" | "momentum" | "seminar";
+export type ProgramSlug = "deepintodeep" | "junior-momentum" | "senior-momentum" | "seminar";
 
 /**
  * Each program's colour, as AIKU uses them: DeepIntoDeep yellow, Momentum sky,
@@ -19,6 +19,15 @@ export type ProgramTone = {
   card: string;
   /** The program's name in its colour. */
   text: string;
+};
+
+/** Both Momentums wear Momentum's sky. */
+const MOMENTUM_TONE: ProgramTone = {
+  accent: "bg-sky-400",
+  chip: "bg-sky-100 text-sky-800 border-sky-400/50",
+  scope: "accent-momentum",
+  card: "border-sky-800/10 bg-linear-to-bl from-sky-100/70 to-surface to-70%",
+  text: "text-sky-800",
 };
 
 export const PROGRAMS: Record<
@@ -61,17 +70,23 @@ export const PROGRAMS: Record<
     sessionPage: false,
     lecture: true,
   },
-  momentum: {
+  // Momentum is two programs in one colour and one menu (MOMENTUM_PROGRAMS):
+  // Junior Momentum is new; every Momentum before it was the seniors', whose
+  // kind kept the code momentum.
+  "junior-momentum": {
+    kind: "juniormomentum",
+    label: "Junior Momentum",
+    lead: "주니어가 논문을 함께 읽고 발표하며 논문 리뷰에 익숙해지는 Momentum입니다.",
+    tone: MOMENTUM_TONE,
+    wide: true,
+    sessionPage: true,
+    lecture: false,
+  },
+  "senior-momentum": {
     kind: "momentum",
-    label: "Momentum",
-    lead: "주니어 Momentum과 시니어 Momentum으로 나뉘어 매주 논문을 읽고 발표합니다.",
-    tone: {
-      accent: "bg-sky-400",
-      chip: "bg-sky-100 text-sky-800 border-sky-400/50",
-      scope: "accent-momentum",
-      card: "border-sky-800/10 bg-linear-to-bl from-sky-100/70 to-surface to-70%",
-      text: "text-sky-800",
-    },
+    label: "Senior Momentum",
+    lead: "시니어가 트랙별로 나뉘어 논문 내용 자체에 집중하는 심화 리뷰를 발표합니다.",
+    tone: MOMENTUM_TONE,
     wide: true,
     sessionPage: true,
     lecture: false,
@@ -94,6 +109,15 @@ export const PROGRAMS: Record<
 };
 
 export const isProgram = (slug: string): slug is ProgramSlug => Object.hasOwn(PROGRAMS, slug);
+
+/** Every program, in the order a week runs: the Dashboard's cards and the calendar's lanes. */
+export const PROGRAM_SLUGS = Object.keys(PROGRAMS) as ProgramSlug[];
+
+/** The two Momentums, which the menu shows under one "Momentum" with Junior and Senior. */
+export const MOMENTUM_PROGRAMS = [
+  "junior-momentum",
+  "senior-momentum",
+] as const satisfies ProgramSlug[];
 
 /** The members' home, shown as "Dashboard" (the code calls it Studio). */
 export const DASHBOARD_HREF = "/dashboard";

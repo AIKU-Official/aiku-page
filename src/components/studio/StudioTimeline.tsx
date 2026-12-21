@@ -16,7 +16,7 @@ import { EventPill } from "@/components/studio/EventPill";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
-import { programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { PROGRAM_SLUGS, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
 
@@ -24,7 +24,7 @@ type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent:
 
 // One lane per program, in the order a week runs, then the rest of the calendar.
 const LANES: Lane[] = [
-  ...(["deepintodeep", "momentum", "seminar"] as const).map((slug) => ({
+  ...PROGRAM_SLUGS.map((slug) => ({
     kinds: [PROGRAMS[slug].kind] as StudioEvent["kind"][],
     label: PROGRAMS[slug].label,
     tone: PROGRAMS[slug].tone.chip,

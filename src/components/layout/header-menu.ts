@@ -1,6 +1,9 @@
 "use client";
 
+import clsx from "clsx";
 import { type RefObject, useEffect } from "react";
+
+import type { NavItem } from "@/lib/site";
 
 // The header's small menus (account, screen theme): on wide screens a button
 // opens a panel under it; in the phone menu their items are listed directly.
@@ -35,3 +38,35 @@ export function useDismiss(
     };
   }, [open, setOpen, root]);
 }
+
+const isActive = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
+/** Whether a menu item's page is the one open. */
+export const isCurrent = (pathname: string, item: NavItem) =>
+  item.exact
+    ? pathname === item.href
+    : [item.href, ...(item.alsoActiveOn ?? [])].some((href) => isActive(pathname, href));
+
+/**
+ * A main menu item, a link or the button of a group: selected in neutral grey,
+ * except a program's own item, which takes its colour.
+ */
+export const navItemClassName = ({
+  current,
+  accent,
+  utility = false,
+}: {
+  current: boolean;
+  accent?: string;
+  utility?: boolean;
+}) =>
+  clsx(
+    "inline-flex h-9 items-center rounded-full px-3.5 font-medium transition-[background-color,color] hover:bg-surface-soft hover:text-ink max-lg:h-12 max-lg:rounded-control max-lg:px-3 max-lg:text-[1.0625rem]",
+    utility ? "text-small text-muted" : "text-[0.9375rem] text-body",
+    accent,
+    current &&
+      (accent === undefined
+        ? "bg-surface-soft font-semibold text-ink"
+        : "bg-green-100 font-semibold text-green-800 hover:bg-green-100 hover:text-green-800"),
+  );

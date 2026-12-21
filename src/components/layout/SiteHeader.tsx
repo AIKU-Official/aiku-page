@@ -7,14 +7,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { isCurrent, navItemClassName } from "@/components/layout/header-menu";
+import { NavMenu } from "@/components/layout/NavMenu";
 import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
 import { useMemberAccount } from "@/lib/auth/member";
 import { startTrail } from "@/lib/navigation/trail";
-import { navItems, studioNavItems, type NavItem } from "@/lib/site";
+import { isNavGroup, navItems, studioNavItems, type NavEntry } from "@/lib/site";
 import { DASHBOARD_HREF } from "@/lib/studio/programs";
-
-const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
 
 const toggleBar =
   "mx-auto my-1 block h-0.5 w-[18px] rounded-full bg-ink transition-[translate,rotate,opacity]";
@@ -49,39 +48,27 @@ export function SiteHeader() {
     };
   }, [isOpen]);
 
-  const renderLink = (item: NavItem) => (
-    <Link
-      key={item.href}
-      href={item.href}
-      prefetch={item.prefetch}
-      aria-current={
-        (
-          item.exact
-            ? pathname === item.href
-            : [item.href, ...(item.alsoActiveOn ?? [])].some((href) => isActive(pathname, href))
-        )
-          ? "page"
-          : undefined
-      }
-      onClick={() => {
-        startTrail(item.href);
-        closeNav();
-      }}
-      className={clsx(
-        "inline-flex h-9 items-center rounded-full px-3.5 font-medium transition-[background-color,color] hover:bg-surface-soft hover:text-ink aria-[current=page]:font-semibold max-lg:h-12 max-lg:rounded-control max-lg:px-3 max-lg:text-[1.0625rem]",
-        item.utility ? "text-small text-muted" : "text-[0.9375rem] text-body",
-        // Selected: neutral grey, except a program's own item, which takes its colour.
-        item.accent === undefined
-          ? "aria-[current=page]:bg-surface-soft aria-[current=page]:text-ink"
-          : clsx(
-              item.accent,
-              "aria-[current=page]:bg-green-100 aria-[current=page]:text-green-800",
-            ),
-      )}
-    >
-      {item.label}
-    </Link>
-  );
+  const renderLink = (entry: NavEntry) => {
+    if (isNavGroup(entry)) {
+      return <NavMenu key={entry.label} group={entry} pathname={pathname} onNavigate={closeNav} />;
+    }
+    const current = isCurrent(pathname, entry);
+    return (
+      <Link
+        key={entry.href}
+        href={entry.href}
+        prefetch={entry.prefetch}
+        aria-current={current ? "page" : undefined}
+        onClick={() => {
+          startTrail(entry.href);
+          closeNav();
+        }}
+        className={navItemClassName({ current, accent: entry.accent, utility: entry.utility })}
+      >
+        {entry.label}
+      </Link>
+    );
+  };
 
   return (
     <header
