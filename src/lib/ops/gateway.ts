@@ -18,7 +18,12 @@ export type GatewayDeps = {
   allowed(actorId: string, capabilities: readonly string[]): Promise<Record<string, boolean>>;
   /** ops.<rpc>(actor, args). Throws an OpError when refused. */
   run(actorId: string, op: Op, args: Record<string, unknown>): Promise<unknown>;
+  /** What the actor's header shows besides name and generation: grade and current titles. */
+  profile(actorId: string): Promise<ActorProfile>;
 };
+
+/** A member's grade (key and label, e.g. senior, 시니어) and titles in the newest generation. */
+export type ActorProfile = { grade: string; gradeLabel: string; positions: string[] };
 
 export type GatewayContext = { origin: string; mcpResource?: string };
 
@@ -102,9 +107,18 @@ export async function catalogResponse(
   if ("response" in auth) return auth.response;
   const { actor } = auth;
   try {
-    const allowed = await deps.allowed(actor.id, capabilities);
+    const [allowed, profile] = await Promise.all([
+      deps.allowed(actor.id, capabilities),
+      deps.profile(actor.id),
+    ]);
     const body = JSON.stringify({
-      actor: { id: actor.id, name: actor.name, generation: actor.generation, level: actor.level },
+      actor: {
+        id: actor.id,
+        name: actor.name,
+        generation: actor.generation,
+        level: actor.level,
+        ...profile,
+      },
       operations: described.map(({ examples, input, ...op }) => ({
         ...op,
         allowed: allowed[op.capability] === true,

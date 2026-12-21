@@ -25,6 +25,7 @@ function fakeDeps(overrides: Partial<GatewayDeps> = {}): GatewayDeps {
       ),
     ),
     run: vi.fn(async () => ({ name: "26-2" })),
+    profile: vi.fn(async () => ({ grade: "junior", gradeLabel: "주니어", positions: [] })),
     ...overrides,
   };
 }
@@ -60,6 +61,9 @@ describe("GET /api/ops", () => {
       name: "테스트회원",
       generation: "99기",
       level: "member",
+      grade: "junior",
+      gradeLabel: "주니어",
+      positions: [],
     });
     expect(body.operations).toHaveLength(catalog.length);
     const seasons = body.operations.find((op: { name: string }) => op.name === "seasons.resolve");

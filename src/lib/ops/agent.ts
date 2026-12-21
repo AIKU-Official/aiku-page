@@ -3,9 +3,12 @@ import "server-only";
 import { OpError } from "@aiku/core";
 import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/postgres";
 
+import { currentTitles, POSITION_SELECT } from "@/lib/members/positions";
 import { oauthStore } from "@/lib/oauth/store";
+import { createAdminClient } from "@/lib/supabase/admin-client";
+import { MEMBER_GRADE_LABELS, type MemberGrade } from "@/lib/types";
 
-import type { GatewayDeps } from "./gateway";
+import type { ActorProfile, GatewayDeps } from "./gateway";
 
 let agent: AgentConnection | undefined;
 
@@ -23,11 +26,33 @@ function agentConnection(): AgentConnection {
   return agent;
 }
 
+/** The member's grade and their titles in the newest generation, read through service_role. */
+async function actorProfile(memberId: string): Promise<ActorProfile> {
+  const db = createAdminClient();
+  const [member, newest] = await Promise.all([
+    db
+      .from("members")
+      .select(`grade, ${POSITION_SELECT}` as const)
+      .eq("id", memberId)
+      .single(),
+    db.from("generations").select("number").order("number", { ascending: false }).limit(1).single(),
+  ]);
+  if (member.error) throw member.error;
+  if (newest.error) throw newest.error;
+  const grade = member.data.grade as MemberGrade;
+  return {
+    grade,
+    gradeLabel: MEMBER_GRADE_LABELS[grade] ?? grade,
+    positions: currentTitles(member.data.member_positions, newest.data.number),
+  };
+}
+
 /** The gateway's real dependencies: the OAuth tokens through service_role, operations as aiku_agent. */
 export function gatewayDeps(): GatewayDeps {
   return {
     tokenActor: (accessHash) => oauthStore().tokenActor(accessHash),
     allowed: (actorId, capabilities) => agentConnection().allowed(actorId, capabilities),
     run: (actorId, op, args) => agentConnection().run(actorId, op, args),
+    profile: actorProfile,
   };
 }

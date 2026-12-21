@@ -57,6 +57,24 @@ const titleRank = (title: string) => {
 };
 
 /**
+ * The titles a member holds in the newest generation, highest first: the ones
+ * their access level reads. Unlike formatPositions it keeps 기술학술부장, for
+ * places that show a member their own titles (the aiku command's header).
+ */
+export function currentTitles(
+  rows: PositionRow[] | null | undefined,
+  newestGeneration: number,
+): PositionTitle[] {
+  return (rows ?? [])
+    .filter((row) => generationNumber(row.generations.name) === newestGeneration)
+    .map((row) => row.title)
+    .filter((title): title is PositionTitle =>
+      (POSITION_TITLES as readonly string[]).includes(title),
+    )
+    .sort((a, b) => titleRank(a) - titleRank(b));
+}
+
+/**
  * The display value of a member's shown titles: "7기 부회장, 8기 회장",
  * earliest generation first; empty for a member without one.
  */
