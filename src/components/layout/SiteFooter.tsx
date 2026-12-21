@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { FooterPages, footerLinkClassName } from "@/components/layout/FooterPages";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
 import { contactChannels } from "@/lib/site";
 
@@ -75,14 +76,15 @@ export function SiteFooter() {
               ))}
             </ul>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="공식 채널">
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="공식 채널">
+            <FooterPages />
             {footerChannels.map((channel) => (
               <li key={channel.label}>
                 <a
                   href={channel.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-small font-medium text-muted transition-colors hover:text-ink"
+                  className={footerLinkClassName}
                 >
                   {channel.label}
                 </a>
