@@ -164,7 +164,12 @@ export const uploadRequestSchema = z.object({
 
 const memberToken = z.string().min(1, "로그인이 필요합니다.");
 
-export const sessionTargetSchema = z.object({ accessToken: memberToken, sessionId: idSchema });
+/** A presenter adding their talk to a session, in one of its run's tracks where it has tracks. */
+export const addTalkSchema = z.object({
+  accessToken: memberToken,
+  sessionId: idSchema,
+  trackId: idSchema.nullable().default(null),
+});
 export const talkTargetSchema = z.object({ accessToken: memberToken, talkId: idSchema });
 export const talkFileTargetSchema = z.object({ accessToken: memberToken, fileId: idSchema });
 

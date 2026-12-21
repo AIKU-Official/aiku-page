@@ -34,12 +34,16 @@ export const PROGRAMS: Record<
      */
     wide: boolean;
     /**
-     * Its sessions have their own page, where presenters fill in their talk
-     * and members review it, and a card opens it (Seminar). The others' cards
-     * open nothing for now: Momentum, whose talks are reviewed alike, takes
-     * the Seminar page as its template next.
+     * Its sessions have their own page, which a card opens on every screen
+     * (Seminar, Momentum). It is one template for every program: the talks,
+     * a choice of track where the run has tracks (Momentum from 26-여름), and
+     * where the kind's pages are written by members
+     * (session_kinds.members_write) each presenter's own form and everyone's
+     * reviews. DeepIntoDeep's cards open nothing for now.
      */
     sessionPage: boolean;
+    /** Its sessions are lectures: a topic, then who gave it (DeepIntoDeep); otherwise talks, speaker first. */
+    lecture: boolean;
   }
 > = {
   deepintodeep: {
@@ -55,6 +59,7 @@ export const PROGRAMS: Record<
     },
     wide: false,
     sessionPage: false,
+    lecture: true,
   },
   momentum: {
     kind: "momentum",
@@ -68,7 +73,8 @@ export const PROGRAMS: Record<
       text: "text-sky-800",
     },
     wide: true,
-    sessionPage: false,
+    sessionPage: true,
+    lecture: false,
   },
   seminar: {
     kind: "seminar",
@@ -83,6 +89,7 @@ export const PROGRAMS: Record<
     },
     wide: true,
     sessionPage: true,
+    lecture: false,
   },
 };
 

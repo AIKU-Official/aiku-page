@@ -16,6 +16,7 @@ import {
   hashForFilter,
 } from "@/lib/projects/filter";
 import { RANK_TONES, RANKS, rankLabel } from "@/components/ui/ranks";
+import { filterChipClassName } from "@/components/ui/filter-chip";
 import type { Rank } from "@/lib/ranks";
 
 export type ArchiveEntry = {
@@ -29,14 +30,6 @@ export type ArchiveEntry = {
 
 /** Seasons listed at first in the full view, and added by each "더보기". */
 const SEASONS_PER_STEP = 2;
-
-const chipClassName = (active: boolean) =>
-  clsx(
-    "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-4 text-small font-semibold transition-[border-color,background-color,color,scale] active:scale-[0.97]",
-    active
-      ? "border-line-strong bg-surface-soft text-ink"
-      : "border-line bg-surface text-body hover:border-line-strong hover:text-ink",
-  );
 
 const groupLabelClassName = "mb-2.5 text-label text-muted";
 
@@ -131,7 +124,7 @@ export function ProjectArchive({
                   type="button"
                   aria-pressed={filter === option}
                   onClick={() => selectFilter(option)}
-                  className={chipClassName(filter === option)}
+                  className={filterChipClassName(filter === option)}
                 >
                   {option === ALL_PROJECTS ? "전체" : option}
                 </button>
@@ -164,7 +157,7 @@ export function ProjectArchive({
                   aria-expanded={tagsOpen}
                   aria-controls="project-tag-list"
                   onClick={() => setTagsOpen((value) => !value)}
-                  className={chipClassName(tags.length > 0)}
+                  className={filterChipClassName(tags.length > 0)}
                 >
                   태그{tags.length ? ` ${tags.length}` : ""}
                   <ChevronDownIcon

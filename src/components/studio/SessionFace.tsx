@@ -11,56 +11,48 @@ import { Pill } from "@/components/ui/Pill";
 import { DownloadIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { storageDownloadUrl } from "@/lib/storage/public-url";
-import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
-import type { ProgramSlug } from "@/lib/studio/programs";
-
-/** Momentum's tracks of a season in one fixed order, so CV, NLP and RL keep their columns. */
-export type SeasonTracks = [string, ProgramTalk["track"]][];
-
-export function seasonTracks(sessions: ProgramSession[]): SeasonTracks {
-  return [
-    ...new Map(
-      sessions.flatMap((row) => row.talks).map((talk) => [talk.track?.label ?? "", talk.track]),
-    ).entries(),
-  ].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
-}
+import type { ProgramSession, ProgramTalk, ProgramTrack } from "@/lib/studio/load-sessions";
+import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 
 /**
  * What a session shows at a glance: its number and date, then its talks. A
- * DeepIntoDeep lecture shows its topic and lecturer; a Seminar lists each
- * talk; a Momentum session puts each track in its own column, so it grows
- * sideways rather than down. The card and the top of the opened session both
- * render this; with `onOpen` the number is a button whose click layer
+ * lecture (PROGRAMS.lecture: DeepIntoDeep) shows its topic and lecturer; talks
+ * show who gave them, then their title. A session whose run has tracks
+ * (Momentum) puts each track in its own column on a card, in the run's order,
+ * so it grows sideways rather than down. The card and the session's own page
+ * both render this; with `onOpen` the number is a button whose click layer
  * covers the whole card. `opened` is the session's own page, where there is
  * room to read: its number, names and titles are larger there, with each
- * presenter's tags.
+ * presenter's tags, and the talks of a run with tracks are those of `track`,
+ * or all of them under a heading per track; `picker` goes between the number
+ * and the talks (the choice of track).
  * `aside` may put something on the right of a talk in place of its slides
  * (the presenter's own button to fill it in).
  */
 export function SessionFace({
   slug,
   session,
-  tracks,
   now,
   onOpen,
   opened = false,
+  track = null,
+  picker,
   aside,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
-  /** The season's tracks in their fixed order (Momentum). */
-  tracks: SeasonTracks;
   now: string;
   onOpen?: () => void;
   opened?: boolean;
+  /** Opened: the id of the track whose talks are shown; null for all. */
+  track?: string | null;
+  picker?: ReactNode;
   aside?: (talk: ProgramTalk) => ReactNode;
 }) {
   const upcoming = session.date > now;
-  // The season's tracks, plus a column for this session's talks without one.
-  const columns = [
-    ...tracks.filter(([key]) => key !== ""),
-    ...(session.talks.some((talk) => !talk.track) ? [["", null] as [string, null]] : []),
-  ];
+  const lecture = PROGRAMS[slug].lecture;
+  const talksOf = (id: string) => session.talks.filter((talk) => talk.track?.id === id);
+  const chosen = session.tracks.find((row) => row.id === track);
 
   return (
     <>
@@ -110,49 +102,78 @@ export function SessionFace({
         ) : null}
       </div>
 
+      {picker}
+
       {session.talks.length === 0 ? (
         <p className="text-small text-muted">
           {upcoming ? "아직 발표가 정해지지 않았습니다." : "발표 기록이 없습니다."}
         </p>
-      ) : slug === "momentum" && session.talks.some((talk) => talk.track) ? (
-        // One column per track of the season, in the season's order, side by
-        // side; stacked on narrower screens (an inline grid template would
-        // override the stacking class, so a variable). Talks this session left
-        // without a track get a last, unlabelled column; an empty track keeps
-        // its place without a label.
+      ) : !session.tracks.length ? (
+        <TalkList talks={session.talks} lecture={lecture} opened={opened} aside={aside} />
+      ) : !opened ? (
+        // One column per track of the run, in the run's order, side by side;
+        // stacked on narrower screens (an inline grid template would override
+        // the stacking class, so a variable). A track with no talk this time
+        // keeps its place without a label.
         <div
           className="grid grid-cols-[repeat(var(--tracks),minmax(0,1fr))] gap-5 max-lg:grid-cols-1"
-          style={{ "--tracks": columns.length } as CSSProperties}
+          style={{ "--tracks": session.tracks.length } as CSSProperties}
         >
-          {columns.map(([key, track]) => {
-            const talks = session.talks.filter((talk) => (talk.track?.label ?? "") === key);
+          {session.tracks.map((row) => {
+            const talks = talksOf(row.id);
             return (
               <div
-                key={key}
+                key={row.id}
                 className={clsx(
                   "grid grid-cols-1 content-start gap-3",
                   !talks.length && "max-lg:hidden",
                 )}
               >
-                {track && talks.length ? (
-                  <Pill tone="bg-green-100 text-green-800" className="w-fit font-semibold">
-                    <span title={track.name}>{track.label}</span>
-                  </Pill>
-                ) : null}
-                <TalkList talks={talks} opened={opened} aside={aside} />
+                {talks.length ? <TrackLabel track={row} /> : null}
+                <TalkList talks={talks} lecture={lecture} aside={aside} />
               </div>
             );
           })}
         </div>
+      ) : chosen ? (
+        // Opened at one track: its talks alone, as a Seminar lists its talks.
+        talksOf(chosen.id).length ? (
+          <TalkList talks={talksOf(chosen.id)} lecture={lecture} opened aside={aside} />
+        ) : (
+          <p className="text-small text-muted">이 회차에는 {chosen.label} 발표가 없습니다.</p>
+        )
       ) : (
-        <TalkList
-          talks={session.talks}
-          lecture={slug === "deepintodeep"}
-          opened={opened}
-          aside={aside}
-        />
+        // Opened at every track: each track's talks under its name, one track after another.
+        <div className="grid grid-cols-1 divide-y divide-line">
+          {session.tracks
+            .filter((row) => talksOf(row.id).length)
+            .map((row) => (
+              <section
+                key={row.id}
+                aria-label={row.name}
+                className="grid grid-cols-1 gap-5 py-8 first:pt-0 last:pb-0 max-sm:py-6"
+              >
+                <h3 className="flex items-baseline gap-2.5">
+                  <TrackLabel track={row} />
+                  {row.name !== row.label ? (
+                    <span className="text-small text-muted">{row.name}</span>
+                  ) : null}
+                </h3>
+                <TalkList talks={talksOf(row.id)} lecture={lecture} opened aside={aside} />
+              </section>
+            ))}
+        </div>
       )}
     </>
+  );
+}
+
+/** A track's short name as a label, its full name on hover. */
+function TrackLabel({ track }: { track: ProgramTrack }) {
+  return (
+    <Pill tone="bg-green-100 text-green-800" className="w-fit font-semibold">
+      <span title={track.name}>{track.label}</span>
+    </Pill>
   );
 }
 

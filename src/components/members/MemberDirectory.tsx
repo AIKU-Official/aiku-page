@@ -9,6 +9,7 @@ import { Section, SectionHead } from "@/components/layout/Section";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { SearchIcon } from "@/components/ui/icons";
+import { filterChipClassName } from "@/components/ui/filter-chip";
 import { useMemberAccount } from "@/lib/auth/member";
 import {
   ALL,
@@ -28,14 +29,6 @@ const subscribeToHash = (onChange: () => void) => {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 };
-
-const chipClassName = (active: boolean) =>
-  clsx(
-    "inline-flex h-10 items-center justify-center rounded-full border px-4 text-small font-semibold transition-[border-color,background-color,color,scale] active:scale-[0.97]",
-    active
-      ? "border-line-strong bg-surface-soft text-ink"
-      : "border-line bg-surface text-body hover:border-line-strong hover:text-ink",
-  );
 
 export function MemberDirectory({ generations }: { generations: Generation[] }) {
   const generationNames = generations.map((generation) => generation.name);
@@ -187,7 +180,7 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
                     type="button"
                     aria-pressed={filter.generation === option}
                     onClick={() => selectGeneration(option)}
-                    className={chipClassName(filter.generation === option)}
+                    className={filterChipClassName(filter.generation === option)}
                   >
                     {option === ALL ? "전체 기수" : option}
                   </button>

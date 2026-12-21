@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { filterChipClassName } from "@/components/ui/filter-chip";
 import { ChevronDownIcon, PencilIcon, UploadIcon } from "@/components/ui/icons";
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -51,14 +52,14 @@ import { todayInKorea } from "@/lib/studio/timeline";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 import { isPhone } from "@/lib/ui/viewport";
 
-import { SessionFace, type SeasonTracks } from "./SessionFace";
+import { SessionFace } from "./SessionFace";
+import { TrackPicker, useSessionTrack } from "./TrackPicker";
 
 const KEYWORD_LIMITS = { max: TALK_LIMITS.keywords, length: TALK_LIMITS.keyword };
 
 type OpenedProps = {
   slug: ProgramSlug;
   session: ProgramSession;
-  tracks: SeasonTracks;
   now: string;
   memberId: string;
   /** The session as it stands after the member changed their talk. */
@@ -66,22 +67,37 @@ type OpenedProps = {
 };
 
 /**
- * A session on its own page. Where members write the
- * page (Seminar) its talks are listed, the member's own with a button on its
+ * A session on its own page, the one template of every program's sessions
+ * (PROGRAMS.sessionPage). Where the run has tracks (Momentum), a choice of
+ * track at the top narrows the page to that track's talks, its reviews and
+ * where a talk is added. Where members write the page (session_kinds
+ * .members_write) its talks are listed, the member's own with a button on its
  * right that opens the form to fill it in (업로드, then 수정). Below the
  * talks: one large review box whose top picks the talk it is about; every
  * talk's review is saved as it is typed, and switching keeps each where it
  * was. Then the button to add a talk, while talks are taken.
  */
 export function OpenedSession(props: OpenedProps) {
+  const [track, chooseTrack] = useSessionTrack(props.slug, props.session);
+  const picker = <TrackPicker session={props.session} track={track} onChoose={chooseTrack} />;
   if (!presentersWrite(props.session)) {
-    const { slug, session, tracks, now } = props;
-    return <SessionFace slug={slug} session={session} tracks={tracks} now={now} opened />;
+    const { slug, session, now } = props;
+    return (
+      <SessionFace slug={slug} session={session} now={now} opened track={track} picker={picker} />
+    );
   }
-  return <WrittenSession {...props} />;
+  return <WrittenSession {...props} track={track} picker={picker} />;
 }
 
-function WrittenSession({ slug, session, tracks, now, memberId, onChange }: OpenedProps) {
+function WrittenSession({
+  slug,
+  session,
+  now,
+  memberId,
+  onChange,
+  track,
+  picker,
+}: OpenedProps & { track: string | null; picker: ReactNode }) {
   const open = reviewsOpen(session, now);
   const [reviews] = useSignedInData(open ? memberId : null, (accessToken) =>
     getMyReviews(accessToken, session.id),
@@ -107,7 +123,15 @@ function WrittenSession({ slug, session, tracks, now, memberId, onChange }: Open
 
   return (
     <>
-      <SessionFace slug={slug} session={session} tracks={tracks} now={now} opened aside={aside} />
+      <SessionFace
+        slug={slug}
+        session={session}
+        now={now}
+        opened
+        track={track}
+        picker={picker}
+        aside={aside}
+      />
       {/* Its own section, well apart from the talks, so it does not read as one more talk. */}
       <section className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-10 max-sm:mt-6 max-sm:pt-8">
         <div>
@@ -125,10 +149,10 @@ function WrittenSession({ slug, session, tracks, now, memberId, onChange }: Open
         ) : reviews.status === "error" ? (
           <ErrorNotice>{reviews.message}</ErrorNotice>
         ) : reviews.status === "ready" ? (
-          <Reviews session={session} memberId={memberId} mine={reviews.data} />
+          <Reviews session={session} track={track} memberId={memberId} mine={reviews.data} />
         ) : null}
       </section>
-      <AddTalk session={session} now={now} onChange={onChange} onAdded={setEditing} />
+      <AddTalk session={session} track={track} now={now} onChange={onChange} onAdded={setEditing} />
       {editingTalk ? (
         <TalkUpload
           key={editingTalk.id}
@@ -143,23 +167,35 @@ function WrittenSession({ slug, session, tracks, now, memberId, onChange }: Open
   );
 }
 
-/** What a review box is about: a talk, or (talkId null) the whole session, kept from Notion. */
-type ReviewTarget = { key: string; talkId: string | null; name: string; detail: string };
+/**
+ * What a review box is about: a talk (with its track's id in a run with
+ * tracks), or (talkId null) the whole session, kept from Notion.
+ */
+type ReviewTarget = {
+  key: string;
+  talkId: string | null;
+  track: string | null;
+  name: string;
+  detail: string;
+};
 
 const speakerNames = (talk: ProgramTalk) => talk.speakers.map((speaker) => speaker.name).join(", ");
 
 /**
  * The member's reviews of this session in one box, its top a list of what to
- * review: every talk but their own, and the whole session when they reviewed
- * it on Notion. Every box stays mounted and only the chosen one shows, so
- * each keeps saving and resumes where it was.
+ * review: every talk but their own (those of the chosen `track` when one is
+ * chosen), and the whole session when they reviewed it on Notion. Every box
+ * stays mounted and only the chosen one shows, so each keeps saving and
+ * resumes where it was, whatever track is shown.
  */
 function Reviews({
   session,
+  track,
   memberId,
   mine,
 }: {
   session: ProgramSession;
+  track: string | null;
   memberId: string;
   mine: MyReviews;
 }) {
@@ -169,13 +205,26 @@ function Reviews({
       .map((talk) => ({
         key: talk.id,
         talkId: talk.id,
+        track: talk.track?.id ?? null,
         name: speakerNames(talk) || "발표자 미정",
-        detail: talk.title || "제목 없음",
+        detail: [talk.track?.label, talk.title || "제목 없음"].filter(Boolean).join(" · "),
       })),
     ...(mine.session
-      ? [{ key: "session", talkId: null, name: "백업 리뷰", detail: "Notion에서 작성된 리뷰" }]
+      ? [
+          {
+            key: "session",
+            talkId: null,
+            track: null,
+            name: "백업 리뷰",
+            detail: "Notion에서 작성된 리뷰",
+          },
+        ]
       : []),
   ];
+  // The chosen track's talks, and the whole session's review, which is of every track.
+  const choices = targets.filter(
+    (target) => !track || target.talkId === null || target.track === track,
+  );
   const [chosen, setChosen] = useState<string | null>(null);
   const [written, setWritten] = useState<Record<string, boolean>>({});
   const onWritten = useCallback(
@@ -186,16 +235,20 @@ function Reviews({
   if (!targets.length) {
     return <p className="text-small text-muted">리뷰를 쓸 다른 발표가 아직 없습니다.</p>;
   }
-  const current = targets.find((target) => target.key === chosen) ?? targets[0];
+  const current: ReviewTarget | undefined =
+    choices.find((target) => target.key === chosen) ?? choices[0];
   const savedOf = (target: ReviewTarget) =>
     (target.talkId ? mine.talks[target.talkId] : mine.session) ?? NO_REVIEW;
 
   return (
     <div>
+      {current ? null : (
+        <p className="text-small text-muted">이 트랙에는 리뷰를 쓸 다른 발표가 아직 없습니다.</p>
+      )}
       {targets.map((target) => (
         <ReviewEditor
           key={target.key}
-          hidden={target.key !== current.key}
+          hidden={target.key !== current?.key}
           sessionId={session.id}
           talkId={target.talkId}
           memberId={memberId}
@@ -206,9 +259,9 @@ function Reviews({
           }
           onWritten={(value) => onWritten(target.key, value)}
           top={
-            target.key === current.key ? (
+            target.key === current?.key ? (
               <ReviewPicker
-                targets={targets}
+                targets={choices}
                 current={current}
                 written={(key) =>
                   written[key] ??
@@ -472,15 +525,19 @@ function SaveLine({ state }: { state: ReviewSaveState }) {
 /**
  * For a member who gives no talk here, while talks are taken: adding
  * themselves as a presenter, asked once more since a presenter's talk is not
- * deleted here. The talk then gets its own column, with its form.
+ * deleted here. In a run with tracks the talk goes in a track, the one shown
+ * (`track`) unless they pick another in the question. The talk then gets its
+ * own row, with its form.
  */
 function AddTalk({
   session,
+  track,
   now,
   onChange,
   onAdded,
 }: {
   session: ProgramSession;
+  track: string | null;
   now: string;
   onChange: (session: ProgramSession) => void;
   onAdded: (talkId: string | null) => void;
@@ -488,8 +545,15 @@ function AddTalk({
   const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The track the talk goes in, asked in the question; null in a run without tracks.
+  const [into, setInto] = useState<string | null>(null);
 
   if (session.talks.some((talk) => talk.mine) || !talksOpen(session, now)) return null;
+
+  const ask = () => {
+    setInto(track ?? session.tracks[0]?.id ?? null);
+    setConfirming(true);
+  };
 
   const add = async () => {
     setAdding(true);
@@ -497,6 +561,7 @@ function AddTalk({
     const result = await addMyTalk({
       accessToken: await currentAccessToken(),
       sessionId: session.id,
+      trackId: into,
     });
     setAdding(false);
     if (result.ok) {
@@ -511,13 +576,7 @@ function AddTalk({
         <p className="text-small text-muted">
           이 회차에 발표한다면 발표자로 나를 추가하고 제목, 키워드, 발표자료(PDF)를 채워 주세요.
         </p>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={adding}
-          onClick={() => setConfirming(true)}
-        >
+        <Button type="button" variant="secondary" size="sm" disabled={adding} onClick={ask}>
           {adding ? "추가하는 중…" : "내 발표 추가"}
         </Button>
       </div>
@@ -534,6 +593,25 @@ function AddTalk({
         >
           발표 목록에 내 이름이 올라가고, 제목과 키워드, 발표자료를 채울 수 있습니다. 잘못
           추가했다면 운영진에게 알려 주세요.
+          {session.tracks.length ? (
+            <span className="mt-4 grid gap-2">
+              <span className="text-small font-semibold text-ink">발표할 트랙</span>
+              <span role="group" aria-label="발표할 트랙" className="flex flex-wrap gap-2">
+                {session.tracks.map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    aria-pressed={into === row.id}
+                    title={row.name}
+                    onClick={() => setInto(row.id)}
+                    className={filterChipClassName(into === row.id)}
+                  >
+                    {row.label}
+                  </button>
+                ))}
+              </span>
+            </span>
+          ) : null}
         </ConfirmDialog>
       ) : null}
     </section>

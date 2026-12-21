@@ -22,7 +22,7 @@ import { presentersWrite, TALK_ADD_DAYS, TALK_LIMITS, talksOpen } from "@/lib/st
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import {
-  sessionTargetSchema,
+  addTalkSchema,
   talkFileSchema,
   talkFileTargetSchema,
   talkSchema,
@@ -35,7 +35,7 @@ import {
 // upload its slides as PDF. A talk, once given, is not deleted here (an admin
 // can, on the admin canvas). Only on sessions whose pages members write
 // (presentersWrite), only for talks they give, and the member always comes
-// from the access token. Seminar talks appear on no public page, so nothing
+// from the access token. Session talks appear on no public page, so nothing
 // needs rebuilding; each action answers with the session as it now stands.
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -71,7 +71,9 @@ async function writableSession(db: Db, sessionId: string) {
   const session = unwrap(
     await db
       .from("activity_sessions")
-      .select("id, kind, held_on, number, session_kinds(members_write)")
+      .select(
+        "id, kind, held_on, number, session_kinds(members_write), program_runs(program_run_tracks(tag_id))",
+      )
       .eq("id", sessionId)
       .maybeSingle(),
   );
@@ -93,6 +95,8 @@ async function writableSession(db: Db, sessionId: string) {
     date: session.held_on,
     number: session.number,
     membersWrite: session.session_kinds.members_write,
+    /** Its run's tracks (Momentum); a talk added here goes in one of them. */
+    tracks: (session.program_runs?.program_run_tracks ?? []).map((track) => track.tag_id),
   };
 }
 
@@ -122,12 +126,20 @@ async function reload(
   return session;
 }
 
-/** Adds a talk given by the signed-in member to the session, empty, for them to fill in. */
+/**
+ * Adds a talk given by the signed-in member to the session, empty, for them to
+ * fill in; in a run with tracks, in the track they chose (the database holds
+ * every such talk to one of its run's tracks).
+ */
 export async function addMyTalk(input: unknown): Promise<ActionResult<ProgramSession>> {
-  return presenterAction(sessionTargetSchema, input, async (db, member, { sessionId }) => {
+  return presenterAction(addTalkSchema, input, async (db, member, { sessionId, trackId }) => {
     const session = await writableSession(db, sessionId);
     if (!talksOpen(session, todayInKorea())) {
       throw new ActionError(`발표는 회차 당일부터 ${TALK_ADD_DAYS}일 뒤까지 추가할 수 있습니다.`);
+    }
+    const track = session.tracks.length ? trackId : null;
+    if (session.tracks.length && (!track || !session.tracks.includes(track))) {
+      throw new ActionError("발표할 트랙을 골라 주세요.");
     }
     // After the session's last talk; two presenters adding at once may both
     // pick the same place, so the second tries the next one.
@@ -142,7 +154,11 @@ export async function addMyTalk(input: unknown): Promise<ActionResult<ProgramSes
       );
       const { data: talk, error } = await db
         .from("session_talks")
-        .insert({ session_id: sessionId, sort_order: (last?.[0]?.sort_order ?? -1) + 1 })
+        .insert({
+          session_id: sessionId,
+          track_tag_id: track,
+          sort_order: (last?.[0]?.sort_order ?? -1) + 1,
+        })
         .select("id")
         .single();
       if (error?.code === "23505" && attempt < 3) continue;

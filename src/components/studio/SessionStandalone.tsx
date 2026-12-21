@@ -8,7 +8,6 @@ import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
-import { seasonTracks } from "./SessionFace";
 import { OpenedSession } from "./OpenedSession";
 import { StudioGate } from "./StudioGate";
 
@@ -50,7 +49,6 @@ function SessionPage({
         <OpenedSession
           slug={slug}
           session={session}
-          tracks={seasonTracks([session])}
           now={todayInKorea()}
           memberId={memberId}
           onChange={setSession}

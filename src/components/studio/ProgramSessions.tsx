@@ -13,7 +13,7 @@ import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
-import { SessionFace, seasonTracks, type SeasonTracks } from "./SessionFace";
+import { SessionFace } from "./SessionFace";
 import { StudioGate } from "./StudioGate";
 
 /**
@@ -93,9 +93,6 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
     <div className="grid gap-8">
       {[season].map((season) => {
         const rows = sessions.filter((session) => session.season === season);
-        // Momentum's tracks in one order for the whole season, so CV, NLP and RL
-        // keep their columns from session to session.
-        const tracks = seasonTracks(rows);
         return (
           <section key={season} className="grid gap-3" aria-label={season}>
             {/* The season's name between arrows in the program's colour (the page's
@@ -130,7 +127,6 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
                   key={session.id}
                   slug={slug}
                   session={session}
-                  tracks={tracks}
                   now={now}
                   marked={marked === sessionAnchor(session.date)}
                 />
@@ -145,19 +141,17 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
 
 /**
  * One session as a card. Where the program's sessions have their own page
- * (PROGRAMS.sessionPage: Seminar), the card opens it, on every screen; the
- * others' cards open nothing for now.
+ * (PROGRAMS.sessionPage: Seminar, Momentum), the card opens it, on every
+ * screen; DeepIntoDeep's cards open nothing for now.
  */
 function SessionCard({
   slug,
   session,
-  tracks,
   now,
   marked,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
-  tracks: SeasonTracks;
   now: string;
   marked: boolean;
 }) {
@@ -180,7 +174,6 @@ function SessionCard({
       <SessionFace
         slug={slug}
         session={session}
-        tracks={tracks}
         now={now}
         onOpen={opens ? () => router.push(sessionHref(slug, session.id)) : undefined}
       />
