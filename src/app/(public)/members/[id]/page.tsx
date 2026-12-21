@@ -11,11 +11,13 @@ import { ProfileContent } from "@/components/profile/ProfileContent";
 export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/members/[id]">): Promise<Metadata> {
-  const result = await getPublicProfile((await params).id);
+  const id = (await params).id;
+  const result = await getPublicProfile(id);
   return result.ok
     ? {
         title: result.data.subject.name,
         description: result.data.profile.headline || `AIKU ${result.data.subject.generation} 회원`,
+        alternates: { canonical: `/members/${id}` },
       }
     : { title: "프로필" };
 }

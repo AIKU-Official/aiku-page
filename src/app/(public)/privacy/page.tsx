@@ -6,6 +6,7 @@ import { Section } from "@/components/layout/Section";
 export const metadata: Metadata = {
   title: "개인정보처리방침",
   description: "AIKU 홈페이지가 수집하는 개인정보와 그 이용 방법을 안내합니다.",
+  alternates: { canonical: "/privacy" },
 };
 
 const CONTACT_EMAIL = "ku.deepintodeep@gmail.com";

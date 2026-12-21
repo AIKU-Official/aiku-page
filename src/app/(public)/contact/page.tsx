@@ -11,6 +11,7 @@ import { contactChannels } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Contact",
   description: "AIKU 모집 안내와 공식 채널을 확인하세요.",
+  alternates: { canonical: "/contact" },
 };
 
 // Refreshed on demand after admin edits; hourly as a safety net.

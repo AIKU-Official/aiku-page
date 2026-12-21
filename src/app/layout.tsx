@@ -4,14 +4,23 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { TrailRecorder } from "@/components/navigation/TrailRecorder";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { publicEnv } from "@/lib/env.public";
-import { siteName, siteOgDescription, siteDescription, siteTitle, themeColor } from "@/lib/site";
+import {
+  siteName,
+  siteOgDescription,
+  siteDescription,
+  siteOrigin,
+  siteTitle,
+  themeColor,
+} from "@/lib/site";
 import { themeScript } from "@/lib/ui/theme";
 
 import "./fonts/wanted-sans.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(publicEnv.siteUrl),
+  // Every Vercel build (production and previews) names aiku.kr, so search
+  // results and link previews never show a vercel.app address.
+  metadataBase: new URL(process.env.VERCEL ? siteOrigin : publicEnv.siteUrl),
   title: { default: siteTitle, template: `%s | ${siteName}` },
   description: siteDescription,
   // Icons are the app/ files favicon.ico (16, 32, 48), icon.png (192) and

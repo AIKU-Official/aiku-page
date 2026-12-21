@@ -13,9 +13,14 @@ import { composeProjectMarkdown } from "@/lib/markdown/compose";
 export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
-  const project = await getProject((await params).id);
+  const id = (await params).id;
+  const project = await getProject(id);
   return project
-    ? { title: project.title, description: project.oneLine || "AIKU 프로젝트입니다." }
+    ? {
+        title: project.title,
+        description: project.oneLine || "AIKU 프로젝트입니다.",
+        alternates: { canonical: `/projects/${id}` },
+      }
     : { title: "프로젝트" };
 }
 

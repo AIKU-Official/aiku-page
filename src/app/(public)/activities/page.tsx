@@ -7,6 +7,7 @@ import { Section, SectionHead } from "@/components/layout/Section";
 export const metadata: Metadata = {
   title: "활동",
   description: "AIKU의 정기활동과 주요 행사를 확인하세요.",
+  alternates: { canonical: "/activities" },
 };
 
 export default function ActivitiesPage() {

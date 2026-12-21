@@ -12,6 +12,7 @@ import { getProjectSeasonList } from "@/lib/projects/filter";
 export const metadata: Metadata = {
   title: "프로젝트",
   description: "AIKU 시즌별 프로젝트를 소개합니다.",
+  alternates: { canonical: "/projects" },
 };
 
 // Refreshed on demand after admin edits; hourly as a safety net.

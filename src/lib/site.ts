@@ -8,6 +8,12 @@ import {
 } from "@/lib/studio/programs";
 
 export const siteName = "AIKU";
+/**
+ * The site's one public address. Search engines, link previews and the sitemap
+ * use it whichever host served the page; aiku-page.vercel.app keeps working for
+ * the printed QR codes but points search engines here.
+ */
+export const siteOrigin = "https://aiku.kr";
 export const siteTitle = "AIKU | 고려대학교 딥러닝 학회";
 export const siteDescription = "고려대학교 딥러닝 학회 AIKU 공식 웹사이트입니다.";
 export const siteOgDescription =

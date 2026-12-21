@@ -7,6 +7,7 @@ import { getGenerations } from "@/lib/data/public";
 export const metadata: Metadata = {
   title: "Members",
   description: "AIKU Members를 기수와 등급별로 찾아볼 수 있습니다.",
+  alternates: { canonical: "/members" },
 };
 
 export const revalidate = 3600;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { StudioRedirect } from "@/components/studio/StudioRedirect";
 import clsx from "clsx";
 
@@ -7,9 +8,29 @@ import { NewsList } from "@/components/home/NewsList";
 import { Section, SectionHead } from "@/components/layout/Section";
 import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
 import { getNews, getRecruitment } from "@/lib/data/public";
+import { contactChannels, siteDescription, siteName, siteOrigin } from "@/lib/site";
 
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+/** Who AIKU is, for search engines: its name, address, logo and channels. */
+const organization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: siteName,
+  alternateName: ["고려대학교 딥러닝 학회 AIKU", "Korea University Deep Learning Society"],
+  url: siteOrigin,
+  logo: `${siteOrigin}/assets/aiku-symbol-square.png`,
+  description: siteDescription,
+  parentOrganization: { "@type": "CollegeOrUniversity", name: "고려대학교" },
+  sameAs: contactChannels
+    .map((channel) => channel.href)
+    .filter((href) => href.startsWith("https://")),
+};
 
 const homeLinks = [
   {
@@ -49,6 +70,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, "\\u003c") }}
+      />
       <StudioRedirect />
       <HomeHero />
 

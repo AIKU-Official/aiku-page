@@ -8,6 +8,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 export const metadata: Metadata = {
   title: "소개",
   description: "AIKU 소개와 주니어·시니어 커리큘럼을 확인하세요.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {

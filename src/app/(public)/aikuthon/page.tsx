@@ -9,6 +9,7 @@ import { getAikuthons } from "@/lib/data/public";
 export const metadata: Metadata = {
   title: "AIKUTHON",
   description: "AIKU 자체 데이터톤, AIKUTHON의 역대 대회를 소개합니다.",
+  alternates: { canonical: "/aikuthon" },
 };
 
 // Refreshed hourly; the history changes a few times a year.
