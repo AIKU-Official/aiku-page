@@ -16,28 +16,18 @@ import { EventPill } from "@/components/studio/EventPill";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
-import {
-  isMomentum,
-  MOMENTUM_LABEL,
-  programHref,
-  PROGRAMS,
-  type ProgramSlug,
-} from "@/lib/studio/programs";
+import { dashboardLabel, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
 
 type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
 
 // One lane per program the member's Dashboard shows, in the order a week runs,
-// then the rest of the calendar. A member who sees one Momentum (their grade's)
-// has it under the plain name; 활동 OB, who sees both, has Junior and Senior.
+// then the rest of the calendar, named as on the Dashboard's cards.
 const lanesFor = (programs: readonly ProgramSlug[]): Lane[] => [
   ...programs.map((slug) => ({
     kinds: [PROGRAMS[slug].kind] as StudioEvent["kind"][],
-    label:
-      isMomentum(slug) && programs.filter(isMomentum).length === 1
-        ? MOMENTUM_LABEL
-        : PROGRAMS[slug].label,
+    label: dashboardLabel(slug, programs),
     tone: PROGRAMS[slug].tone.chip,
     accent: PROGRAMS[slug].tone.accent,
   })),

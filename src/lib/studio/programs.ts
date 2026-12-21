@@ -152,6 +152,16 @@ export const isMomentum = (slug: ProgramSlug) =>
 export const programShortLabel = (slug: ProgramSlug) =>
   isMomentum(slug) ? MOMENTUM_LABEL : PROGRAMS[slug].label;
 
+/**
+ * A program's name on the Dashboard (its cards and calendar lanes), given the
+ * programs it shows: a member who sees one Momentum, their grade's, has it as
+ * Momentum; 활동 OB, who sees both, has Junior and Senior apart.
+ */
+export const dashboardLabel = (slug: ProgramSlug, programs: readonly ProgramSlug[]) =>
+  isMomentum(slug) && programs.filter(isMomentum).length === 1
+    ? MOMENTUM_LABEL
+    : PROGRAMS[slug].label;
+
 /** The members' home, shown as "Dashboard" (the code calls it Studio). */
 export const DASHBOARD_HREF = "/dashboard";
 

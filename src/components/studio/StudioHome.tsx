@@ -7,7 +7,7 @@ import { getStudioHome, type StudioHome as StudioHomeData } from "@/actions/stud
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
-import { programHref, PROGRAMS } from "@/lib/studio/programs";
+import { dashboardLabel, programHref, PROGRAMS } from "@/lib/studio/programs";
 import { todayInKorea } from "@/lib/studio/timeline";
 
 import { StudioGate } from "./StudioGate";
@@ -37,7 +37,7 @@ function Dashboard({ data }: { data: StudioHomeData }) {
       const run = runs[slug] ?? { season: null, sessions: 0, next: null };
       return {
         key: slug,
-        label: PROGRAMS[slug].label,
+        label: dashboardLabel(slug, programs),
         value: run.sessions,
         unit: "회",
         href: programHref(slug, run.season ?? undefined),
