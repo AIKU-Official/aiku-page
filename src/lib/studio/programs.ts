@@ -53,6 +53,12 @@ export const PROGRAMS: Record<
     sessionPage: boolean;
     /** Its sessions are lectures: a topic, then who gave it (DeepIntoDeep); otherwise talks, speaker first. */
     lecture: boolean;
+    /**
+     * The grade whose program it is, for a program of one grade only (the two
+     * Momentums): the Dashboard shows a junior or a senior only their own. Null
+     * for a program everyone sees.
+     */
+    grade: "junior" | "senior" | null;
   }
 > = {
   deepintodeep: {
@@ -69,6 +75,7 @@ export const PROGRAMS: Record<
     wide: false,
     sessionPage: false,
     lecture: true,
+    grade: null,
   },
   // Momentum is two programs in one colour and one menu (MOMENTUM_PROGRAMS):
   // Junior Momentum is new; every Momentum before it was the seniors', whose
@@ -81,6 +88,7 @@ export const PROGRAMS: Record<
     wide: true,
     sessionPage: true,
     lecture: false,
+    grade: "junior",
   },
   "senior-momentum": {
     kind: "momentum",
@@ -90,6 +98,7 @@ export const PROGRAMS: Record<
     wide: true,
     sessionPage: true,
     lecture: false,
+    grade: "senior",
   },
   seminar: {
     kind: "seminar",
@@ -105,6 +114,7 @@ export const PROGRAMS: Record<
     wide: true,
     sessionPage: true,
     lecture: false,
+    grade: null,
   },
 };
 
@@ -112,6 +122,16 @@ export const isProgram = (slug: string): slug is ProgramSlug => Object.hasOwn(PR
 
 /** Every program, in the order a week runs: the Dashboard's cards and the calendar's lanes. */
 export const PROGRAM_SLUGS = Object.keys(PROGRAMS) as ProgramSlug[];
+
+/**
+ * The programs a member's Dashboard shows: every one, except that a junior
+ * does not see Senior Momentum, nor a senior Junior Momentum. 활동 OB sees both.
+ */
+export const dashboardPrograms = (grade: string | null | undefined): ProgramSlug[] =>
+  PROGRAM_SLUGS.filter((slug) => {
+    const own = PROGRAMS[slug].grade;
+    return own === null || (grade !== "junior" && grade !== "senior") || own === grade;
+  });
 
 /** The two Momentums, which the menu shows under one "Momentum" with Junior and Senior. */
 export const MOMENTUM_PROGRAMS = [

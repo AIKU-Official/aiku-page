@@ -6,7 +6,7 @@ import type { SessionKind } from "@/lib/activity/calendar";
 import { signedInStudioMember } from "@/lib/members/signed-in";
 import { pointsPeriod, seasonName, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
 import { createAdminClient } from "@/lib/supabase/admin-client";
-import { isProgram, PROGRAM_SLUGS, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { dashboardPrograms, isProgram, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { loadProgramSessions, type ProgramSession } from "@/lib/studio/load-sessions";
 import type { MyReviews } from "@/lib/studio/session-page";
 import { idSchema } from "@/lib/validators";
@@ -38,8 +38,10 @@ export type StudioHome = {
   season: string;
   /** From the start of the current season to the months the calendar reaches, in date order. */
   events: StudioEvent[];
-  /** Sessions of each kind in the current season, and its projects. */
-  counts: Record<ProgramSlug | "projects", number>;
+  /** The programs this member's Dashboard shows (a junior or a senior sees only their own Momentum). */
+  programs: ProgramSlug[];
+  /** Sessions of each of those programs in the current season, and its projects. */
+  counts: Partial<Record<ProgramSlug, number>> & { projects: number };
 };
 
 const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
@@ -53,8 +55,15 @@ const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 �
 export async function getStudioHome(accessToken: unknown): Promise<ActionResult<StudioHome>> {
   try {
     const db = createAdminClient();
-    if (!(await signedInStudioMember(db, String(accessToken ?? ""))))
-      return { ok: false, message: NOT_ALLOWED };
+    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    if (!member) return { ok: false, message: NOT_ALLOWED };
+    const programs = dashboardPrograms(member.grade);
+    // The other grade's Momentum is left off the calendar too.
+    const hidden = new Set<string>(
+      (Object.keys(PROGRAMS) as ProgramSlug[])
+        .filter((slug) => !programs.includes(slug))
+        .map((slug) => PROGRAMS[slug].kind),
+    );
 
     const today = todayInKorea();
     const current = unwrap(
@@ -107,7 +116,9 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         : Promise.resolve({ count: 0 }),
     ]);
     // After-parties belong to the Seminar before them; they are not their own event.
-    const sessions = (unwrap(sessionRows) ?? []).filter((row) => row.kind !== "afterparty");
+    const sessions = (unwrap(sessionRows) ?? []).filter(
+      (row) => row.kind !== "afterparty" && !hidden.has(row.kind),
+    );
     const events: StudioEvent[] = [
       ...sessions.map((row) => ({
         date: row.held_on,
@@ -143,10 +154,9 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
       data: {
         season,
         events,
+        programs,
         counts: {
-          ...(Object.fromEntries(
-            PROGRAM_SLUGS.map((slug) => [slug, count(PROGRAMS[slug].kind)]),
-          ) as Record<ProgramSlug, number>),
+          ...Object.fromEntries(programs.map((slug) => [slug, count(PROGRAMS[slug].kind)])),
           projects: projectCount.count ?? 0,
         },
       },

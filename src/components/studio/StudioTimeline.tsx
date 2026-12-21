@@ -16,15 +16,16 @@ import { EventPill } from "@/components/studio/EventPill";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
-import { PROGRAM_SLUGS, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
 
 type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
 
-// One lane per program, in the order a week runs, then the rest of the calendar.
-const LANES: Lane[] = [
-  ...PROGRAM_SLUGS.map((slug) => ({
+// One lane per program the member's Dashboard shows, in the order a week runs,
+// then the rest of the calendar.
+const lanesFor = (programs: readonly ProgramSlug[]): Lane[] => [
+  ...programs.map((slug) => ({
     kinds: [PROGRAMS[slug].kind] as StudioEvent["kind"][],
     label: PROGRAMS[slug].label,
     tone: PROGRAMS[slug].tone.chip,
@@ -88,7 +89,16 @@ function when(event: StudioEvent, today: string) {
  * under a fade. Hovering an entry shows it beside the cursor; clicking a
  * session opens it on its program's page.
  */
-export function StudioTimeline({ events, today }: { events: StudioEvent[]; today: string }) {
+export function StudioTimeline({
+  events,
+  programs,
+  today,
+}: {
+  events: StudioEvent[];
+  programs: readonly ProgramSlug[];
+  today: string;
+}) {
+  const lanes = useMemo(() => lanesFor(programs), [programs]);
   const scroller = useRef<HTMLDivElement>(null);
   const { point, follow, hide } = useCursorPoint();
   const [hovered, setHovered] = useState<StudioEvent | null>(null);
@@ -190,7 +200,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
           className="relative grid w-max"
           style={{
             gridTemplateColumns: `minmax(${labelWidth}px, max-content) repeat(${days.length}, ${DAY_WIDTH}px)`,
-            gridTemplateRows: `auto repeat(${LANES.length}, ${ROW_HEIGHT}px)`,
+            gridTemplateRows: `auto repeat(${lanes.length}, ${ROW_HEIGHT}px)`,
           }}
         >
           {/* Under the lanes, in greys only so the programs' colours stay the
@@ -208,10 +218,10 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
                 day.iso < addDays(today, -1) && "bg-surface-soft",
                 day.iso === addDays(today, -1) && "bg-linear-to-r from-surface-soft to-transparent",
               )}
-              style={{ gridRow: `2 / ${LANES.length + 2}`, gridColumn: i + 2 }}
+              style={{ gridRow: `2 / ${lanes.length + 2}`, gridColumn: i + 2 }}
             />
           ))}
-          {LANES.slice(0, -1).map((lane, row) => (
+          {lanes.slice(0, -1).map((lane, row) => (
             <div
               key={`rule-${lane.label}`}
               aria-hidden="true"
@@ -222,7 +232,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
           {/* Over the past wash the lane hairlines are a step darker, fading
               back to the light rule over the day before today as the wash does. */}
           {pastEnd > 2
-            ? LANES.slice(0, -1).flatMap((lane, row) => [
+            ? lanes.slice(0, -1).flatMap((lane, row) => [
                 pastEnd > 3 ? (
                   <div
                     key={`past-rule-${lane.label}`}
@@ -243,7 +253,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
             <div
               aria-hidden="true"
               className="pointer-events-none z-1 flex justify-center"
-              style={{ gridRow: `2 / ${LANES.length + 2}`, gridColumn: column(today) + 2 }}
+              style={{ gridRow: `2 / ${lanes.length + 2}`, gridColumn: column(today) + 2 }}
             >
               <div className="w-px bg-ink/45" />
             </div>
@@ -300,12 +310,12 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
           >
             <SeasonTicker scroller={scroller} days={days} dayWidth={DAY_WIDTH} />
           </div>
-          {LANES.map((lane, row) => (
+          {lanes.map((lane, row) => (
             <div
               key={lane.label}
               className={clsx(
                 "sticky left-0 z-20 flex min-w-0 items-center gap-2 bg-surface px-5 text-label font-semibold text-body max-sm:px-3",
-                row < LANES.length - 1 && "border-b border-soft-line",
+                row < lanes.length - 1 && "border-b border-soft-line",
                 fade,
               )}
               style={{ gridRow: row + 2, gridColumn: 1 }}
@@ -318,7 +328,7 @@ export function StudioTimeline({ events, today }: { events: StudioEvent[]; today
             </div>
           ))}
 
-          {LANES.map((lane, row) =>
+          {lanes.map((lane, row) =>
             events
               .filter((event) => lane.kinds.includes(event.kind))
               .map((event) => (

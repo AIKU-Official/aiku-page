@@ -27,11 +27,13 @@ export async function signedInMember(db: Db, accessToken: string): Promise<strin
 export async function signedInStudioMember(
   db: Db,
   accessToken: string,
-): Promise<{ id: string; name: string } | null> {
+): Promise<{ id: string; name: string; grade: string } | null> {
   const memberId = await signedInMember(db, accessToken);
   if (!memberId) return null;
   const member = unwrap(
     await db.from("members").select("id, name, grade").eq("id", memberId).maybeSingle(),
   );
-  return member && canUseStudio(member.grade) ? { id: member.id, name: member.name } : null;
+  return member && canUseStudio(member.grade)
+    ? { id: member.id, name: member.name, grade: member.grade }
+    : null;
 }

@@ -11,14 +11,14 @@ import {
   navItemClassName,
   useDismiss,
 } from "@/components/layout/header-menu";
-import { ChevronDownIcon } from "@/components/ui/icons";
 import { startTrail } from "@/lib/navigation/trail";
 import type { NavGroup } from "@/lib/site";
 
 /**
  * A main menu item that opens a short list of pages (Momentum: Junior,
- * Senior). On wide screens the item is a button, selected while one of its
- * pages is open, with the list in a panel under it; in the phone menu the
+ * Senior). On wide screens the item is a button in the group's colour while
+ * one of its pages or its list is open, with the list in a panel under it,
+ * whose items take that colour too; in the phone menu the
  * pages are listed directly under their group's name, as the account menu's.
  */
 export function NavMenu({
@@ -42,12 +42,12 @@ export function NavMenu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className={clsx(
-          navItemClassName({ current, accent: group.accent }),
-          "cursor-pointer gap-1 max-lg:hidden",
+          // While its list is open the button wears the group's colour, as when one of its pages is.
+          navItemClassName({ current: current || open, accent: group.accent }),
+          "cursor-pointer max-lg:hidden",
         )}
       >
         {group.label}
-        <ChevronDownIcon className={clsx("size-3.5 transition-transform", open && "rotate-180")} />
       </button>
       <p className="hidden px-3 pt-2 text-label text-muted max-lg:block">{group.label}</p>
       <div
@@ -74,7 +74,7 @@ export function NavMenu({
                 headerMenuItemClassName,
                 here
                   ? "bg-green-100 font-semibold text-green-800"
-                  : "text-body hover:bg-surface-soft hover:text-ink",
+                  : "text-body hover:bg-green-50 hover:text-green-800",
               )}
             >
               <span className="lg:hidden">{item.label}</span>

@@ -11,7 +11,7 @@ import {
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
-import { PROGRAM_SLUGS, programHref, PROGRAMS } from "@/lib/studio/programs";
+import { programHref, PROGRAMS } from "@/lib/studio/programs";
 import { todayInKorea } from "@/lib/studio/timeline";
 
 import { StudioGate } from "./StudioGate";
@@ -31,27 +31,27 @@ export function StudioHome() {
 }
 
 function Dashboard({ data }: { data: StudioHomeData }) {
-  const { season, events, counts } = data;
+  const { season, events, programs, counts } = data;
   const today = todayInKorea();
-  // The next session of a program in the current season, for "다음" on its card.
   // The next session of a program in the current season, for "다음" on its card.
   const next = (kind: StudioEvent["kind"]) =>
     events.find((event) => event.kind === kind && event.current && event.date >= today);
 
   const cards = [
-    ...PROGRAM_SLUGS.map((slug) => {
+    ...programs.map((slug) => {
       const upcoming = next(PROGRAMS[slug].kind);
+      const value = counts[slug] ?? 0;
       return {
         key: slug,
         label: PROGRAMS[slug].label,
-        value: counts[slug],
+        value,
         unit: "회",
         href: programHref(slug, season),
         card: PROGRAMS[slug].tone.card,
         text: PROGRAMS[slug].tone.text,
         note: upcoming
           ? `다음 · ${formatDay(upcoming.date)}`
-          : counts[slug]
+          : value
             ? "이번 시즌 일정 끝"
             : "이번 시즌 일정 없음",
       };
@@ -70,14 +70,19 @@ function Dashboard({ data }: { data: StudioHomeData }) {
 
   return (
     <div className="grid gap-12 max-sm:gap-9">
-      <StudioTimeline events={events} today={today} />
+      <StudioTimeline events={events} programs={programs} today={today} />
 
       <section className="grid gap-4" aria-labelledby="studio-season">
         <h2 id="studio-season" className="text-heading text-ink">
           {season}
         </h2>
-        {/* Every program and Projects in one row; two a row below that, Projects across the last. */}
-        <ul className="grid grid-cols-5 gap-3 max-lg:grid-cols-2">
+        {/* The member's programs and Projects in one row; two a row below that, the last across if odd. */}
+        <ul
+          className={clsx(
+            "grid gap-3 max-lg:grid-cols-2",
+            cards.length === 5 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
           {cards.map((card) => (
             <li key={card.key} className="max-lg:last:odd:col-span-2">
               <Link
