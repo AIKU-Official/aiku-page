@@ -28,7 +28,7 @@ export type ProgramSession = {
   id: string;
   date: string;
   until: string | null;
-  /** "12회", or the name of an unnumbered session ("OT", "개강총회"); the database keeps this form. */
+  /** "12회" for a program session (always numbered); a calendar entry's own title otherwise. */
   title: string;
   /** 12 for "12회"; null for an unnumbered session. */
   number: number | null;

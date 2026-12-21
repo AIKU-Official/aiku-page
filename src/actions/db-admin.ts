@@ -109,6 +109,11 @@ const DB_MESSAGES: { match: RegExp; message: (detail: string) => string }[] = [
   },
   { match: /ADMIN_ALREADY_REVERTED/, message: () => "이미 되돌린 변경입니다." },
   {
+    match: /SESSION_NUMBER_REQUIRED/,
+    message: () =>
+      "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 넣을 수 있습니다. OT나 개강총회 같은 행사는 일정에 행사로 넣으세요.",
+  },
+  {
     match: /SEASON_NAME_FORMAT/,
     message: () =>
       "시즌 이름은 26-1, 26-여름, 26-2, 26-겨울처럼 입력하세요. 2026-S, 26-W처럼 써도 됩니다.",

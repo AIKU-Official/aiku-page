@@ -61,6 +61,18 @@ def kind_of(tags):
     return UNTAGGED if not tags else None
 
 
+# Program kinds (DeepIntoDeep, Momentum, Seminar) hold numbered sessions only; the
+# database refuses one without a number, so such rows (OT, 개강총회) are skipped here.
+PROGRAMS = {k["code"] for k in db.get("/rest/v1/session_kinds?select=code&runs_in=not.is.null")}
+
+
+def session_number(title):
+    """The number of "26-2 Seminar 12회 (뒤풀이)", read as activity_sessions_derive reads it."""
+    bare = re.sub(r"\s*\([^)]*\)\s*$", "", title).strip()
+    found = re.search(r"(\d+)\s*(?:회|강)\s*$", bare)
+    return int(found.group(1)) if found else None
+
+
 existing = db.get("/rest/v1/activity_sessions?select=id,kind,held_on,source_key,notion_page_id,number")
 by_notion = {s["notion_page_id"]: s for s in existing if s["notion_page_id"]}
 by_day = {(s["kind"], s["held_on"]): s for s in existing if not s["notion_page_id"]}
@@ -84,6 +96,9 @@ for row in notion.query_all(SCHEDULE):
     kind = kind_of(tags)
     if not kind:
         skipped.append(f"모르는 태그 {tags}: {title}")
+        continue
+    if kind in PROGRAMS and session_number(title) is None:
+        skipped.append(f"회차 번호가 없어 프로그램 회차가 아님: {title} {start}")
         continue
     end = (date.get("end") or "")[:10] or None
     entry = {

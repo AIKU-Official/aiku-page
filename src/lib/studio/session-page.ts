@@ -13,7 +13,7 @@ export const TALK_LIMITS = { title: 200, keyword: 40, keywords: 8, files: 5 } as
 type PageSession = {
   /** ISO date it is held. */
   date: string;
-  /** "12" of "12회"; null for an unnumbered session (OT, 개강총회). */
+  /** "12" of "12회"; program sessions are always numbered, so null only for other entries. */
   number: number | null;
   /** Its kind's pages are written by members (session_kinds.members_write). */
   membersWrite: boolean;
