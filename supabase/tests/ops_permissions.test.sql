@@ -53,9 +53,18 @@ select set_eq($$
   select p.proname::text from pg_proc p
   where p.pronamespace = 'ops'::regnamespace
     and has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
-$$, array['seasons_resolve', 'members_find', 'members_get', 'members_roster', 'sessions_list',
-          'attendance_get', 'points_summary', 'points_at_risk', 'projects_list', 'projects_get',
-          'recruitment_current', 'history_list', 'actor_allowed'],
+$$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_organizers_set',
+          'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set',
+          'generations_add', 'history_list', 'history_undo', 'members_add', 'members_find',
+          'members_get', 'members_remove', 'members_roster', 'members_update', 'news_add',
+          'news_list', 'news_remove', 'news_update', 'points_add', 'points_at_risk',
+          'points_remove', 'points_rules', 'points_summary', 'positions_list',
+          'positions_remove', 'positions_set', 'projects_add', 'projects_get', 'projects_list',
+          'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add',
+          'recruitments_remove', 'recruitments_update', 'seasons_add', 'seasons_resolve',
+          'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
+          'sessions_update', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
+          'talks_add', 'talks_list', 'talks_remove', 'talks_update', 'actor_allowed'],
   'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed');
 
 select is_empty($$

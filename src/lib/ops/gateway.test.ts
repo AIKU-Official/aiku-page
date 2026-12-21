@@ -1,10 +1,15 @@
 import { catalog, OpError } from "@aiku/core";
 import { describe, expect, it, vi } from "vitest";
 
+import { contentKindsOfTables } from "@/lib/cache/content-paths";
 import { sha256Hex } from "@/lib/oauth/codes";
 import type { TokenActor } from "@/lib/oauth/endpoints";
 
-import { catalogResponse, type GatewayDeps, runResponse } from "./gateway";
+import { catalogResponse, runResponse, type RunDeps } from "./gateway";
+
+// The gateway maps a write's tables to pages through content-paths, a server-only module.
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const CONTEXT = { origin: "https://aiku.kr" };
 const ACTOR: TokenActor = {
@@ -16,7 +21,7 @@ const ACTOR: TokenActor = {
 };
 
 /** Deps where the token "good" belongs to ACTOR, who may read seasons only. */
-function fakeDeps(overrides: Partial<GatewayDeps> = {}): GatewayDeps {
+function fakeDeps(overrides: Partial<RunDeps> = {}): RunDeps {
   return {
     tokenActor: vi.fn(async (hash: string) => (hash === sha256Hex("good") ? ACTOR : null)),
     allowed: vi.fn(async (_actor: string, capabilities: readonly string[]) =>
@@ -26,6 +31,7 @@ function fakeDeps(overrides: Partial<GatewayDeps> = {}): GatewayDeps {
     ),
     run: vi.fn(async () => ({ name: "26-2" })),
     profile: vi.fn(async () => ({ grade: "junior", gradeLabel: "주니어", positions: [] })),
+    revalidate: vi.fn(),
     ...overrides,
   };
 }
@@ -211,5 +217,76 @@ describe("POST /api/ops/{name}", () => {
         .status,
     ).toBe(401);
     expect(deps.run).not.toHaveBeenCalled();
+  });
+});
+
+describe("after a write", () => {
+  const write = (name: string, result: unknown, overrides: Partial<RunDeps> = {}) => {
+    const deps = fakeDeps({ run: vi.fn(async () => result), ...overrides });
+    return { deps, response: runResponse(post(name, '{"batch":"x"}'), name, CONTEXT, deps) };
+  };
+
+  it("rebuilds the public pages that show the tables it changed", async () => {
+    const { deps, response } = write("history.undo", {
+      dry_run: false,
+      batch: "b-1",
+      tables: ["point_events", "project_members", "members"],
+    });
+    expect((await response).status).toBe(200);
+    expect(deps.revalidate).toHaveBeenCalledExactlyOnceWith(["projects", "members"]);
+  });
+
+  it("rebuilds nothing for a dry run, a read, or tables no public page shows", async () => {
+    const plan = { dry_run: true, tables: ["projects"] };
+    const dry = write("history.undo", plan);
+    expect(await (await dry.response).json()).toEqual({ result: plan });
+    expect(dry.deps.revalidate).not.toHaveBeenCalled();
+
+    const read = write("history.list", { dry_run: false, tables: ["projects"] });
+    await read.response;
+    expect(read.deps.revalidate).not.toHaveBeenCalled();
+
+    const points = write("points.add", {
+      dry_run: false,
+      tables: ["point_event_members", "point_events"],
+    });
+    await points.response;
+    expect(points.deps.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("still answers with the saved write when the rebuild fails", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { response } = write(
+      "history.undo",
+      { dry_run: false, tables: ["news"] },
+      {
+        revalidate: () => {
+          throw new Error("no cache");
+        },
+      },
+    );
+    expect((await response).status).toBe(200);
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});
+
+describe("contentKindsOfTables", () => {
+  it("names each kind of content once, in its usual order", () => {
+    expect(
+      contentKindsOfTables([
+        "recruitments",
+        "aikuthon_awards",
+        "aikuthon_tags",
+        "tags",
+        "project_tags",
+        "member_profiles",
+        "generations",
+        "member_positions",
+        "news",
+      ]),
+    ).toEqual(["news", "projects", "members", "aikuthons", "recruitments"]);
+    expect(contentKindsOfTables(["aikuthons"])).toEqual(["aikuthons"]);
+    expect(contentKindsOfTables(["point_events", "attendance", "toString"])).toEqual([]);
   });
 });

@@ -24,6 +24,36 @@ const AFFECTED: Record<ContentKind, Target[]> = {
   recruitments: [{ path: "/" }, { path: "/contact" }],
 };
 
+// The tables each kind of content is shown from, for writes that name the
+// tables they changed (an ops command's `tables`). AIKUTHON tables all start
+// with "aikuthon" (aikuthon_awards, aikuthon_tags …).
+const TABLE_KINDS: Record<string, ContentKind> = {
+  news: "news",
+  projects: "projects",
+  project_members: "projects",
+  project_tags: "projects",
+  tags: "projects",
+  members: "members",
+  generations: "members",
+  member_positions: "members",
+  member_profiles: "members",
+  recruitments: "recruitments",
+};
+
+/** The kinds of content a change to these tables touches, in CONTENT_KINDS order. */
+export function contentKindsOfTables(tables: readonly string[]): ContentKind[] {
+  const kinds = new Set<ContentKind>();
+  for (const table of tables) {
+    const kind = Object.hasOwn(TABLE_KINDS, table)
+      ? TABLE_KINDS[table]
+      : table.startsWith("aikuthon")
+        ? "aikuthons"
+        : undefined;
+    if (kind) kinds.add(kind);
+  }
+  return CONTENT_KINDS.filter((kind) => kinds.has(kind));
+}
+
 export const isContentKind = (value: unknown): value is ContentKind =>
   typeof value === "string" && (CONTENT_KINDS as readonly string[]).includes(value);
 

@@ -1,5 +1,6 @@
 import { catalog, describeCatalog, type Op, type OpErrorCode, toOpError } from "@aiku/core";
 
+import { type ContentKind, contentKindsOfTables } from "@/lib/cache/content-paths";
 import type { TokenActor } from "@/lib/oauth/endpoints";
 import { sha256Hex } from "@/lib/oauth/codes";
 import { acceptedResource } from "@/lib/oauth/resource";
@@ -20,6 +21,12 @@ export type GatewayDeps = {
   run(actorId: string, op: Op, args: Record<string, unknown>): Promise<unknown>;
   /** What the actor's header shows besides name and generation: grade and current titles. */
   profile(actorId: string): Promise<ActorProfile>;
+};
+
+/** What running an operation needs besides GatewayDeps. */
+export type RunDeps = GatewayDeps & {
+  /** Rebuilds the public pages that show these kinds of content (revalidateContent). */
+  revalidate(kinds: readonly ContentKind[]): void;
 };
 
 /** A member's grade (key and label, e.g. senior, 시니어) and titles in the newest generation. */
@@ -149,7 +156,7 @@ export async function runResponse(
   request: Request,
   name: string,
   context: GatewayContext,
-  deps: GatewayDeps,
+  deps: RunDeps,
 ): Promise<Response> {
   const auth = await authenticate(request, context, deps);
   if ("response" in auth) return auth.response;
@@ -172,9 +179,30 @@ export async function runResponse(
   }
   try {
     const result = await deps.run(auth.actor.id, op, args as Record<string, unknown>);
+    if (op.risk !== "read") rebuildPages(result, deps);
     return Response.json({ result }, { headers: NO_STORE });
   } catch (error) {
     return failure(error);
+  }
+}
+
+/**
+ * After a write that was kept (not a dry run), the public pages showing the
+ * tables it changed are rebuilt at once rather than within the hour. The write
+ * is already saved, so a failure here is logged and does not fail the answer.
+ */
+function rebuildPages(result: unknown, deps: RunDeps): void {
+  if (typeof result !== "object" || result === null) return;
+  const { dry_run: dryRun, tables } = result as { dry_run?: unknown; tables?: unknown };
+  if (dryRun !== false || !Array.isArray(tables)) return;
+  const kinds = contentKindsOfTables(
+    tables.filter((table): table is string => typeof table === "string"),
+  );
+  if (kinds.length === 0) return;
+  try {
+    deps.revalidate(kinds);
+  } catch (error) {
+    console.error("[ops gateway] revalidate", error);
   }
 }
 

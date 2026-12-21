@@ -107,18 +107,21 @@ export type Database = {
           id: string
           member_id: string | null
           reverts: string | null
+          summary: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           member_id?: string | null
           reverts?: string | null
+          summary?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           member_id?: string | null
           reverts?: string | null
+          summary?: string | null
         }
         Relationships: [
           {
@@ -1482,6 +1485,7 @@ export type Database = {
     Views: {
       member_point_entries: {
         Row: {
+          event_id: string | null
           held_on: string | null
           label: string | null
           member_id: string | null

@@ -1,0 +1,281 @@
+-- The ops writes for what the public site shows: news, recruiting rounds,
+-- seasons and AIKUTHONs (20261222000050_ops_site_writes.sql). Run with
+-- `pnpm db:test` against the local stack. Everything happens in one
+-- transaction that is rolled back; the fixtures are made-up people in made-up
+-- generations (98기, 99기) and seasons (2098, 2099), never real members.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = extensions, public;
+
+select plan(63);
+
+-- ---------------------------------------------------------------------------
+-- Fixtures: 99기 is newer than any real generation, so its officers are current.
+
+insert into public.generations (name) values ('98기'), ('99기');
+
+insert into public.members (id, generation_id, name, grade)
+select x.id::uuid, g.id, x.name, x.grade
+from (values
+  ('00000000-0000-4000-8000-0000000000b1', '99기', '테스트임원', 'junior'),
+  ('00000000-0000-4000-8000-0000000000b2', '99기', '테스트회원', 'junior'),
+  ('00000000-0000-4000-8000-0000000000b3', '99기', '테스트기술', 'junior'),
+  ('00000000-0000-4000-8000-0000000000b4', '99기', '테스트동명', 'junior'),
+  ('00000000-0000-4000-8000-0000000000b5', '98기', '테스트동명', 'senior')
+) as x (id, generation, name, grade)
+join public.generations g on g.name = x.generation;
+
+insert into public.member_positions (member_id, generation_id, title)
+select x.id::uuid, g.id, x.title
+from (values
+  ('00000000-0000-4000-8000-0000000000b1', '회장'),
+  ('00000000-0000-4000-8000-0000000000b3', '기술학술부장')
+) as x (id, title)
+cross join public.generations g where g.name = '99기';
+
+grant usage on schema extensions to aiku_agent;
+grant execute on all functions in schema extensions to aiku_agent;
+grant aiku_agent to postgres;
+set local role aiku_agent;
+
+-- ---------------------------------------------------------------------------
+-- News.
+
+select lives_ok($$ select ops.news_list('00000000-0000-4000-8000-0000000000b2', '{}') $$,
+  'any member may read the news, as the home page shows it');
+select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b2', '{"title":"테스트 소식"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not add news');
+select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"title":"테스트 소식","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of news.add answers with its plan');
+select is((select count(*)::integer from jsonb_array_elements(
+            ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"limit":100}') -> 'news') n
+          where n ->> 'title' = '테스트 소식'), 0, 'the dry run kept nothing');
+select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"title":"테스트 소식","link_url":"javascript:alert(1)"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a link that is neither http(s) nor a site path is refused');
+select ok(set_config('test.news', ops.news_add('00000000-0000-4000-8000-0000000000b1',
+            '{"title":"테스트 소식","summary":"요약","link_url":"/contact"}') -> 'news' ->> 'id', true) is not null,
+  'news.add stores a news item');
+select is(ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"limit":1}') -> 'news' -> 0 ->> 'id',
+  current_setting('test.news'), 'the new item comes first, as on the home page');
+select is(ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"limit":1}') -> 'news' -> 0 ->> 'published_on',
+  ((now() at time zone 'Asia/Seoul')::date)::text, 'published_on defaults to today in Korea');
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.news'), 'title', '고친 소식', 'summary', '요약'))
+          -> 'changed', '["title"]'::jsonb,
+  'news.update changes only the fields that differ');
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b3',
+            jsonb_build_object('news', current_setting('test.news'), 'link_url', ''))
+          -> 'news' -> 'link_url', 'null'::jsonb,
+  'the 기술학술부장 may write news, and an empty link clears it');
+select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', jsonb_build_array(current_setting('test.news')))) ->> 'count')::integer,
+  1, 'news.remove deletes the items it is given');
+
+-- ---------------------------------------------------------------------------
+-- Recruiting rounds.
+
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b2',
+                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not add a recruiting round');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"opens_on":"2098-03-10","closes_on":"2098-03-01","apply_url":"https://example.com"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a round that closes before it opens is refused');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"example.com"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an apply link without http(s) is refused');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"opens_on":"2098-02-30","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a day the calendar lacks is refused');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of recruitments.add answers with its plan');
+select is(ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}')
+          -> 'round' ->> 'announced_from', '2098-03-02',
+  'recruitments.add stores a round; announced_from defaults to opens_on');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a second round for the same generation is refused');
+select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"announced_from":"2098-03-05"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an announcement that starts after applications open is refused');
+select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":97,"closes_on":"2098-03-12"}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'a round that does not exist is not found');
+select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"closes_on":"2098-03-12","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of recruitments.update answers with its plan');
+select is((ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":99,"closes_on":"2098-03-12","announced_until":"2098-03-20"}') -> 'round')
+          - 'id' - 'apply_url',
+  '{"generation_number": 99, "announced_from": "2098-03-02", "opens_on": "2098-03-02",
+    "closes_on": "2098-03-12", "announced_until": "2098-03-20"}'::jsonb,
+  'recruitments.update moves the days it is given');
+select is(ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":99}')
+          -> 'removed' ->> 'generation_number', '99', 'recruitments.remove deletes the round');
+
+-- ---------------------------------------------------------------------------
+-- Seasons.
+
+select throws_ok($$ select ops.seasons_add('00000000-0000-4000-8000-0000000000b2', '{"seasons":"2099-1"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not add seasons');
+select throws_ok($$ select ops.seasons_add('00000000-0000-4000-8000-0000000000b1', '{"seasons":"2099-1, 99-3"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a malformed season name is refused, and nothing is added');
+select throws_ok($$ select ops.seasons_resolve('00000000-0000-4000-8000-0000000000b1', '{"season":"99-1"}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'the refused command added none of its seasons');
+select throws_ok($$ select ops.seasons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"seasons":["2099-W"],"dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of seasons.add answers with its plan');
+select is((select jsonb_agg(s - 'id') from jsonb_array_elements(
+            ops.seasons_add('00000000-0000-4000-8000-0000000000b1', '{"seasons":["2099-W", "2099-1", "99-1"]}')
+            -> 'added') s),
+  '[{"name": "99-겨울", "starts_on": "2099-01-01", "ends_on": "2099-02-28"},
+    {"name": "99-1", "starts_on": "2099-03-01", "ends_on": "2099-06-30"}]'::jsonb,
+  'seasons.add stores each season once, in its one form, with the term''s days');
+select is(ops.seasons_add('00000000-0000-4000-8000-0000000000b1', '{"seasons":"99-S, 2099-W"}') - 'added'
+          - 'batch' - 'tables' - 'rows_changed' - 'dry_run',
+  '{"already": ["99-겨울"]}'::jsonb, 'a season already stored is named, not added again');
+
+-- ---------------------------------------------------------------------------
+-- AIKUTHONs.
+
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b2',
+                    '{"edition":99,"starts_on":"2098-05-16"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not add an AIKUTHON');
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"starts_on":"2098-05-16"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an edition without its number is refused');
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"edition":99,"starts_on":"2098-05-16","ends_on":"2098-05-15"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an AIKUTHON that ends before it starts is refused');
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"edition":99,"starts_on":"2098-05-16","format":"마라톤"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a format outside the fixed set is refused');
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"edition":99,"starts_on":"2098-05-16","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of aikuthons.add answers with its plan');
+select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+            '{"edition":99,"starts_on":"2098-05-16","mode":"온라인","format":"해커톤",
+              "tags":["테스트태그A","테스트태그B","테스트태그A"],"tracks":"테스트트랙1, 테스트트랙2",
+              "co_hosts":["테스트학회"],"sponsors":["테스트후원"]}') -> 'aikuthon')
+          - 'id' - 'task_description' - 'awards' - 'organizers',
+  '{"edition": 99, "kind": "edition", "format": "hackathon", "name": "제99회 AIKUTHON", "season": "98-1",
+    "starts_on": "2098-05-16", "date_precision": "day", "ends_on": null, "venue": "", "mode": "online",
+    "overnight": null, "team_size_min": null, "team_size_max": null, "platform": "", "task_title": "",
+    "metric": "", "competition_url": null, "tags": ["테스트태그A", "테스트태그B"],
+    "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "sponsors": ["테스트후원"]}'::jsonb,
+  'aikuthons.add stores the event, names the edition, finds its season and sets its lists');
+select throws_ok($$ select ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"edition":99,"starts_on":"2098-08-16"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a second AIKUTHON with the same edition is refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"제99회","sponsors":["테스트학회"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a partner cannot be both co-host and sponsor');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","venue":"테스트장소","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of aikuthons.update answers with its plan');
+select is(ops.aikuthons_update('00000000-0000-4000-8000-0000000000b3',
+            '{"aikuthon":"99","venue":"테스트장소","team_size_min":2,"team_size_max":4,
+              "sponsors":["테스트후원2"],"tags":"테스트태그B"}')
+          -> 'aikuthon' -> 'venue', '"테스트장소"'::jsonb,
+  'the 기술학술부장 may update an AIKUTHON, found by its edition');
+select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"제99회 AIKUTHON"}')
+          -> 'aikuthons' -> 0 -> 'sponsors' || (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2',
+          '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'co_hosts') || (ops.aikuthons_list(
+          '00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'tags'),
+  '["테스트후원2", "테스트학회", "테스트태그B"]'::jsonb,
+  'any member may list AIKUTHONs; sponsors were replaced, co-hosts kept, tags replaced');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","team_size_max":1}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a team size range upside down is refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"98","venue":"어딘가"}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'an AIKUTHON that does not exist is not found');
+select is(jsonb_array_length(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"season":"98-1"}')
+          -> 'aikuthons'), 1, 'aikuthons.list narrows to a season');
+
+-- Awards.
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b2',
+                    '{"aikuthon":"99","rank":1,"members":["테스트회원"]}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not give prizes');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":4,"members":["테스트회원"]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a rank other than 1, 2 or 3 is refused');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":1,"members":["테스트동명"]}') $$,
+  'P0003', 'OPS_AMBIGUOUS', 'a name two members share is refused, not guessed');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":1,"members":["테스트없음(97)"]}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'a name with a generation that matches nobody is refused');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":1,"members":["테스트외부인"]}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'a name nobody on the roster has is refused in members, not kept as a guess');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":"1등","members":["테스트회원"],"dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of aikuthons.awards_set answers with its plan');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":"1등","team_name":"테스트팀",
+              "members":"테스트회원, 테스트동명(98), 테스트회원", "guests":"테스트외부인"}')
+    - 'batch' - 'tables' - 'rows_changed',
+  '{"aikuthon": "제99회 AIKUTHON", "rank": 1, "team_name": "테스트팀",
+    "members": [{"name": "테스트회원", "member_id": "00000000-0000-4000-8000-0000000000b2"},
+                {"name": "테스트동명", "member_id": "00000000-0000-4000-8000-0000000000b5"},
+                {"name": "테스트외부인", "member_id": null}],
+    "unlinked": ["테스트외부인"], "dry_run": false}'::jsonb,
+  'aikuthons.awards_set gives a prize to several people at once: roster members linked, guests kept as names');
+select ok(set_config('test.batch', ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":1,"members":["테스트임원"]}') ->> 'batch', true) is not null,
+  'aikuthons.awards_set replaces the team''s people');
+select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+          -> 'aikuthons' -> 0 -> 'awards' -> 0,
+  '{"rank": 1, "team_name": "테스트팀",
+    "members": [{"name": "테스트임원", "member_id": "00000000-0000-4000-8000-0000000000b1"}]}'::jsonb,
+  'only the new list is left, and the team name is kept');
+select is((ops.history_undo('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('batch', current_setting('test.batch'))) ->> 'undone')::integer, 4,
+  'history.undo takes the replacement back row by row');
+select is((select jsonb_agg(m ->> 'name') from jsonb_array_elements(
+            ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+            -> 'aikuthons' -> 0 -> 'awards' -> 0 -> 'members') m),
+  '["테스트회원", "테스트동명", "테스트외부인"]'::jsonb, 'after the undo the earlier team is back, in order');
+select is(ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","rank":1,"remove":true}') ->> 'removed', 'true',
+  'remove takes a prize away');
+select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+          -> 'aikuthons' -> 0 -> 'awards', '[]'::jsonb, 'the prize and its people are gone');
+select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","rank":1,"remove":true}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'removing a prize that is not there is not found');
+
+-- Organizers.
+select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","members":["테스트임원"],"dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of aikuthons.organizers_set answers with its plan');
+select is(ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","members":["테스트임원", "테스트기술"]}') -> 'organizers',
+  '[{"name": "테스트임원", "member_id": "00000000-0000-4000-8000-0000000000b1"},
+    {"name": "테스트기술", "member_id": "00000000-0000-4000-8000-0000000000b3"}]'::jsonb,
+  'aikuthons.organizers_set sets the organizers');
+select is(ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","members":[]}') -> 'organizers', '[]'::jsonb,
+  'an empty list clears them');
+select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'organizers_set without a list is refused, so nothing is cleared by accident');
+
+-- ---------------------------------------------------------------------------
+-- As the database owner: what the writes left behind.
+
+reset role;
+
+select is((select count(*)::integer from public.admin_change_batches b
+           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 1,
+  'each command is one batch with a summary; dry runs and refusals leave none');
+select is((select count(*)::integer from public.tags where name like '테스트태그%'), 1,
+  'a tag no longer used is removed with set_aikuthon_tags');
+
+select * from finish();
+rollback;
