@@ -181,5 +181,7 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
       teamName: award.team_name,
       people: eventPeople(award.aikuthon_award_members),
     })),
-  organizers: eventPeople(row.aikuthon_organizers),
+  // Organizers are shown only when they are on the roster (Members); plain names
+  // (people from other societies, members who withdrew) stay in the record only.
+  organizers: eventPeople(row.aikuthon_organizers.filter((person) => person.members)),
 });
