@@ -153,18 +153,33 @@ export function SessionFace({
                 aria-label={row.name}
                 className="grid grid-cols-1 gap-5 py-8 first:pt-0 last:pb-0 max-sm:py-6"
               >
-                <h3 className="flex items-baseline gap-2.5">
-                  <TrackLabel track={row} />
-                  {row.name !== row.label ? (
-                    <span className="text-small text-muted">{row.name}</span>
-                  ) : null}
-                </h3>
+                <TrackHeading track={row} count={talksOf(row.id).length} />
                 <TalkList talks={talksOf(row.id)} lecture={lecture} opened aside={aside} />
               </section>
             ))}
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The head of a track's talks on the session page: a band in the program's
+ * colour with a bar, the track's name large and how many talks it has, so it
+ * reads as a section and not as one more pill beside a presenter's name.
+ */
+function TrackHeading({ track, count }: { track: ProgramTrack; count: number }) {
+  return (
+    <h3 className="flex items-center gap-3 rounded-control border border-green-200/70 bg-green-50 px-4 py-3 max-sm:px-3.5 max-sm:py-2.5">
+      <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-green-500" />
+      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        <span className="text-subheading font-bold text-green-800">{track.label}</span>
+        {track.name !== track.label ? (
+          <span className="truncate text-small text-muted">{track.name}</span>
+        ) : null}
+      </span>
+      <span className="shrink-0 text-small text-muted tabular-nums">발표 {count}</span>
+    </h3>
   );
 }
 
