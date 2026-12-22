@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { PersonName } from "@/components/projects/PersonName";
 import { Pill } from "@/components/ui/Pill";
@@ -30,7 +30,8 @@ type Column = {
  * A season longer than SHOWN_ROWS scrolls within that height, blurred towards
  * the edges, and opens with the next session in the middle, or the last
  * one when none is planned; 다음 회차 brings it
- * back there, from another season too.
+ * back there, from another season too. On a narrow screen the presenters scroll
+ * sideways beside the session numbers, which stay.
  */
 export function ProgramSchedule({
   slug,
@@ -72,22 +73,31 @@ export function ProgramSchedule({
     ),
     nameWidth("홍길동"),
   );
-  const names = (talks: ProgramTalk[], session: ProgramSession) => (
-    <Presenters talks={talks} viewer={viewer} upcoming={session.date >= now} slot={slot} />
-  );
+  // A column of presenters: the talks a session has in it, side by side, never wrapped.
+  const presenters = (talksOf: (session: ProgramSession) => ProgramTalk[]) => {
+    const slots = Math.max(1, ...rows.map((session) => speakersOf(talksOf(session)).length));
+    return function cell(session: ProgramSession) {
+      return (
+        <Presenters
+          talks={talksOf(session)}
+          viewer={viewer}
+          upcoming={session.date >= now}
+          columns={`repeat(${slots}, ${slot}em)`}
+        />
+      );
+    };
+  };
   const tracks = rows[0]?.tracks ?? [];
   const columns: Column[] = tracks.length
     ? tracks.map((track) => ({
         key: track.id,
         label: track.label,
         title: track.name,
-        cell: (session) =>
-          names(
-            session.talks.filter((talk) => talk.track?.id === track.id),
-            session,
-          ),
+        cell: presenters((session) => session.talks.filter((talk) => talk.track?.id === track.id)),
       }))
-    : [{ key: "speakers", label: "발표자", cell: (session) => names(session.talks, session) }];
+    : [{ key: "speakers", label: "발표자", cell: presenters((session) => session.talks) }];
+
+  const scrolls = Object.values(hidden).some(Boolean);
 
   return (
     <SeasonPart
@@ -104,18 +114,26 @@ export function ProgramSchedule({
         <div
           ref={scroller}
           onScroll={onScroll}
-          role={frame ? "region" : undefined}
-          aria-label={frame ? `${season} 일정표` : undefined}
-          tabIndex={frame ? 0 : undefined}
-          className="overflow-auto"
-          style={{ maxHeight: frame?.height }}
+          role="region"
+          aria-label={`${season} 일정표`}
+          tabIndex={scrolls ? 0 : undefined}
+          data-left={hidden.left || undefined}
+          className="group/table overflow-auto overscroll-x-contain"
+          style={{ maxHeight: frame?.height ?? undefined }}
         >
           <table className="w-full border-separate border-spacing-0 text-left text-[0.9375rem]">
             <caption className="sr-only">{`${season} ${PROGRAMS[slug].label} 일정표`}</caption>
             <thead>
               <tr className="text-small text-muted">
-                <Heading className="w-24 max-sm:w-px">회차</Heading>
-                <Heading className="w-52 max-sm:w-px">날짜</Heading>
+                <Heading
+                  className={clsx(
+                    PINNED_FADE,
+                    "left-0 z-3 w-24 [--row:var(--color-surface-soft)] max-sm:w-px",
+                  )}
+                >
+                  회차
+                </Heading>
+                <Heading className="z-2 w-52 max-sm:w-px">날짜</Heading>
                 {columns.map((column) => (
                   <Heading key={column.key}>
                     <span title={column.title}>{column.label}</span>
@@ -132,17 +150,21 @@ export function ProgramSchedule({
                   key={session.id}
                   data-focus={session.id === focus?.id || undefined}
                   className={clsx(
-                    "align-baseline",
+                    "bg-(--row) align-baseline",
                     session.id === next?.id
-                      ? "bg-green-200"
-                      : presents(session, viewer) && "bg-green-100",
+                      ? "[--row:var(--color-green-200)]"
+                      : presents(session, viewer)
+                        ? "[--row:var(--color-green-100)]"
+                        : "[--row:var(--color-surface)]",
                   )}
                 >
                   <th
                     scope="row"
                     className={clsx(
                       CELL,
-                      "font-semibold whitespace-nowrap tabular-nums",
+                      // Stays at the left while the rest scrolls sideways, as the calendar's lane names do.
+                      PINNED_FADE,
+                      "sticky left-0 z-1 bg-(--row) font-semibold whitespace-nowrap tabular-nums",
                       session.id === next?.id ? "text-green-800" : "text-ink",
                     )}
                   >
@@ -184,8 +206,9 @@ export function ProgramSchedule({
         </div>
         {frame ? (
           <>
-            <Fade edge="top" offset={frame.head} shown={hidden.above} />
-            <Fade edge="bottom" shown={hidden.below} />
+            <Fade edge="top" style={{ top: frame.head }} shown={hidden.above} />
+            <Fade edge="bottom" style={{ bottom: 0 }} shown={hidden.below} />
+            <Fade edge="right" style={{ right: 0 }} head={frame.head} shown={hidden.right} />
           </>
         ) : null}
       </div>
@@ -199,9 +222,11 @@ const presents = (session: ProgramSession, member: string) =>
 /** How many sessions the table shows at once; a longer season scrolls. */
 const SHOWN_ROWS = 7;
 
-/** The table's window when it scrolls, in px. */
+/** The table's window, in px. */
 type Frame = {
-  height: number;
+  /** Its height, or null when every row fits. */
+  height: number | null;
+  /** The heading row's height, which stays put. */
   head: number;
   /** Where it opens, never past either end. */
   start: number;
@@ -210,49 +235,53 @@ type Frame = {
 /**
  * Keeps a table to the height of SHOWN_ROWS of its rows and opens it with the
  * row marked `data-focus` in the middle, as far as the table's ends allow, or
- * on its first rows when none is. Rows differ
- * in height (names wrap on phones), so they are measured, again whenever the
- * table changes size. `frame` is null when every row fits.
+ * on its first rows when none is. Rows are measured, again whenever the table
+ * changes size. `hidden` says on which sides there is more to scroll to.
  */
 function useRowWindow(focus: string | undefined) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
-  const [hidden, setHidden] = useState({ above: false, below: false });
-
-  useLayoutEffect(() => {
-    const rows = body.current;
-    if (!rows) return;
-    const measure = () => {
-      const count = rows.rows.length;
-      const all = rows.getBoundingClientRect();
-      const head = rows.parentElement!.querySelector("thead")!.getBoundingClientRect().height;
-      let found: Frame | null = null;
-      if (count > SHOWN_ROWS) {
-        const shown = (all.height / count) * SHOWN_ROWS;
-        const next = rows.querySelector("[data-focus]")?.getBoundingClientRect();
-        const start = next ? next.top - all.top + next.height / 2 - shown / 2 : 0;
-        found = {
-          height: head + shown,
-          head,
-          start: Math.min(Math.max(0, start), all.height - shown),
-        };
-      }
-      setFrame((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(rows);
-    return () => observer.disconnect();
-  }, [focus]);
+  const [hidden, setHidden] = useState({ above: false, below: false, left: false, right: false });
 
   const look = () => {
     const box = scroller.current;
     if (!box) return;
-    const above = box.scrollTop > 1;
-    const below = box.scrollTop + box.clientHeight < box.scrollHeight - 1;
-    setHidden((old) => (old.above === above && old.below === below ? old : { above, below }));
+    const found = {
+      above: box.scrollTop > 1,
+      below: box.scrollTop + box.clientHeight < box.scrollHeight - 1,
+      left: box.scrollLeft > 1,
+      right: box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
+    };
+    setHidden((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
   };
+
+  useLayoutEffect(() => {
+    const rows = body.current;
+    const box = scroller.current;
+    if (!rows || !box) return;
+    const measure = () => {
+      const count = rows.rows.length;
+      const all = rows.getBoundingClientRect();
+      const corner = box.querySelector("thead th")!.getBoundingClientRect();
+      const scrolls = count > SHOWN_ROWS;
+      const shown = scrolls ? (all.height / count) * SHOWN_ROWS : all.height;
+      const row = rows.querySelector("[data-focus]")?.getBoundingClientRect();
+      const start = row ? row.top - all.top + row.height / 2 - shown / 2 : 0;
+      const found: Frame = {
+        height: scrolls ? corner.height + shown : null,
+        head: corner.height,
+        start: Math.min(Math.max(0, start), all.height - shown),
+      };
+      setFrame((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+      look();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rows);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [focus]);
 
   useLayoutEffect(() => {
     if (!frame || !scroller.current) return;
@@ -272,28 +301,58 @@ function useRowWindow(focus: string | undefined) {
   return { scroller, body, frame, hidden, onScroll: look, showFocus };
 }
 
-/** The rows passing out of sight at an edge, blurred under the fade the Dashboard's calendar has. */
+const FADES = {
+  top: "inset-x-0 h-14 bg-linear-to-b mask-b-from-30%",
+  bottom: "inset-x-0 h-14 bg-linear-to-t mask-t-from-30%",
+  right: "inset-y-0 w-6 bg-linear-to-l mask-l-from-30%",
+};
+
+/**
+ * What passes out of sight at an edge, blurred under the fade the Dashboard's
+ * calendar has; narrower at the side, where it also covers the heading row
+ * (`head` px high) in that row's own grey. The left side is PINNED_FADE.
+ */
 function Fade({
   edge,
-  offset = 0,
+  style,
+  head,
   shown,
 }: {
-  edge: "top" | "bottom";
-  offset?: number;
+  edge: keyof typeof FADES;
+  style: CSSProperties;
+  head?: number;
   shown: boolean;
 }) {
+  const className = clsx(
+    "pointer-events-none absolute z-2 to-transparent backdrop-blur-[2px] transition-opacity duration-200",
+    FADES[edge],
+    !shown && "opacity-0",
+  );
   return (
-    <div
-      aria-hidden="true"
-      style={{ [edge]: offset }}
-      className={clsx(
-        "pointer-events-none absolute inset-x-0 z-1 h-14 from-surface to-transparent backdrop-blur-[2px] transition-opacity duration-200",
-        edge === "top" ? "bg-linear-to-b mask-b-from-30%" : "bg-linear-to-t mask-t-from-30%",
-        !shown && "opacity-0",
-      )}
-    />
+    <>
+      <div
+        aria-hidden="true"
+        style={{ ...style, ...(head ? { top: head } : null) }}
+        className={clsx(className, "from-surface")}
+      />
+      {head ? (
+        <div
+          aria-hidden="true"
+          // One px short, so the heading row's rule runs on under it.
+          style={{ ...style, bottom: "auto", height: head - 1 }}
+          className={clsx(className, "from-surface-soft")}
+        />
+      ) : null}
+    </>
   );
 }
+
+/**
+ * The fade at the right of the session numbers, which what scrolls sideways
+ * passes under, in the row's own colour (`--row`) and only once scrolled.
+ */
+const PINNED_FADE =
+  "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-(--row) after:to-transparent after:mask-r-from-30% after:opacity-0 after:backdrop-blur-[2px] after:transition-opacity after:duration-200 group-data-left/table:after:opacity-100";
 
 const CELL = "px-5 py-3 max-sm:px-2.5 max-sm:py-2.5 max-sm:first:pl-4 max-sm:last:pr-4";
 
@@ -303,8 +362,8 @@ function Heading({ className, children }: { className?: string; children: ReactN
       scope="col"
       className={clsx(
         CELL,
-        "sticky top-0 z-2 border-b border-line bg-surface-soft font-medium whitespace-nowrap",
-        className,
+        "sticky top-0 border-b border-line bg-surface-soft font-medium whitespace-nowrap",
+        className ?? "z-2",
       )}
     >
       {children}
@@ -318,28 +377,28 @@ const Blank = () => <span className="text-muted">—</span>;
 const nameWidth = (name: string) =>
   [...name].reduce((width, letter) => width + (/[가-힣]/.test(letter) ? 0.9 : 0.6), 0);
 
+const speakersOf = (talks: ProgramTalk[]) =>
+  talks.flatMap((talk) =>
+    talk.speakers.map((person) => ({ key: `${talk.id} ${person.name}`, person })),
+  );
+
 /** Who presents, in order, the viewer's own name in the program's colour. */
 function Presenters({
   talks,
   viewer,
   upcoming,
-  slot,
+  columns,
 }: {
   talks: ProgramTalk[];
   viewer: string;
   upcoming: boolean;
-  /** Each name's width, in em. */
-  slot: number;
+  /** The names' slots, the same in every row. */
+  columns: string;
 }) {
-  const people = talks.flatMap((talk) =>
-    talk.speakers.map((person) => ({ key: `${talk.id} ${person.name}`, person })),
-  );
+  const people = speakersOf(talks);
   if (!people.length) return upcoming ? <span className="text-muted">미정</span> : <Blank />;
   return (
-    <span
-      className="grid gap-x-6 gap-y-1 max-sm:gap-x-2.5"
-      style={{ gridTemplateColumns: `repeat(auto-fill, ${slot}em)` }}
-    >
+    <span className="grid gap-x-6 max-sm:gap-x-2.5" style={{ gridTemplateColumns: columns }}>
       {people.map(({ key, person }) => (
         <span
           key={key}
