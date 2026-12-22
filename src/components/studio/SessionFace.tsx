@@ -7,6 +7,7 @@ import { MemberTags } from "@/components/members/MemberTags";
 import { PersonName } from "@/components/projects/PersonName";
 import { resourceIconClassName } from "@/components/projects/ProjectResources";
 import { buttonClassName } from "@/components/ui/Button";
+import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Pill } from "@/components/ui/Pill";
 import { DownloadIcon, WarningIcon } from "@/components/ui/icons";
@@ -55,8 +56,9 @@ export function SessionFace({
 }) {
   const upcoming = session.date > now;
   const lecture = PROGRAMS[slug].lecture;
-  // On a card, a talk whose presenter is to upload its slides and has not is marked.
-  const awaited = !opened && presentersWrite(session);
+  // On a card, a talk whose slides its presenter has yet to upload is marked, as
+  // a reminder: only until the session's day is over.
+  const awaited = !opened && presentersWrite(session) && (session.until ?? session.date) >= now;
   const talksOf = (id: string) => session.talks.filter((talk) => talk.track?.id === id);
   const chosen = session.tracks.find((row) => row.id === track);
 
@@ -234,6 +236,30 @@ function TalkList({
   );
 }
 
+/** Beside a presenter who has yet to upload: a small warning sign, which says so on hover or a tap. */
+function MissingSlides() {
+  const { point, follow, hide } = useCursorPoint();
+  const text = "아직 발표자료가 업로드되지 않았습니다.";
+  return (
+    <span
+      role="img"
+      aria-label={text}
+      onMouseEnter={follow}
+      onMouseMove={follow}
+      onMouseLeave={hide}
+      // Above a card's click layer, with a little room around it to hover.
+      className="relative z-10 -my-1.5 inline-flex p-1.5 align-[-0.15em]"
+    >
+      <WarningIcon className="size-[1.05em] fill-amber-100 text-amber-800" />
+      {point ? (
+        <CursorTip point={point} className="text-small font-medium text-body">
+          {text}
+        </CursorTip>
+      ) : null}
+    </span>
+  );
+}
+
 /** One talk: who gave it and its title (a lecture: its topic, then who gave it), its keywords, its slides on the right. */
 function TalkItem({
   talk,
@@ -275,16 +301,7 @@ function TalkItem({
           <PersonName person={speaker} />
         </span>
       ))}
-      {missing ? (
-        <span
-          role="img"
-          aria-label="발표자료를 아직 올리지 않았습니다"
-          title="발표자료를 아직 올리지 않았습니다"
-          className="relative z-10 ml-1.5 inline-flex align-[-0.15em]"
-        >
-          <WarningIcon className="size-[1.05em] fill-amber-100 text-amber-800" />
-        </span>
-      ) : null}
+      {missing ? <MissingSlides /> : null}
     </>
   );
   const title = talk.title || <span className="text-muted">제목 없음</span>;

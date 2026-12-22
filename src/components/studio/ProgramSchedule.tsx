@@ -17,8 +17,9 @@ import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor } from "@/lib/studio/timeline";
 
-import { JumpButton } from "./JumpButton";
+import { RoundButton } from "./RoundButton";
 import { SeasonPart } from "./SeasonPart";
+import { UploadLabel } from "./TalkUpload";
 
 /** The table's columns after the number and the date: a heading, and what a session puts under it. */
 type Column = {
@@ -32,7 +33,9 @@ type Column = {
  * A season's schedule at a glance, first session first: which number is on
  * which day and who presents, with a column per track where the run has tracks
  * (Momentum). It is drawn from the same sessions as the cards under it, so
- * nothing is kept twice, and it is only read: the cards open the sessions.
+ * nothing is kept twice, and a row opens nothing: the cards open the sessions.
+ * On the viewer's own rows a button opens the form of their talk, so that they
+ * can upload long before the session has a card.
  * DeepIntoDeep has none. The next session is in the program's colour, and the
  * ones the viewer presents at are tinted lighter with it, their name in it.
  * A season longer than SHOWN_ROWS scrolls within that height, blurred towards
@@ -51,6 +54,7 @@ export function ProgramSchedule({
   target,
   marked,
   onSeason,
+  onUpload,
 }: {
   slug: ProgramSlug;
   season: string;
@@ -68,6 +72,8 @@ export function ProgramSchedule({
   marked: string | null;
   /** Shows another season. */
   onSeason: (season: string) => void;
+  /** Opens the form of one of the viewer's own talks. */
+  onUpload: (talkId: string) => void;
 }) {
   const rows = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
   // The row the table opens on: the next session, or the last one once the season is over.
@@ -117,11 +123,11 @@ export function ProgramSchedule({
     <SeasonPart
       title="일정표"
       action={
-        <JumpButton
+        <RoundButton
           onClick={() => (target.season === season ? showFocus() : onSeason(target.season))}
         >
           다음 회차
-        </JumpButton>
+        </RoundButton>
       }
     >
       <div className="relative isolate overflow-hidden rounded-card border border-line bg-surface">
@@ -203,15 +209,33 @@ export function ProgramSchedule({
                         </span>
                       ) : null}
                     </span>
+                    {/* On phones here, under the day, where it takes no room from the names. */}
+                    <OwnTalks
+                      session={session}
+                      onUpload={onUpload}
+                      className="mt-1.5 flex sm:hidden"
+                    />
                     {session.note ? (
                       <span className="block text-small font-normal text-muted">
                         {session.note}
                       </span>
                     ) : null}
                   </td>
-                  {columns.map((column) => (
+                  {columns.map((column, i) => (
                     <td key={column.key} className={clsx(CELL, "text-ink")}>
-                      {column.cell(session)}
+                      {i === columns.length - 1 ? (
+                        // At the row's right end, beside the names' own room.
+                        <span className="flex items-center justify-between gap-6">
+                          {column.cell(session)}
+                          <OwnTalks
+                            session={session}
+                            onUpload={onUpload}
+                            className="-my-1 flex max-sm:hidden"
+                          />
+                        </span>
+                      ) : (
+                        column.cell(session)
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -228,6 +252,29 @@ export function ProgramSchedule({
         ) : null}
       </div>
     </SeasonPart>
+  );
+}
+
+/** The button that opens the form of the viewer's own talk in a session; nothing where they have none. */
+function OwnTalks({
+  session,
+  onUpload,
+  className,
+}: {
+  session: ProgramSession;
+  onUpload: (talkId: string) => void;
+  className: string;
+}) {
+  const own = session.talks.filter((talk) => talk.mine);
+  if (!own.length) return null;
+  return (
+    <span className={clsx("shrink-0 gap-1.5", className)}>
+      {own.map((talk) => (
+        <RoundButton key={talk.id} onClick={() => onUpload(talk.id)}>
+          <UploadLabel talk={talk} />
+        </RoundButton>
+      ))}
+    </span>
   );
 }
 

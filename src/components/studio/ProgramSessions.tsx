@@ -18,6 +18,7 @@ import { ProgramSchedule } from "./ProgramSchedule";
 import { SeasonPart } from "./SeasonPart";
 import { SessionFace } from "./SessionFace";
 import { StudioGate } from "./StudioGate";
+import { useTalkUpload } from "./TalkUpload";
 
 /**
  * Session cards a row: a Momentum session is wide, one column per track; a
@@ -49,7 +50,7 @@ export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
 
 function ProgramList({
   slug,
-  sessions,
+  sessions: loaded,
   viewer,
 }: {
   slug: ProgramSlug;
@@ -59,6 +60,12 @@ function ProgramList({
 }) {
   const router = useRouter();
   const now = useToday();
+  // The sessions as they stand after the member saved their own talk in the schedule.
+  const [changed, setChanged] = useState<Record<string, ProgramSession>>({});
+  const sessions = loaded.map((session) => changed[session.id] ?? session);
+  const { openForm, form } = useTalkUpload(sessions, (session) =>
+    setChanged((all) => ({ ...all, [session.id]: session })),
+  );
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -172,6 +179,7 @@ function ProgramList({
                   target={target}
                   marked={marked}
                   onSeason={choose}
+                  onUpload={openForm}
                 />
                 <SeasonPart title="회차">{cards}</SeasonPart>
               </div>
@@ -179,6 +187,7 @@ function ProgramList({
           </section>
         );
       })}
+      {form}
     </div>
   );
 }
