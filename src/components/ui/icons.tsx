@@ -232,3 +232,12 @@ export function InstagramIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** A rounded warning triangle; give it a `fill-` class for its inside. */
+export const WarningIcon = (props: IconProps) => (
+  <svg {...base} strokeWidth={2} {...props}>
+    <path d="M10.3 4.4a2 2 0 0 1 3.4 0l7.5 12.6a2 2 0 0 1-1.7 3h-15a2 2 0 0 1-1.7-3z" />
+    <path d="M12 9.2v4.2" />
+    <path d="M12 16.7h.01" />
+  </svg>
+);

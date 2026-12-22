@@ -54,3 +54,19 @@ export function monthEnd(iso: string, months: number): string {
   const date = toDate(iso);
   return toIso(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0)));
 }
+
+/**
+ * The sessions of one season that have come up so far: every one whose day is
+ * over, and the next. The one after that comes up at the midnight that ends the
+ * next one's day.
+ */
+export function sessionsSoFar<T extends { date: string; until: string | null }>(
+  sessions: T[],
+  today: string,
+): T[] {
+  const over = (session: T) => (session.until ?? session.date) < today;
+  const next = sessions
+    .filter((session) => !over(session))
+    .reduce<T | null>((a, b) => (a && a.date <= b.date ? a : b), null);
+  return sessions.filter((session) => over(session) || session === next);
+}

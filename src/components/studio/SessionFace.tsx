@@ -9,10 +9,11 @@ import { resourceIconClassName } from "@/components/projects/ProjectResources";
 import { buttonClassName } from "@/components/ui/Button";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Pill } from "@/components/ui/Pill";
-import { DownloadIcon } from "@/components/ui/icons";
+import { DownloadIcon, WarningIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { storageDownloadUrl } from "@/lib/storage/public-url";
 import type { ProgramSession, ProgramTalk, ProgramTrack } from "@/lib/studio/load-sessions";
+import { presentersWrite } from "@/lib/studio/session-page";
 import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 
 /**
@@ -54,6 +55,8 @@ export function SessionFace({
 }) {
   const upcoming = session.date > now;
   const lecture = PROGRAMS[slug].lecture;
+  // On a card, a talk whose presenter is to upload its slides and has not is marked.
+  const awaited = !opened && presentersWrite(session);
   const talksOf = (id: string) => session.talks.filter((talk) => talk.track?.id === id);
   const chosen = session.tracks.find((row) => row.id === track);
 
@@ -115,7 +118,13 @@ export function SessionFace({
           {upcoming ? "아직 발표가 정해지지 않았습니다." : "발표 기록이 없습니다."}
         </p>
       ) : !session.tracks.length ? (
-        <TalkList talks={session.talks} lecture={lecture} opened={opened} aside={aside} />
+        <TalkList
+          talks={session.talks}
+          lecture={lecture}
+          opened={opened}
+          awaited={awaited}
+          aside={aside}
+        />
       ) : !opened ? (
         // One column per track of the run, in the run's order, side by side;
         // stacked on narrower screens (an inline grid template would override
@@ -136,7 +145,7 @@ export function SessionFace({
                 )}
               >
                 {talks.length ? <TrackLabel track={row} /> : null}
-                <TalkList talks={talks} lecture={lecture} aside={aside} />
+                <TalkList talks={talks} lecture={lecture} awaited={awaited} aside={aside} />
               </div>
             );
           })}
@@ -187,11 +196,14 @@ function TalkList({
   talks,
   lecture = false,
   opened = false,
+  awaited = false,
   aside,
 }: {
   talks: ProgramTalk[];
   lecture?: boolean;
   opened?: boolean;
+  /** Slides are expected of every talk, so one without them is marked. */
+  awaited?: boolean;
   aside?: (talk: ProgramTalk) => ReactNode;
 }) {
   return (
@@ -209,7 +221,13 @@ function TalkList({
               "relative isolate [--color-surface-soft:var(--color-surface)] before:absolute before:-inset-x-5 before:inset-y-2 before:-z-10 before:rounded-card before:border before:border-green-200 before:bg-green-50 first:before:-top-4 last:before:-bottom-4 max-sm:before:-inset-x-2.5",
           )}
         >
-          <TalkItem talk={talk} lecture={lecture} opened={opened} aside={aside?.(talk)} />
+          <TalkItem
+            talk={talk}
+            lecture={lecture}
+            opened={opened}
+            missing={awaited && !talk.files.length}
+            aside={aside?.(talk)}
+          />
         </li>
       ))}
     </ul>
@@ -221,11 +239,14 @@ function TalkItem({
   talk,
   lecture = false,
   opened = false,
+  missing = false,
   aside,
 }: {
   talk: ProgramTalk;
   lecture?: boolean;
   opened?: boolean;
+  /** Its presenter has yet to upload the slides. */
+  missing?: boolean;
   /** Shown on the right instead of the slides. */
   aside?: ReactNode;
 }) {
@@ -254,6 +275,16 @@ function TalkItem({
           <PersonName person={speaker} />
         </span>
       ))}
+      {missing ? (
+        <span
+          role="img"
+          aria-label="발표자료를 아직 올리지 않았습니다"
+          title="발표자료를 아직 올리지 않았습니다"
+          className="relative z-10 ml-1.5 inline-flex align-[-0.15em]"
+        >
+          <WarningIcon className="size-[1.05em] fill-amber-100 text-amber-800" />
+        </span>
+      ) : null}
     </>
   );
   const title = talk.title || <span className="text-muted">제목 없음</span>;

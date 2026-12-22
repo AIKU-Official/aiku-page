@@ -18,7 +18,13 @@ import {
 import { removeObjects, signedUpload } from "@/lib/storage/server";
 import { loadProgramSessions, type ProgramSession } from "@/lib/studio/load-sessions";
 import { programOfKind, type ProgramSlug } from "@/lib/studio/programs";
-import { presentersWrite, TALK_ADD_DAYS, TALK_LIMITS, talksOpen } from "@/lib/studio/session-page";
+import {
+  presentersWrite,
+  TALK_ADD_DAYS,
+  ONE_TALK_FILE,
+  TALK_LIMITS,
+  talksOpen,
+} from "@/lib/studio/session-page";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import {
@@ -196,8 +202,8 @@ export async function requestTalkUpload(input: unknown): Promise<ActionResult<Si
         `파일이 너무 큽니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
       );
     }
-    if (talk.session_talk_files.length >= TALK_LIMITS.files) {
-      throw new ActionError(`발표자료는 ${TALK_LIMITS.files}개까지 올릴 수 있습니다.`);
+    if (talk.session_talk_files.length) {
+      throw new ActionError(ONE_TALK_FILE);
     }
     const path = createObjectKey("talks", talkId, name, randomBytes(8).toString("hex"));
     return signedUpload(path, size);
@@ -214,9 +220,9 @@ export async function addMyTalkFile(input: unknown): Promise<ActionResult<Progra
       if (!isObjectKeyOf(path, "talks", talkId) || fileExtension(path) !== ".pdf") {
         throw new ActionError("발표자료를 다시 올려주세요.");
       }
-      if (talk.session_talk_files.length >= TALK_LIMITS.files) {
+      if (talk.session_talk_files.length) {
         await removeObjects([path]);
-        throw new ActionError(`발표자료는 ${TALK_LIMITS.files}개까지 올릴 수 있습니다.`);
+        throw new ActionError(ONE_TALK_FILE);
       }
       const last = unwrap(
         await db

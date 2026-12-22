@@ -40,6 +40,7 @@ import type { ProgramSlug } from "@/lib/studio/programs";
 import { useReviewAutosave, type ReviewSaveState } from "@/lib/studio/review-autosave";
 import {
   NO_REVIEW,
+  ONE_TALK_FILE,
   presentersWrite,
   REVIEW_MAX_LENGTH,
   reviewsOpen,
@@ -629,8 +630,8 @@ const fileSize = (bytes: number) =>
 
 /**
  * What the presenter has typed in their talk's form and not saved: its title
- * and keywords, the saved slides they took down (`drop`) and the new ones
- * picked (`added`), which go up on 저장. Kept when the form is closed unsaved,
+ * and keywords, the saved slides they took down (`drop`) and the new one
+ * picked (`added`), which goes up on 저장. Kept when the form is closed unsaved,
  * so opening it again picks up there.
  */
 type TalkDraft = {
@@ -714,8 +715,8 @@ async function uploadTalkFile(
 
 /**
  * The presenter's form for their talk, in a panel opened from its 업로드 (or
- * 수정) button: title, keywords and slides, all required. 저장 takes down the
- * slides they removed, uploads the ones they picked and saves the rest, then
+ * 수정) button: title, keywords and slides (one PDF), all required. 내리기
+ * asks first; 저장 takes down the slides they removed, uploads the one they picked and saves the rest, then
  * closes; with a field empty the panel shakes in red and names it. 초기화,
  * once confirmed, deletes the slides and clears the title and keywords, so
  * the button reads 업로드 again. A presenter does not delete their talk (an
@@ -744,6 +745,12 @@ function TalkUpload({
   const [alarm, setAlarm] = useState(0);
   const [closing, setClosing] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  // The PDF whose 내리기 was pressed, until that is confirmed.
+  const [removing, setRemoving] = useState<{
+    name: string;
+    saved: boolean;
+    remove: () => void;
+  } | null>(null);
   const [dragging, setDragging] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const keywordInput = useRef<HTMLInputElement>(null);
@@ -774,9 +781,7 @@ function TalkUpload({
         );
       }
     }
-    if (kept.length + draft.added.length + picked.length > TALK_LIMITS.files) {
-      return setError(`발표자료는 ${TALK_LIMITS.files}개까지 올릴 수 있습니다.`);
-    }
+    if (kept.length + draft.added.length + picked.length > 1) return setError(ONE_TALK_FILE);
     update({ added: [...draft.added, ...picked] });
   };
 
@@ -809,9 +814,7 @@ function TalkUpload({
       latest = result.data;
     }
     for (const file of failed ? [] : next.added) {
-      setProgress(
-        next.added.length > 1 ? `올리는 중… (${sent + 1}/${next.added.length})` : "올리는 중…",
-      );
+      setProgress("올리는 중…");
       const result = await uploadTalkFile(accessToken, talk.id, file);
       if (!result.ok) {
         failed = result.message;
@@ -936,7 +939,13 @@ function TalkUpload({
                   href={storageDownloadUrl(file.path, file.name)}
                   size={file.bytes}
                   disabled={busy}
-                  onRemove={() => update({ drop: [...draft.drop, file.id] })}
+                  onRemove={() =>
+                    setRemoving({
+                      name: file.name,
+                      saved: true,
+                      remove: () => update({ drop: [...draft.drop, file.id] }),
+                    })
+                  }
                 />
               ))}
               {draft.added.map((file, index) => (
@@ -946,12 +955,18 @@ function TalkUpload({
                   size={file.size}
                   note="저장하면 올라갑니다"
                   disabled={busy}
-                  onRemove={() => update({ added: draft.added.filter((_, i) => i !== index) })}
+                  onRemove={() =>
+                    setRemoving({
+                      name: file.name,
+                      saved: false,
+                      remove: () => update({ added: draft.added.filter((_, i) => i !== index) }),
+                    })
+                  }
                 />
               ))}
             </ul>
           ) : null}
-          {kept.length + draft.added.length < TALK_LIMITS.files ? (
+          {!kept.length && !draft.added.length ? (
             <button
               type="button"
               disabled={busy}
@@ -968,24 +983,20 @@ function TalkUpload({
                 pick(event.dataTransfer.files);
               }}
               className={clsx(
-                "cursor-pointer rounded-control border border-dashed px-4 text-small transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                kept.length || draft.added.length ? "py-3" : "py-7",
+                "cursor-pointer rounded-control border border-dashed px-4 py-7 text-small transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                 dragging
                   ? "border-green-500 bg-green-50 text-ink"
                   : "border-line-strong text-muted hover:border-ink/40 hover:text-ink",
                 "data-invalid:border-danger data-invalid:text-danger",
               )}
             >
-              {kept.length || draft.added.length
-                ? "PDF 더 올리기"
-                : "PDF를 여기에 끌어 놓거나 눌러서 고르세요"}
+              PDF를 여기에 끌어 놓거나 눌러서 고르세요
             </button>
           ) : null}
           {fieldError("files", "발표자료를 PDF로 올려 주세요.")}
           <input
             ref={fileInput}
             type="file"
-            multiple
             accept="application/pdf,.pdf"
             className="sr-only"
             tabIndex={-1}
@@ -1028,6 +1039,24 @@ function TalkUpload({
           onConfirm={() => void reset()}
         >
           올린 발표자료를 지우고 제목과 키워드를 비웁니다. 지운 발표자료는 되살릴 수 없습니다.
+        </ConfirmDialog>
+      ) : null}
+      {removing ? (
+        <ConfirmDialog
+          title="발표자료를 내릴까요?"
+          confirmLabel="내리기"
+          tone="danger"
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            removing.remove();
+            setRemoving(null);
+          }}
+        >
+          <span className="font-semibold break-all text-ink">{removing.name}</span>
+          <br />
+          {removing.saved
+            ? "새 PDF를 고르고 저장하면 이 파일은 지워지고 되살릴 수 없습니다. 저장하기 전까지는 그대로 남아 있습니다."
+            : "고른 파일을 목록에서 뺍니다. 아직 올라가지 않은 파일입니다."}
         </ConfirmDialog>
       ) : null}
     </CenterPeek>

@@ -6,7 +6,8 @@ import { getProgramSession } from "@/actions/studio";
 import { BackLink } from "@/components/navigation/BackLink";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, type ProgramSlug } from "@/lib/studio/programs";
-import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
+import { sessionAnchor } from "@/lib/studio/timeline";
+import { useToday } from "@/lib/studio/use-today";
 
 import { OpenedSession } from "./OpenedSession";
 import { StudioGate } from "./StudioGate";
@@ -37,6 +38,7 @@ function SessionPage({
   memberId: string;
 }) {
   const [session, setSession] = useState(loaded);
+  const today = useToday();
   return (
     <>
       <BackLink
@@ -49,7 +51,7 @@ function SessionPage({
         <OpenedSession
           slug={slug}
           session={session}
-          now={todayInKorea()}
+          now={today}
           memberId={memberId}
           onChange={setSession}
         />

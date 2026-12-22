@@ -11,7 +11,8 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
-import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
+import { sessionAnchor, sessionsSoFar } from "@/lib/studio/timeline";
+import { useToday } from "@/lib/studio/use-today";
 
 import { ProgramSchedule } from "./ProgramSchedule";
 import { SeasonPart } from "./SeasonPart";
@@ -57,6 +58,7 @@ function ProgramList({
   viewer: string;
 }) {
   const router = useRouter();
+  const now = useToday();
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -66,8 +68,6 @@ function ProgramList({
   const wanted = params.get("season");
   const parsed = wanted ? parseSeasonName(wanted) : null;
   const wantedName = parsed ? seasonName(parsed.year, parsed.term) : null;
-  // One season at a time: the one asked for (even with nothing in it yet, so
-  // the address and the heading agree), else the program's newest.
   if (wantedName && !seasons.includes(wantedName) && parsed) {
     seasons.push(wantedName);
     seasons.sort((a, b) => {
@@ -76,22 +76,26 @@ function ProgramList({
       return newestFirst(x, y);
     });
   }
-  const season = wantedName && parsed ? wantedName : seasons[0];
-  const at = seasons.indexOf(season);
-  const older = seasons[at + 1];
-  const newer = seasons[at - 1];
-  const now = todayInKorea();
-  // The program's next session, whichever season it is in.
+  // The program's next session, whichever season it is in, and the one to turn
+  // to: that one, or the last when none is planned.
   const next = sessions
     .filter((session) => (session.until ?? session.date) >= now)
     .reduce<ProgramSession | null>((a, b) => (a && a.date <= b.date ? a : b), null);
-  const latest = sessions.reduce((a, b) => (a && a.date >= b.date ? a : b), sessions[0]);
+  const target =
+    next ?? sessions.reduce<ProgramSession | null>((a, b) => (a && a.date >= b.date ? a : b), null);
+  // One season at a time: the one asked for (even with nothing in it yet, so
+  // the address and the heading agree), else the one its next session is in.
+  const season = wantedName ?? target?.season ?? "";
+  const at = seasons.indexOf(season);
+  const older = seasons[at + 1];
+  const newer = seasons[at - 1];
   // Opened from the calendar at one session (#session-<date>): bring it into
   // view and mark it for a moment. Runs once the sessions are on the page.
   const [marked, setMarked] = useState<string | null>(null);
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    const row = id ? document.getElementById(id) : null;
+    // A session still to come has no card yet: its row in the schedule instead.
+    const row = id ? (document.getElementById(id) ?? document.getElementById(`${id}-row`)) : null;
     if (!row) return;
     row.scrollIntoView({ block: "center" });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the hash is only known in the browser
@@ -102,7 +106,7 @@ function ProgramList({
 
   const choose = (name: string) => router.replace(programHref(slug, name), { scroll: false });
 
-  if (!season) {
+  if (!season || !target) {
     return <EmptyNotice>아직 등록된 일정이 없습니다.</EmptyNotice>;
   }
 
@@ -110,10 +114,13 @@ function ProgramList({
     <div className="grid gap-8">
       {[season].map((season) => {
         const rows = sessions.filter((session) => session.season === season);
+        // A schedule lists every session, so the cards stop at the next one; without one
+        // (DeepIntoDeep) the cards are the schedule.
+        const shown = PROGRAMS[slug].lecture ? rows : sessionsSoFar(rows, now);
         // Cards as in a gallery, one a row on phones.
         const cards = (
           <ol className={clsx("grid gap-4", SESSION_COLUMNS[slug])}>
-            {rows.map((session) => (
+            {shown.map((session) => (
               <SessionCard
                 key={session.id}
                 slug={slug}
@@ -162,7 +169,8 @@ function ProgramList({
                   now={now}
                   viewer={viewer}
                   next={next}
-                  target={next ?? latest}
+                  target={target}
+                  marked={marked}
                   onSeason={choose}
                 />
                 <SeasonPart title="회차">{cards}</SeasonPart>

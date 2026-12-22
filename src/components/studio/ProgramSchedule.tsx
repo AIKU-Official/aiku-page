@@ -1,13 +1,21 @@
 "use client";
 
 import clsx from "clsx";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { PersonName } from "@/components/projects/PersonName";
 import { Pill } from "@/components/ui/Pill";
 import { formatDay } from "@/lib/activity/calendar";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { sessionAnchor } from "@/lib/studio/timeline";
 
 import { JumpButton } from "./JumpButton";
 import { SeasonPart } from "./SeasonPart";
@@ -41,6 +49,7 @@ export function ProgramSchedule({
   viewer,
   next,
   target,
+  marked,
   onSeason,
 }: {
   slug: ProgramSlug;
@@ -55,6 +64,8 @@ export function ProgramSchedule({
   next: ProgramSession | null;
   /** The session 다음 회차 goes to: the next one, or the program's last when none is planned. */
   target: ProgramSession;
+  /** The anchor (sessionAnchor) of a session just come to from the calendar, for a moment. */
+  marked: string | null;
   /** Shows another season. */
   onSeason: (season: string) => void;
 }) {
@@ -64,7 +75,10 @@ export function ProgramSchedule({
   const focus =
     rows.find((session) => session.id === next?.id) ??
     (last && (last.until ?? last.date) < now ? last : undefined);
-  const { scroller, body, frame, hidden, onScroll, showFocus } = useRowWindow(focus?.id);
+  const { scroller, body, frame, hidden, onScroll, showFocus } = useRowWindow(
+    focus?.id,
+    marked && `${marked}-row`,
+  );
   // Every presenter has a slot as wide as the season's longest name, so the first, second and
   // third ones stand under each other in every row.
   const slot = Math.max(
@@ -148,6 +162,7 @@ export function ProgramSchedule({
               {rows.map((session) => (
                 <tr
                   key={session.id}
+                  id={`${sessionAnchor(session.date)}-row`}
                   data-focus={session.id === focus?.id || undefined}
                   className={clsx(
                     "bg-(--row) align-baseline",
@@ -238,13 +253,16 @@ type Frame = {
   start: number;
 };
 
+const blink = (row: Element | null | undefined) =>
+  row?.animate({ opacity: [1, 0.35, 1] }, { duration: 600, easing: "ease-in-out" });
+
 /**
  * Keeps a table to the height of SHOWN_ROWS of its rows and opens it with the
  * row marked `data-focus` in the middle, as far as the table's ends allow, or
  * on its first rows when none is. Rows are measured, again whenever the table
  * changes size. `hidden` says on which sides there is more to scroll to.
  */
-function useRowWindow(focus: string | undefined) {
+function useRowWindow(focus: string | undefined, marked: string | null) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
@@ -296,13 +314,23 @@ function useRowWindow(focus: string | undefined) {
     look();
   }, [frame]);
 
+  // Come to at one session: its row in the middle instead.
+  useEffect(() => {
+    const box = scroller.current;
+    const row = marked ? body.current?.querySelector(`[id="${marked}"]`) : null;
+    if (!row || !box || !frame) return;
+    const at = row.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    box.scrollTop += (at.top + at.bottom) / 2 - (view.top + frame.head + view.bottom) / 2;
+    blink(row);
+  }, [marked, frame]);
+
   /** Brings that row back to the middle, with a blink so it is found even when nothing moves. */
   const showFocus = () => {
     // The page is moved to the table, not to the row: that would also move the table and stop it short.
     scroller.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     if (frame) scroller.current?.scrollTo({ top: frame.start, behavior: "smooth" });
-    const row = body.current?.querySelector("[data-focus]");
-    row?.animate({ opacity: [1, 0.35, 1] }, { duration: 600, easing: "ease-in-out" });
+    blink(body.current?.querySelector("[data-focus]"));
   };
 
   return { scroller, body, frame, hidden, onScroll: look, showFocus };
