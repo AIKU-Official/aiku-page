@@ -13,6 +13,7 @@ import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
+import { ProgramSchedule } from "./ProgramSchedule";
 import { SessionFace } from "./SessionFace";
 import { StudioGate } from "./StudioGate";
 
@@ -31,7 +32,7 @@ const SESSION_COLUMNS: Record<ProgramSlug, string> = {
 /**
  * One program, one season at a time (?season=26-2, kept in the address so a
  * link can open a season), moved between with arrows beside the season's
- * name; its sessions newest first.
+ * name; its schedule (not for DeepIntoDeep), then its sessions as cards, newest first.
  */
 export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
   return (
@@ -39,12 +40,21 @@ export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
       load={(token) => getProgramSessions(token, slug)}
       loading="일정을 불러오는 중입니다…"
     >
-      {(sessions) => <ProgramList slug={slug} sessions={sessions} />}
+      {(sessions, member) => <ProgramList slug={slug} sessions={sessions} viewer={member.id} />}
     </StudioGate>
   );
 }
 
-function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramSession[] }) {
+function ProgramList({
+  slug,
+  sessions,
+  viewer,
+}: {
+  slug: ProgramSlug;
+  sessions: ProgramSession[];
+  /** The signed-in member's id. */
+  viewer: string;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
@@ -94,8 +104,22 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
     <div className="grid gap-8">
       {[season].map((season) => {
         const rows = sessions.filter((session) => session.season === season);
+        // Cards as in a gallery, one a row on phones.
+        const cards = (
+          <ol className={clsx("grid gap-4", SESSION_COLUMNS[slug])}>
+            {rows.map((session) => (
+              <SessionCard
+                key={session.id}
+                slug={slug}
+                session={session}
+                now={now}
+                marked={marked === sessionAnchor(session.date)}
+              />
+            ))}
+          </ol>
+        );
         return (
-          <section key={season} className="grid gap-3" aria-label={season}>
+          <section key={season} className="grid gap-6 max-sm:gap-5" aria-label={season}>
             {/* The season's name between arrows in the program's colour (the page's
                 accent scope): left for the season before, right for the one after. */}
             <GroupHeading
@@ -120,22 +144,36 @@ function ProgramList({ slug, sessions }: { slug: ProgramSlug; sessions: ProgramS
             />
             {rows.length === 0 ? (
               <EmptyNotice>이 시즌에는 아직 일정이 없습니다.</EmptyNotice>
-            ) : null}
-            {/* Cards as in a gallery, one a row on phones. */}
-            <ol className={clsx("grid gap-4", SESSION_COLUMNS[slug])}>
-              {rows.map((session) => (
-                <SessionCard
-                  key={session.id}
-                  slug={slug}
-                  session={session}
-                  now={now}
-                  marked={marked === sessionAnchor(session.date)}
-                />
-              ))}
-            </ol>
+            ) : PROGRAMS[slug].lecture ? (
+              cards
+            ) : (
+              // The schedule and the sessions' cards, each under its own name and well apart.
+              <div className="grid gap-12 max-sm:gap-10">
+                <Part title="일정표">
+                  <ProgramSchedule
+                    slug={slug}
+                    season={season}
+                    sessions={rows}
+                    now={now}
+                    viewer={viewer}
+                  />
+                </Part>
+                <Part title="회차">{cards}</Part>
+              </div>
+            )}
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** One part of a season's page under its own small heading. */
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-subheading font-bold text-ink">{title}</h3>
+      {children}
     </div>
   );
 }
