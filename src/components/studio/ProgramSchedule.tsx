@@ -35,7 +35,8 @@ type Column = {
  * (Momentum). It is drawn from the same sessions as the cards under it, so
  * nothing is kept twice, and a row opens nothing: the cards open the sessions.
  * On the viewer's own rows a button opens the form of their talk, so that they
- * can upload long before the session has a card.
+ * can upload long before the session has a card; it stays in sight at the
+ * right however many tracks there are.
  * DeepIntoDeep has none. The next session is in the program's colour, and the
  * ones the viewer presents at are tinted lighter with it, their name in it.
  * A season longer than SHOWN_ROWS scrolls within that height, blurred towards
@@ -117,6 +118,9 @@ export function ProgramSchedule({
       }))
     : [{ key: "speakers", label: "발표자", cell: presenters((session) => session.talks) }];
 
+  // The viewer's upload buttons have a column of their own at the right, only in a season they present in.
+  const uploads = rows.some((session) => session.talks.some((talk) => talk.mine));
+
   const scrolls = Object.values(hidden).some(Boolean);
 
   return (
@@ -138,6 +142,7 @@ export function ProgramSchedule({
           aria-label={`${season} 일정표`}
           tabIndex={scrolls ? 0 : undefined}
           data-left={hidden.left || undefined}
+          data-right={hidden.right || undefined}
           className="group/table overflow-auto overscroll-x-contain"
           style={{ maxHeight: frame?.height ?? undefined }}
         >
@@ -159,6 +164,11 @@ export function ProgramSchedule({
                     <span title={column.title}>{column.label}</span>
                   </Heading>
                 ))}
+                {uploads ? (
+                  <Heading className={clsx(UPLOAD_CELL, "z-3 [--row:var(--color-surface-soft)]")}>
+                    <span className="sr-only">내 발표</span>
+                  </Heading>
+                ) : null}
               </tr>
             </thead>
             <tbody
@@ -198,7 +208,7 @@ export function ProgramSchedule({
                       session.id === next?.id ? "font-semibold text-green-800" : "text-body",
                     )}
                   >
-                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="inline-flex items-center gap-x-2">
                       <span className="whitespace-nowrap">{formatDay(session.date)}</span>
                       {session.id === next?.id ? (
                         // On phones the row's colour says it, so the row stays one line.
@@ -221,23 +231,20 @@ export function ProgramSchedule({
                       </span>
                     ) : null}
                   </td>
-                  {columns.map((column, i) => (
+                  {columns.map((column) => (
                     <td key={column.key} className={clsx(CELL, "text-ink")}>
-                      {i === columns.length - 1 ? (
-                        // At the row's right end, beside the names' own room.
-                        <span className="flex items-center justify-between gap-6">
-                          {column.cell(session)}
-                          <OwnTalks
-                            session={session}
-                            onUpload={onUpload}
-                            className="-my-1 flex max-sm:hidden"
-                          />
-                        </span>
-                      ) : (
-                        column.cell(session)
-                      )}
+                      {column.cell(session)}
                     </td>
                   ))}
+                  {uploads ? (
+                    <td className={clsx(CELL, UPLOAD_CELL, "z-1 bg-(--row) align-middle")}>
+                      <OwnTalks
+                        session={session}
+                        onUpload={onUpload}
+                        className="-my-1 flex justify-end"
+                      />
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -247,7 +254,10 @@ export function ProgramSchedule({
           <>
             <Fade edge="top" style={{ top: frame.head }} shown={hidden.above} />
             <Fade edge="bottom" style={{ bottom: 0 }} shown={hidden.below} />
-            <Fade edge="right" style={{ right: 0 }} head={frame.head} shown={hidden.right} />
+            {/* Beside the upload column, that column's own fade does this. */}
+            <div className={clsx("contents", uploads && "sm:hidden")}>
+              <Fade edge="right" style={{ right: 0 }} head={frame.head} shown={hidden.right} />
+            </div>
           </>
         ) : null}
       </div>
@@ -435,6 +445,14 @@ function Fade({
  */
 const PINNED_FADE =
   "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-(--row) after:to-transparent after:mask-r-from-30% after:opacity-0 after:backdrop-blur-[2px] after:transition-opacity after:duration-200 group-data-left/table:after:opacity-100";
+
+/**
+ * The column of the upload buttons: it stays at the right however many tracks
+ * there are, and the names pass under it with PINNED_FADE's fade, mirrored. On
+ * phones it is left out, the button being under the day there.
+ */
+const UPLOAD_CELL =
+  "sticky right-0 w-px whitespace-nowrap max-sm:hidden before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-(--row) before:to-transparent before:mask-l-from-30% before:opacity-0 before:backdrop-blur-[2px] before:transition-opacity before:duration-200 group-data-right/table:before:opacity-100";
 
 const CELL = "px-5 py-3 max-sm:px-2.5 max-sm:py-2.5 max-sm:first:pl-4 max-sm:last:pr-4";
 
