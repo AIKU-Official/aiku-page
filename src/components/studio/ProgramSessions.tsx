@@ -14,6 +14,7 @@ import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/stud
 import { sessionAnchor, todayInKorea } from "@/lib/studio/timeline";
 
 import { ProgramSchedule } from "./ProgramSchedule";
+import { SeasonPart } from "./SeasonPart";
 import { SessionFace } from "./SessionFace";
 import { StudioGate } from "./StudioGate";
 
@@ -80,6 +81,11 @@ function ProgramList({
   const older = seasons[at + 1];
   const newer = seasons[at - 1];
   const now = todayInKorea();
+  // The program's next session, whichever season it is in.
+  const next = sessions
+    .filter((session) => (session.until ?? session.date) >= now)
+    .reduce<ProgramSession | null>((a, b) => (a && a.date <= b.date ? a : b), null);
+  const latest = sessions.reduce((a, b) => (a && a.date >= b.date ? a : b), sessions[0]);
   // Opened from the calendar at one session (#session-<date>): bring it into
   // view and mark it for a moment. Runs once the sessions are on the page.
   const [marked, setMarked] = useState<string | null>(null);
@@ -149,33 +155,22 @@ function ProgramList({
             ) : (
               // The schedule and the sessions' cards, each under its own name, a rule between them.
               <div className="grid gap-10 divide-y divide-line max-sm:gap-8 [&>*:not(:last-child)]:pb-10 max-sm:[&>*:not(:last-child)]:pb-8">
-                <Part title="일정표">
-                  <ProgramSchedule
-                    slug={slug}
-                    season={season}
-                    sessions={rows}
-                    now={now}
-                    viewer={viewer}
-                  />
-                </Part>
-                <Part title="회차">{cards}</Part>
+                <ProgramSchedule
+                  slug={slug}
+                  season={season}
+                  sessions={rows}
+                  now={now}
+                  viewer={viewer}
+                  next={next}
+                  target={next ?? latest}
+                  onSeason={choose}
+                />
+                <SeasonPart title="회차">{cards}</SeasonPart>
               </div>
             )}
           </section>
         );
       })}
-    </div>
-  );
-}
-
-/** One part of a season's page under its own heading, a step below the season's name. */
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-4 max-sm:gap-3">
-      <h3 className="text-[1.5rem] leading-[1.3] font-bold tracking-[-0.025em] text-ink max-sm:text-[1.3125rem]">
-        {title}
-      </h3>
-      {children}
     </div>
   );
 }

@@ -1,15 +1,16 @@
 "use client";
 
 import clsx from "clsx";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { PersonName } from "@/components/projects/PersonName";
 import { Pill } from "@/components/ui/Pill";
 import { formatDay } from "@/lib/activity/calendar";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
-import { PROGRAMS, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
+import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+
+import { JumpButton } from "./JumpButton";
+import { SeasonPart } from "./SeasonPart";
 
 /** The table's columns after the number and the date: a heading, and what a session puts under it. */
 type Column = {
@@ -21,13 +22,15 @@ type Column = {
 
 /**
  * A season's schedule at a glance, first session first: which number is on
- * which day and who presents. It is drawn from the same sessions as the cards
- * under it, so nothing is kept twice. A run with tracks (Momentum) has a column
- * per track. DeepIntoDeep has no schedule; its cards say as much.
- * The next session is in the program's colour, and so is the viewer's own
- * name. A row opens the session's page where the program has them, as its card
- * does. A season longer than SHOWN_ROWS scrolls within that height, blurred
- * towards the edges, and opens with the next session in the middle.
+ * which day and who presents, with a column per track where the run has tracks
+ * (Momentum). It is drawn from the same sessions as the cards under it, so
+ * nothing is kept twice, and it is only read: the cards open the sessions.
+ * DeepIntoDeep has none. The next session is in the program's colour, and the
+ * ones the viewer presents at are tinted lighter with it, their name in it.
+ * A season longer than SHOWN_ROWS scrolls within that height, blurred towards
+ * the edges, and opens with the next session in the middle, or the last
+ * one when none is planned; 다음 회차 brings it
+ * back there, from another season too.
  */
 export function ProgramSchedule({
   slug,
@@ -35,6 +38,9 @@ export function ProgramSchedule({
   sessions,
   now,
   viewer,
+  next,
+  target,
+  onSeason,
 }: {
   slug: ProgramSlug;
   season: string;
@@ -44,12 +50,20 @@ export function ProgramSchedule({
   now: string;
   /** The signed-in member's id. */
   viewer: string;
+  /** The program's next session, in this season or another; null when none is planned. */
+  next: ProgramSession | null;
+  /** The session 다음 회차 goes to: the next one, or the program's last when none is planned. */
+  target: ProgramSession;
+  /** Shows another season. */
+  onSeason: (season: string) => void;
 }) {
-  const router = useRouter();
-  const { scroller, body, frame, hidden, onScroll } = useRowWindow();
   const rows = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
-  const next = rows.find((session) => (session.until ?? session.date) >= now);
-  const opens = PROGRAMS[slug].sessionPage;
+  // The row the table opens on: the next session, or the last one once the season is over.
+  const last = rows.at(-1);
+  const focus =
+    rows.find((session) => session.id === next?.id) ??
+    (last && (last.until ?? last.date) < now ? last : undefined);
+  const { scroller, body, frame, hidden, onScroll, showFocus } = useRowWindow(focus?.id);
   const names = (talks: ProgramTalk[], session: ProgramSession) => (
     <Presenters talks={talks} viewer={viewer} upcoming={session.date >= now} />
   );
@@ -68,107 +82,113 @@ export function ProgramSchedule({
     : [{ key: "speakers", label: "발표자", cell: (session) => names(session.talks, session) }];
 
   return (
-    <div className="relative isolate overflow-hidden rounded-card border border-line bg-surface">
-      <div
-        ref={scroller}
-        onScroll={onScroll}
-        role={frame ? "region" : undefined}
-        aria-label={frame ? `${season} 일정표` : undefined}
-        tabIndex={frame ? 0 : undefined}
-        className="overflow-auto"
-        style={{ maxHeight: frame?.height }}
-      >
-        <table className="w-full border-separate border-spacing-0 text-left text-[0.9375rem]">
-          <caption className="sr-only">{`${season} ${PROGRAMS[slug].label} 일정표`}</caption>
-          <thead>
-            <tr className="text-small text-muted">
-              <Heading className="w-24 max-sm:w-px">회차</Heading>
-              <Heading className="w-52 max-sm:w-px">날짜</Heading>
-              {columns.map((column) => (
-                <Heading key={column.key}>
-                  <span title={column.title}>{column.label}</span>
-                </Heading>
-              ))}
-            </tr>
-          </thead>
-          <Spacer height={frame?.above} />
-          <tbody
-            ref={body}
-            className="[&>tr:not(:first-child)>*]:border-t [&>tr:not(:first-child)>*]:border-soft-line"
-          >
-            {rows.map((session) => (
-              <tr
-                key={session.id}
-                data-next={session === next || undefined}
-                onClick={opens ? () => router.push(sessionHref(slug, session.id)) : undefined}
-                className={clsx(
-                  "align-baseline transition-colors",
-                  session === next ? "bg-green-100" : opens && "hover:bg-surface-soft",
-                  opens && "cursor-pointer",
-                )}
-              >
-                <th
-                  scope="row"
-                  className={clsx(
-                    CELL,
-                    "font-semibold whitespace-nowrap tabular-nums",
-                    session === next ? "text-green-800" : "text-ink",
-                  )}
-                >
-                  {opens ? (
-                    <Link
-                      href={sessionHref(slug, session.id)}
-                      onClick={(event) => event.stopPropagation()}
-                      className="rounded-sm underline-offset-4 hover:underline"
-                    >
-                      {session.title}
-                    </Link>
-                  ) : (
-                    session.title
-                  )}
-                </th>
-                <td
-                  className={clsx(
-                    CELL,
-                    "tabular-nums",
-                    session === next ? "font-semibold text-green-800" : "text-body",
-                  )}
-                >
-                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="whitespace-nowrap">{formatDay(session.date)}</span>
-                    {session === next ? (
-                      // On phones the row's colour says it, so the row stays one line.
-                      <span className="inline-flex max-sm:hidden">
-                        <Pill tone="bg-green-700 text-surface">
-                          {session.date === now ? "오늘" : "다음"}
-                        </Pill>
-                      </span>
-                    ) : null}
-                  </span>
-                  {session.note ? (
-                    <span className="block text-small font-normal text-muted">{session.note}</span>
-                  ) : null}
-                </td>
+    <SeasonPart
+      title="일정표"
+      action={
+        <JumpButton
+          onClick={() => (target.season === season ? showFocus() : onSeason(target.season))}
+        >
+          다음 회차
+        </JumpButton>
+      }
+    >
+      <div className="relative isolate overflow-hidden rounded-card border border-line bg-surface">
+        <div
+          ref={scroller}
+          onScroll={onScroll}
+          role={frame ? "region" : undefined}
+          aria-label={frame ? `${season} 일정표` : undefined}
+          tabIndex={frame ? 0 : undefined}
+          className="overflow-auto"
+          style={{ maxHeight: frame?.height }}
+        >
+          <table className="w-full border-separate border-spacing-0 text-left text-[0.9375rem]">
+            <caption className="sr-only">{`${season} ${PROGRAMS[slug].label} 일정표`}</caption>
+            <thead>
+              <tr className="text-small text-muted">
+                <Heading className="w-24 max-sm:w-px">회차</Heading>
+                <Heading className="w-52 max-sm:w-px">날짜</Heading>
                 {columns.map((column) => (
-                  <td key={column.key} className={clsx(CELL, "text-ink")}>
-                    {column.cell(session)}
-                  </td>
+                  <Heading key={column.key}>
+                    <span title={column.title}>{column.label}</span>
+                  </Heading>
                 ))}
               </tr>
-            ))}
-          </tbody>
-          <Spacer height={frame?.below} />
-        </table>
+            </thead>
+            <Spacer height={frame?.above} />
+            <tbody
+              ref={body}
+              className="[&>tr:not(:first-child)>*]:border-t [&>tr:not(:first-child)>*]:border-soft-line"
+            >
+              {rows.map((session) => (
+                <tr
+                  key={session.id}
+                  data-focus={session.id === focus?.id || undefined}
+                  className={clsx(
+                    "align-baseline",
+                    session.id === next?.id
+                      ? "bg-green-200"
+                      : presents(session, viewer) && "bg-green-100",
+                  )}
+                >
+                  <th
+                    scope="row"
+                    className={clsx(
+                      CELL,
+                      "font-semibold whitespace-nowrap tabular-nums",
+                      session.id === next?.id ? "text-green-800" : "text-ink",
+                    )}
+                  >
+                    {session.title}
+                  </th>
+                  <td
+                    className={clsx(
+                      CELL,
+                      "tabular-nums",
+                      session.id === next?.id ? "font-semibold text-green-800" : "text-body",
+                    )}
+                  >
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="whitespace-nowrap">{formatDay(session.date)}</span>
+                      {session.id === next?.id ? (
+                        // On phones the row's colour says it, so the row stays one line.
+                        <span className="inline-flex max-sm:hidden">
+                          <Pill tone="bg-green-700 text-surface">
+                            {session.date === now ? "오늘" : "다음"}
+                          </Pill>
+                        </span>
+                      ) : null}
+                    </span>
+                    {session.note ? (
+                      <span className="block text-small font-normal text-muted">
+                        {session.note}
+                      </span>
+                    ) : null}
+                  </td>
+                  {columns.map((column) => (
+                    <td key={column.key} className={clsx(CELL, "text-ink")}>
+                      {column.cell(session)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+            <Spacer height={frame?.below} />
+          </table>
+        </div>
+        {frame ? (
+          <>
+            <Fade edge="top" offset={frame.head} shown={hidden.above} />
+            <Fade edge="bottom" shown={hidden.below} />
+          </>
+        ) : null}
       </div>
-      {frame ? (
-        <>
-          <Fade edge="top" offset={frame.head} shown={hidden.above} />
-          <Fade edge="bottom" shown={hidden.below} />
-        </>
-      ) : null}
-    </div>
+    </SeasonPart>
   );
 }
+
+const presents = (session: ProgramSession, member: string) =>
+  session.talks.some((talk) => talk.speakers.some((person) => person.member?.id === member));
 
 /** How many sessions the table shows at once; a longer season scrolls. */
 const SHOWN_ROWS = 7;
@@ -186,11 +206,11 @@ type Frame = {
 
 /**
  * Keeps a table to the height of SHOWN_ROWS of its rows and opens it with the
- * row marked `data-next` in the middle, or at the top when none is. Rows differ
+ * row marked `data-focus` in the middle, or on its first rows when none is. Rows differ
  * in height (names wrap on phones), so they are measured, again whenever the
  * table changes size. `frame` is null when every row fits.
  */
-function useRowWindow() {
+function useRowWindow(focus: string | undefined) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
@@ -206,7 +226,7 @@ function useRowWindow() {
       let found: Frame | null = null;
       if (count > SHOWN_ROWS) {
         const shown = (all.height / count) * SHOWN_ROWS;
-        const next = rows.querySelector("[data-next]")?.getBoundingClientRect();
+        const next = rows.querySelector("[data-focus]")?.getBoundingClientRect();
         const start = next ? next.top - all.top + next.height / 2 - shown / 2 : 0;
         const above = Math.max(0, -start);
         found = {
@@ -223,7 +243,7 @@ function useRowWindow() {
     const observer = new ResizeObserver(measure);
     observer.observe(rows);
     return () => observer.disconnect();
-  }, []);
+  }, [focus]);
 
   const look = (within: Frame) => {
     const box = scroller.current;
@@ -239,7 +259,16 @@ function useRowWindow() {
     look(frame);
   }, [frame]);
 
-  return { scroller, body, frame, hidden, onScroll: () => frame && look(frame) };
+  /** Brings that row back to the middle, with a blink so it is found even when nothing moves. */
+  const showFocus = () => {
+    // The page is moved to the table, not to the row: that would also move the table and stop it short.
+    scroller.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (frame) scroller.current?.scrollTo({ top: frame.start, behavior: "smooth" });
+    const row = body.current?.querySelector("[data-focus]");
+    row?.animate({ opacity: [1, 0.35, 1] }, { duration: 600, easing: "ease-in-out" });
+  };
+
+  return { scroller, body, frame, hidden, onScroll: () => frame && look(frame), showFocus };
 }
 
 /** Empty room before the first row or after the last. */

@@ -13,6 +13,7 @@ import {
 import type { StudioEvent } from "@/actions/studio";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 import { EventPill } from "@/components/studio/EventPill";
+import { JumpButton } from "@/components/studio/JumpButton";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
@@ -173,13 +174,7 @@ export function StudioTimeline({
           >
             <ChevronLeftIcon className="size-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => scrollToDay(weekStart(today))}
-            className="rounded-full border border-line px-3 py-1 text-label font-semibold text-body hover:bg-surface-soft"
-          >
-            이번 주
-          </button>
+          <JumpButton onClick={() => scrollToDay(weekStart(today))}>이번 주</JumpButton>
           <button
             type="button"
             aria-label="다음 주"
