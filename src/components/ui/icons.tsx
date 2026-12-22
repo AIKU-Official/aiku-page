@@ -241,3 +241,11 @@ export const WarningIcon = (props: IconProps) => (
     <path d="M12 16.7h.01" />
   </svg>
 );
+
+/** A closed padlock: only some people see this. */
+export const LockIcon = (props: IconProps) => (
+  <svg {...base} strokeWidth={2} {...props}>
+    <rect x="5" y="11" width="14" height="9.5" rx="2.2" />
+    <path d="M8 11V7.8a4 4 0 0 1 8 0V11" />
+  </svg>
+);

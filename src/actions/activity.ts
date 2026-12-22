@@ -6,7 +6,8 @@ import { type AttendanceStatus, type AttendanceKind } from "@/lib/activity/calen
 import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
 import { isOb } from "@/lib/members/studio";
-import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
+import { pointsPeriod, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
+import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 export type ActivitySession = {
@@ -49,7 +50,7 @@ export type MyActivity = {
    * and their profile has no attendance panel.
    */
   ob: boolean;
-  /** Every semester the member has a record in, newest first. */
+  /** This semester, and every other one the member has a record in, newest first. */
   semesters: ActivitySemester[];
 };
 
@@ -69,7 +70,7 @@ const DAY_ORDER: Record<AttendanceKind, number> = {
  * A member's attendance and points, for that member or an admin only. The
  * viewer is taken from the access token, never from the request; an admin is
  * a current officer with an admin session. There is no public variant.
- * No semesters when there is nothing to show yet, and none for OB members.
+ * No semesters for OB members.
  */
 export async function getActivity(
   accessToken: unknown,
@@ -116,10 +117,13 @@ export async function getActivity(
 
     const semesterOfSeason = (seasonId: string | null) =>
       seasonId ? semesterBySeason.get(seasonId) : undefined;
-    // Totals reset each semester, so every semester is its own page.
+    const now = seasonOfDate(todayInKorea());
+    // Totals reset each semester, so every semester is its own page; this one
+    // is there from its first day, at zero.
     const semesters = [
       ...new Set(
         [
+          pointsPeriod(now.year, now.term).seasons.join(" · "),
           ...attended.map((mark) => semesterOfSeason(mark.activity_sessions.season_id)),
           ...earned.map((entry) => semesterOfSeason(entry.season_id)),
         ].filter((value): value is string => Boolean(value)),
