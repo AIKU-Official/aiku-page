@@ -199,7 +199,7 @@ export function StudioTimeline({
           }}
         >
           {/* Under the lanes, in greys only so the programs' colours stay the
-              only colour: past days washed light grey, a rule at each week,
+              only colour: past days washed darker, a rule at each week,
               a hairline under each lane, and today as a thin dark line. */}
           {days.map((day, i) => (
             <div
@@ -208,10 +208,10 @@ export function StudioTimeline({
               className={clsx(
                 // Rules a step darker over the past wash, so they stay one with it.
                 day.weekday === 1 &&
-                  (day.iso < today ? "border-l border-line" : "border-l border-soft-line"),
+                  (day.iso < today ? "border-l border-past-line" : "border-l border-soft-line"),
                 // The wash fades out over the last day before today rather than stopping at a line.
-                day.iso < addDays(today, -1) && "bg-surface-soft",
-                day.iso === addDays(today, -1) && "bg-linear-to-r from-surface-soft to-transparent",
+                day.iso < addDays(today, -1) && "bg-past",
+                day.iso === addDays(today, -1) && "bg-linear-to-r from-past to-transparent",
               )}
               style={{ gridRow: `2 / ${lanes.length + 2}`, gridColumn: i + 2 }}
             />
@@ -234,14 +234,14 @@ export function StudioTimeline({
                     <div
                       key={`past-rule-${lane.label}`}
                       aria-hidden="true"
-                      className="h-px self-end bg-line"
+                      className="h-px self-end bg-past-line"
                       style={{ gridRow: row + 2, gridColumn: `2 / ${pastEnd - 1}` }}
                     />
                   ) : null,
                   <div
                     key={`past-fade-${lane.label}`}
                     aria-hidden="true"
-                    className="h-px self-end bg-linear-to-r from-line to-transparent"
+                    className="h-px self-end bg-linear-to-r from-past-line to-transparent"
                     style={{ gridRow: row + 2, gridColumn: pastEnd - 1 }}
                   />,
                 ])

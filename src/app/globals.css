@@ -66,6 +66,10 @@
   --color-surface: #ffffff;
   --color-surface-soft: #f6f6f6; /* +96% white */
 
+  /* Days gone by on the calendar, and the rules over them: darker than the surface in both themes. */
+  --color-past: #f6f6f6;
+  --color-past-line: #e2e2e2;
+
   /* The dimmed page behind a peek or dialog. */
   --color-scrim: rgb(29 29 29 / 0.35);
 
@@ -245,6 +249,9 @@
   --color-soft-line: #282828;
   --color-surface: #161616;
   --color-surface-soft: #202020;
+
+  --color-past: #0a0a0a;
+  --color-past-line: #1f1f1f;
 
   --color-scrim: rgb(0 0 0 / 0.6);
   --color-avatar: #2c2e32;
