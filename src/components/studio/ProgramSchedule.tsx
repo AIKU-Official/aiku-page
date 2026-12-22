@@ -183,9 +183,9 @@ export function ProgramSchedule({
                   className={clsx(
                     "bg-(--row) align-baseline",
                     session.id === next?.id
-                      ? "[--row:var(--color-green-200)]"
+                      ? "[--row:color-mix(in_srgb,var(--color-green-200)_60%,var(--color-surface))]"
                       : presents(session, viewer)
-                        ? "[--row:var(--color-green-100)]"
+                        ? "[--row:color-mix(in_srgb,var(--color-green-100)_65%,var(--color-surface))]"
                         : "[--row:var(--color-surface)]",
                   )}
                 >
