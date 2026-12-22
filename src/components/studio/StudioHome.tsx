@@ -14,9 +14,8 @@ import { StudioGate } from "./StudioGate";
 import { StudioTimeline } from "./StudioTimeline";
 
 /**
- * The first page of AIKU Studio: what is coming up and the current season's
- * programs. Only 주니어, 시니어
- * and 활동 OB get past the notices.
+ * The first page of AIKU Studio: what is coming up, and a card to each
+ * program and to Projects. Only 주니어, 시니어 and 활동 OB get past the notices.
  */
 export function StudioHome() {
   return (
@@ -66,9 +65,10 @@ function Dashboard({ data }: { data: StudioHomeData }) {
     <div className="grid gap-12 max-sm:gap-9">
       <StudioTimeline events={events} programs={programs} today={today} />
 
-      <section className="grid gap-4" aria-labelledby="studio-season">
-        <h2 id="studio-season" className="text-heading text-ink">
-          {season}
+      <section className="grid gap-4" aria-labelledby="studio-shortcuts">
+        {/* No season in the title: each card is in its own newest season and names it. */}
+        <h2 id="studio-shortcuts" className="text-heading text-ink">
+          바로가기
         </h2>
         {/* The member's programs and Projects in one row; two a row below that, the last across if odd. */}
         <ul
