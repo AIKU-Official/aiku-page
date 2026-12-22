@@ -58,7 +58,7 @@ export function MyActivity({ memberId }: { memberId: string }) {
   if (ob) return null;
   if (!activity) return null;
   return (
-    <section className="grid gap-4 border-t border-soft-line pt-6" aria-label="내 출결과 상벌점">
+    <section className="grid gap-4 border-t border-soft-line pt-6" aria-label="내 출결과 활동 점수">
       {/* The period (two seasons) and the note each stay on one line; in a
           narrow column the note moves under the period. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -190,7 +190,7 @@ function PointsButton({ activity }: { activity: Activity }) {
         onClick={() => setOpen(true)}
         className="flex h-11 items-center justify-between rounded-control border border-line bg-surface px-4 text-small font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-soft"
       >
-        상벌점 내역
+        활동 점수 내역
         <span
           className={clsx(
             "tabular-nums",
@@ -206,7 +206,7 @@ function PointsButton({ activity }: { activity: Activity }) {
       </button>
       {open ? (
         <CenterPeek
-          label="상벌점 내역"
+          label="활동 점수 내역"
           origin={() => button.current?.getBoundingClientRect()}
           originRadius="10px"
           onClose={() => setOpen(false)}
@@ -229,7 +229,7 @@ function PointsPanel({ activity }: { activity: Activity }) {
     <div data-peek-panel-only className="grid gap-5">
       <div>
         <p className="text-label font-semibold tracking-[0.08em] text-muted uppercase">
-          {activity.semester} 상벌점
+          {activity.semester} 활동 점수
         </p>
         <p
           className={clsx(
@@ -241,7 +241,7 @@ function PointsPanel({ activity }: { activity: Activity }) {
         </p>
         {activity.atRisk ? (
           <p className="mt-2 rounded-control bg-danger-soft px-3 py-2 text-small text-danger">
-            누적 상벌점이 -5점 이하라 이번 기간의 재이수 기준에 해당합니다.
+            누적 활동 점수가 -5점 이하라 이번 기간의 재이수 기준에 해당합니다.
           </p>
         ) : null}
       </div>
@@ -268,7 +268,7 @@ function PointsPanel({ activity }: { activity: Activity }) {
           ))}
         </ul>
       ) : (
-        <p className="text-small text-muted">이 기간의 상벌점 기록이 없습니다.</p>
+        <p className="text-small text-muted">이 기간의 활동 점수 기록이 없습니다.</p>
       )}
       <p className="text-label text-muted">
         점수는 두 시즌(한 학기)마다 0점으로 초기화됩니다. 기록이 잘못되었으면 운영진에게 알려주세요.

@@ -53,7 +53,7 @@ export function CurriculumSections() {
             </figure>
             <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1 max-sm:gap-3">
               <TrackCard label="Track 1" title="Junior 0.5년 + Senior 0.5년">
-                딥러닝 입문 단계인 주니어로 반년 동안 지정된 교육과 활동을 이수합니다. 활동점수가
+                딥러닝 입문 단계인 주니어로 반년 동안 지정된 교육과 활동을 이수합니다. 활동 점수가
                 기준을 넘으면 시니어로 승급해 남은 반년을 시니어로 활동합니다.
               </TrackCard>
               <TrackCard label="Track 2" title="Senior 1년">
@@ -101,7 +101,7 @@ export function CurriculumSections() {
       <Section>
         <div className="site-container">
           <SectionHead eyebrow="Regular Activities" title="AIKU 정기활동">
-            모든 정기활동과 필수 행사는 대면으로 진행하며 참석이 원칙입니다. 출결은 활동점수로
+            모든 정기활동과 필수 행사는 대면으로 진행하며 참석이 원칙입니다. 출결은 활동 점수로
             관리합니다.
           </SectionHead>
           <div className="grid gap-5 max-sm:gap-3" role="group" aria-label="AIKU 주간 활동">

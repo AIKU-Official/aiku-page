@@ -58,7 +58,7 @@ $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_
           'generations_add', 'history_list', 'history_undo', 'members_add', 'members_find',
           'members_get', 'members_remove', 'members_roster', 'members_update', 'news_add',
           'news_list', 'news_remove', 'news_update', 'points_add', 'points_at_risk',
-          'points_remove', 'points_rules', 'points_summary', 'positions_list',
+          'points_remove', 'points_reset', 'points_rules', 'points_summary', 'positions_list',
           'positions_remove', 'positions_set', 'projects_add', 'projects_get', 'projects_list',
           'projects_files_set', 'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add',
           'recruitments_remove', 'recruitments_update', 'schedule_get', 'schedule_set', 'seasons_add', 'seasons_resolve',

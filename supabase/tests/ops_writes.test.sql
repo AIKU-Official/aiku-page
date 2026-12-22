@@ -146,7 +146,7 @@ select is(
   pg_temp.dry_run($$ ops.points_add('00000000-0000-4000-8000-0000000000b1',
     '{"members":"테스트회원, 테스트동명(98)","points":-1,"title":"dry","date":"2098-09-10","dry_run":true}') $$)
     - 'event' - 'members',
-  '{"dry_run": true, "count": 2, "points_each": -1.0, "rule": "운영진 벌점", "title": "dry",
+  '{"dry_run": true, "count": 2, "points_each": -1.0, "rule": "운영진 감점", "title": "dry",
     "date": "2098-09-10", "season": "98-2", "rows_changed": 3,
     "tables": ["point_event_members", "point_events"]}'::jsonb,
   'the dry run''s DETAIL holds the plan: who, how much, how many rows, which tables');
@@ -173,7 +173,7 @@ insert into results
 select 'named', ops.points_add('00000000-0000-4000-8000-0000000000b1',
   '{"members":"테스트회원, 테스트동명 98기","points":-1,"title":"지각","date":"2098-09-10"}');
 select is((select result - 'event' - 'members' - 'batch' from results where step = 'named'),
-  '{"dry_run": false, "count": 2, "points_each": -1.0, "rule": "운영진 벌점", "title": "지각",
+  '{"dry_run": false, "count": 2, "points_each": -1.0, "rule": "운영진 감점", "title": "지각",
     "date": "2098-09-10", "season": "98-2", "rows_changed": 3,
     "tables": ["point_event_members", "point_events"]}'::jsonb,
   'a real run answers the result, the rows it changed and its tables');

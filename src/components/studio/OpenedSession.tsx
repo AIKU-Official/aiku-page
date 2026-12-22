@@ -110,7 +110,7 @@ function WrittenSession({
           <h2 className="text-heading font-bold text-ink">리뷰</h2>
           <p className="mt-1 text-small text-muted">
             {open
-              ? "리뷰할 발표를 골라 적어 주시면 쓰는 대로 자동 저장되고, 좋은 리뷰는 평가를 거쳐 상점을 받을 수 있습니다."
+              ? "리뷰할 발표를 골라 적어 주시면 쓰는 대로 자동 저장되고, 좋은 리뷰는 평가를 거쳐 활동 점수를 받을 수 있습니다."
               : `리뷰는 이 회차 당일인 ${formatDay(session.date)}부터 쓸 수 있습니다.`}
           </p>
         </div>

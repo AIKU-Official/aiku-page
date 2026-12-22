@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Loads 26-2 attendance and activity points into Supabase.
+"""Loads 26-2 attendance into Supabase.
 
     python3 scripts/import-activity.py .env.local            # dry run: report only
     python3 scripts/import-activity.py .env.local --apply    # write
@@ -9,13 +9,14 @@ Sources:
     workbook (DeepIntoDeep, Seminar, Momentum, 행사, 뒷풀이 tabs), parsed from
     its .xlsx export. Only columns with a date or event header are read.
   * The AIKU Notion "상벌점 내역" database (NOTION_TOKEN), the official points
-    ledger. Its attendance penalties set the status of that member in that
-    session, overriding the sheet; its other entries become point events.
-    "우수 프로젝트" entries are not imported, because those points are derived
-    from the project records; the import only checks that they agree.
+    ledger of the time. Its attendance penalties set the status of that member
+    in that session, overriding the sheet. Its other entries are not imported:
+    activity points (활동 점수) started again from zero after 26-2
+    (seasons.counts_points), so they must not come back. The import only
+    checks that its "우수 프로젝트" entries agree with the project records.
 
-Sessions are keyed by kind and date, point events by their Notion page id, so
-running this again updates rather than duplicates. Names are matched to the
+Sessions are keyed by kind and date, so running this again updates rather than
+duplicates. Names are matched to the
 roster exactly; the aliases below are spelling fixes and are reported.
 """
 import datetime
@@ -44,9 +45,9 @@ NOTION_SESSIONS = {
 }
 TYPE_KIND = {"세미나/모멘텀": "seminar", "D2D": "deepintodeep", "필수 행사": "event",
              "필수 뒤풀이": "afterparty", "필수 뒷풀이": "afterparty"}
-MANUAL_RULES = {"특별 행사 참여": "special_event", "D2D 강의 진행": "deepintodeep_lecture",
-                "스터디 참여 (스터디원)": "study_member", "스터디 참여 (스터디장)": "study_leader",
-                "세미나 리뷰 MVP": "seminar_mvp"}
+# Ledger entries that were points given by hand, not attendance: skipped.
+MANUAL_KINDS = {"특별 행사 참여", "D2D 강의 진행", "스터디 참여 (스터디원)", "스터디 참여 (스터디장)",
+                "세미나 리뷰 MVP"}
 KIND_TITLE = {"deepintodeep": "DeepIntoDeep", "seminar": "Seminar", "momentum": "Momentum"}
 
 
@@ -158,7 +159,6 @@ def notion_session(title):
     raise SystemExit(f"Unknown ledger title: {title}")
 
 
-events = []        # point events to write
 penalised = set()  # (kind, day, member) the ledger penalised
 for r in rows:
     p = r["properties"]
@@ -169,12 +169,7 @@ for r in rows:
     if kind_label == "우수 프로젝트":
         report["project_check"].append((title, points, len(members)))
         continue
-    if kind_label in MANUAL_RULES:
-        rule = MANUAL_RULES[kind_label]
-        unit = {"special_event": 1, "deepintodeep_lecture": 2, "study_member": 1, "study_leader": 2, "seminar_mvp": 0.5}[rule]
-        events.append({"source_key": "notion:" + r["id"], "rule_code": rule, "title": title,
-                       "quantity": max(1, round((points or unit) / unit)), "members": members,
-                       "held_on": NOTION_SESSIONS.get(title, (None, None))[1]})
+    if kind_label in MANUAL_KINDS:
         continue
     m = re.fullmatch(r"(.+) (지각|결석)", kind_label)
     if not m or m.group(1) not in TYPE_KIND:
@@ -220,17 +215,10 @@ if apply:
         if s["rows"]:
             db.insert("attendance", [{"session_id": saved["id"], "member_id": mid, "status": st, "reason": rs}
                                      for mid, (st, rs) in s["rows"].items()])
-    for e in events:
-        day = e["held_on"] or "2026-10-01"
-        saved = db.upsert("point_events", {k: e[k] for k in ("source_key", "rule_code", "title", "quantity", "held_on")}
-                          | {"season_id": season_id(day)}, "source_key")
-        db.delete("point_event_members", f"event_id=eq.{saved['id']}")
-        if e["members"]:
-            db.insert("point_event_members", [{"event_id": saved["id"], "member_id": mid} for mid in e["members"]])
 
 if apply:
     db.refresh_pages(["members"])
-print(f"{'applied' if apply else 'dry run'}: {len(sessions)} sessions, {marks} attendance marks, {len(events)} point events")
+print(f"{'applied' if apply else 'dry run'}: {len(sessions)} sessions, {marks} attendance marks")
 report["unmatched"] = sorted(report["unmatched"])
 json.dump(report, open("data/activity/import-report.json", "w"), ensure_ascii=False, indent=2)
 print(json.dumps({k: (v if k != "overrides" and k != "sheet_absences_without_notion" else len(v)) for k, v in report.items()},

@@ -1207,6 +1207,7 @@ export type Database = {
       }
       seasons: {
         Row: {
+          counts_points: boolean
           created_at: string
           ends_on: string
           id: string
@@ -1218,6 +1219,7 @@ export type Database = {
           year: number
         }
         Insert: {
+          counts_points?: boolean
           created_at?: string
           ends_on: string
           id?: string
@@ -1229,6 +1231,7 @@ export type Database = {
           year: number
         }
         Update: {
+          counts_points?: boolean
           created_at?: string
           ends_on?: string
           id?: string
