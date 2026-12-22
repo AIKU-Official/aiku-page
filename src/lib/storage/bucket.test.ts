@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachmentDisposition, openBucket } from "./bucket";
 
@@ -29,5 +29,30 @@ describe("openBucket", () => {
     expect(url.pathname).toBe("/aiku-uploads/talks/abc/1-x-deck.pdf");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("600");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;content-type;host");
+  });
+
+  describe("stat", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("reads an object's size, and null when there is none", async () => {
+      const fetch = vi.fn(async (request: Request) =>
+        request.url.endsWith("/there.pdf")
+          ? new Response(null, { status: 200, headers: { "content-length": "1234" } })
+          : new Response(null, { status: 404 }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      const bucket = openBucket(env);
+      expect(await bucket.stat("talks/abc/there.pdf")).toEqual({ bytes: 1234 });
+      expect(await bucket.stat("talks/abc/gone.pdf")).toBeNull();
+      expect(fetch.mock.calls[0][0].method).toBe("HEAD");
+    });
+
+    it("throws when the bucket fails", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(null, { status: 403 })),
+      );
+      await expect(openBucket(env).stat("talks/abc/x.pdf")).rejects.toThrow(/403/);
+    });
   });
 });

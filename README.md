@@ -173,7 +173,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 
 ## `aiku` 명령과 MCP
 
-학회 운영 업무(명단, 직책, 일정, 출석, 상벌점, 발표, 프로젝트, 태그, 소식, 모집, 시즌, AIKUTHON, 변경 기록과 되돌리기)는 53개의 **연산**으로 정리되어 있습니다. 연산마다 DB `ops` 스키마에 함수가 하나 있고, 그 함수가 실행하는 회원의 권한을 확인하고 기록을 남깁니다. `aiku` 명령과 MCP 도구는 모두 aiku.kr의 게이트웨이(`/api/ops`)를 거쳐 이 함수를 부릅니다.
+학회 운영 업무(명단, 직책, 일정, 출석, 상벌점, 발표와 발표자료, 프로젝트와 그 파일, 태그, 소식, 모집, 시즌, AIKUTHON, 변경 기록과 되돌리기)는 56개의 **연산**으로 정리되어 있습니다. 연산마다 DB `ops` 스키마에 함수가 하나 있고, 그 함수가 실행하는 회원의 권한을 확인하고 기록을 남깁니다. `aiku` 명령과 MCP 도구는 모두 aiku.kr의 게이트웨이(`/api/ops`)를 거쳐 이 함수를 부릅니다.
 
 ```sh
 brew install aiku-official/aiku/aiku     # macOS, Linux. Windows는 aiku-cli의 Releases에서

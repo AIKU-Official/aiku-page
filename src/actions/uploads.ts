@@ -8,15 +8,11 @@ import { ActionError, adminAction } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
 import {
   createObjectKey,
-  fileExtension,
-  IMAGE_EXTENSIONS,
   isObjectKeyOf,
-  MAX_IMAGE_BYTES,
-  MAX_PRESENTATION_BYTES,
-  PRESENTATION_EXTENSIONS,
   type SignedUpload,
   UPLOAD_SCOPES,
   type UploadScope,
+  uploadProblem,
 } from "@/lib/storage/keys";
 import { removeObjects, signedUpload } from "@/lib/storage/server";
 import { idSchema, uploadRequestSchema } from "@/lib/validators";
@@ -31,24 +27,12 @@ export async function requestUploadUrls(input: unknown): Promise<ActionResult<Si
     const uploads: SignedUpload[] = [];
 
     for (const file of files) {
-      const extension = fileExtension(file.name);
-      const isPresentation = file.kind === "presentation";
-      if (isPresentation && scope !== "projects") {
+      if (file.kind === "presentation" && scope !== "projects") {
         throw new ActionError("발표자료는 프로젝트에만 올릴 수 있습니다.");
       }
-
-      const allowed: readonly string[] = isPresentation
-        ? PRESENTATION_EXTENSIONS
-        : IMAGE_EXTENSIONS;
-      if (!allowed.includes(extension)) {
-        throw new ActionError(`지원하지 않는 파일 형식입니다: ${extension || file.name}`);
-      }
-
-      const maxBytes = isPresentation ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES;
-      if (file.size > maxBytes) {
-        throw new ActionError(
-          `${file.name} 파일이 너무 큽니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`,
-        );
+      const problem = uploadProblem(file.name, file.size, file.kind);
+      if (problem) {
+        throw new ActionError(problem);
       }
 
       const path = createObjectKey(scope, entityId, file.name, randomBytes(3).toString("hex"));

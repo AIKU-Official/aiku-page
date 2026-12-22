@@ -60,11 +60,12 @@ $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_
           'news_list', 'news_remove', 'news_update', 'points_add', 'points_at_risk',
           'points_remove', 'points_rules', 'points_summary', 'positions_list',
           'positions_remove', 'positions_set', 'projects_add', 'projects_get', 'projects_list',
-          'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add',
+          'projects_files_set', 'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add',
           'recruitments_remove', 'recruitments_update', 'seasons_add', 'seasons_resolve',
           'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
           'sessions_update', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
-          'talks_add', 'talks_list', 'talks_remove', 'talks_update', 'actor_allowed'],
+          'talks_add', 'talks_files_add', 'talks_files_remove', 'talks_list', 'talks_remove',
+          'talks_update', 'actor_allowed'],
   'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed');
 
 select is_empty($$

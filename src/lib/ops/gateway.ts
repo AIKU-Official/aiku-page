@@ -5,6 +5,8 @@ import type { TokenActor } from "@/lib/oauth/endpoints";
 import { sha256Hex } from "@/lib/oauth/codes";
 import { acceptedResource } from "@/lib/oauth/resource";
 
+import { checkUploaded, signPlannedUploads, type UploadBucket } from "./uploads";
+
 /**
  * aiku.kr's gateway for operations (GET /api/ops, POST /api/ops/{name}), apart
  * from the database so that it can be tested. Every call carries an access
@@ -27,6 +29,8 @@ export type GatewayDeps = {
 export type RunDeps = GatewayDeps & {
   /** Rebuilds the public pages that show these kinds of content (revalidateContent). */
   revalidate(kinds: readonly ContentKind[]): void;
+  /** The uploads bucket, for operations that take files. */
+  bucket: UploadBucket;
 };
 
 /** A member's grade (key and label, e.g. senior, 시니어) and titles in the newest generation. */
@@ -178,7 +182,15 @@ export async function runResponse(
     return errorResponse("OPS_INVALID_ARGS", "인자는 JSON 객체로 보내 주세요.");
   }
   try {
-    const result = await deps.run(auth.actor.id, op, args as Record<string, unknown>);
+    const input = args as Record<string, unknown>;
+    // Files go straight to the bucket: a real run needs them there first, and a
+    // dry run answers with where to send each.
+    await checkUploaded(op, input, deps.bucket);
+    const result = await signPlannedUploads(
+      op,
+      await deps.run(auth.actor.id, op, input),
+      deps.bucket,
+    );
     if (op.risk !== "read") rebuildPages(result, deps);
     return Response.json({ result }, { headers: NO_STORE });
   } catch (error) {

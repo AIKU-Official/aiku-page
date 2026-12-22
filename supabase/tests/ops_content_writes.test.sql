@@ -227,8 +227,9 @@ select is((ops.history_undo('00000000-0000-4000-8000-0000000000a1', jsonb_build_
       '{"limit":100}') -> 'batches') b where b ->> 'summary' = 'talks.remove: 발표 1개'))) ->> 'undone')::int, 3,
   'history.undo: takes back the talk, its speaker and its file row');
 select is((ops.talks_list('00000000-0000-4000-8000-0000000000a1',
-    '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks,0}') - 'speakers' - 'keywords' - 'track' - 'reviews',
-  '{"id":"00000000-0000-4000-8000-0000000000b1","title":"슬라이드 있는 발표","files":1}'::jsonb,
+    '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks,0}') - 'speakers' - 'keywords' - 'track' - 'reviews'
+    #- '{files,0,id}',
+  '{"id":"00000000-0000-4000-8000-0000000000b1","title":"슬라이드 있는 발표","files":[{"name":"slides.pdf","bytes":null}]}'::jsonb,
   'history.undo: the talk is back where it was, with its file');
 
 -- Projects: adding.

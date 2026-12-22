@@ -3,12 +3,14 @@ import "server-only";
 import { OpError } from "@aiku/core";
 import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/postgres";
 
+import { revalidateContent } from "@/lib/cache/content-paths";
 import { currentTitles, POSITION_SELECT } from "@/lib/members/positions";
 import { oauthStore } from "@/lib/oauth/store";
+import { uploadsBucket } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { MEMBER_GRADE_LABELS, type MemberGrade } from "@/lib/types";
 
-import type { ActorProfile, GatewayDeps } from "./gateway";
+import type { ActorProfile, GatewayDeps, RunDeps } from "./gateway";
 
 let agent: AgentConnection | undefined;
 
@@ -54,5 +56,21 @@ export function gatewayDeps(): GatewayDeps {
     allowed: (actorId, capabilities) => agentConnection().allowed(actorId, capabilities),
     run: (actorId, op, args) => agentConnection().run(actorId, op, args),
     profile: actorProfile,
+  };
+}
+
+/**
+ * What running an operation needs besides gatewayDeps: a kept write rebuilds the
+ * public pages that show what it changed, and files go through the uploads
+ * bucket, opened only when an operation takes files.
+ */
+export function runDeps(): RunDeps {
+  return {
+    ...gatewayDeps(),
+    revalidate: revalidateContent,
+    bucket: {
+      signUpload: (key, contentType, bytes) => uploadsBucket().signUpload(key, contentType, bytes),
+      stat: (key) => uploadsBucket().stat(key),
+    },
   };
 }

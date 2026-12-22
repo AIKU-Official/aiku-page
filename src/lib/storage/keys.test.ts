@@ -7,6 +7,7 @@ import {
   isObjectKey,
   isObjectKeyOf,
   objectKeyUploadedAt,
+  uploadProblem,
 } from "./keys";
 
 describe("fileExtension", () => {
@@ -59,5 +60,18 @@ describe("isObjectKey", () => {
     expect(isObjectKey("talks/abc/../../secret.pdf")).toBe(false);
     expect(isObjectKey("backups/abc/x.pdf")).toBe(false);
     expect(isObjectKey("talks/abc/sub/x.pdf")).toBe(false);
+  });
+});
+
+describe("uploadProblem", () => {
+  it("refuses another type or a file over its kind's limit", () => {
+    expect(uploadProblem("deck.PDF", 1024, "presentation")).toBeNull();
+    expect(uploadProblem("deck.pptx", 1024, "presentation")).toBe(
+      "지원하지 않는 파일 형식입니다: .pptx",
+    );
+    expect(uploadProblem("photo.png", 11 * 1024 * 1024, "image")).toBe(
+      "photo.png 파일이 너무 큽니다. (최대 10MB)",
+    );
+    expect(uploadProblem("README", 1, "image")).toBe("지원하지 않는 파일 형식입니다: README");
   });
 });

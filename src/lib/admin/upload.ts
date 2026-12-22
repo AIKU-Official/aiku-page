@@ -1,15 +1,7 @@
 import { discardUploads, requestUploadUrls } from "@/actions/uploads";
-import {
-  fileExtension,
-  IMAGE_EXTENSIONS,
-  MAX_IMAGE_BYTES,
-  MAX_PRESENTATION_BYTES,
-  PRESENTATION_EXTENSIONS,
-  putUpload,
-  type UploadScope,
-} from "@/lib/storage/keys";
+import { putUpload, uploadProblem, type UploadKind, type UploadScope } from "@/lib/storage/keys";
 
-export type PendingFile = { file: File; kind: "image" | "presentation" };
+export type PendingFile = { file: File; kind: UploadKind };
 
 /** Non-empty files picked in a file input. */
 export function pickedFiles(formData: FormData, name: string): File[] {
@@ -20,17 +12,7 @@ export function pickedFiles(formData: FormData, name: string): File[] {
 
 /** Same checks as the server, run first so the admin gets instant feedback. */
 function checkFile({ file, kind }: PendingFile): string | null {
-  const extension = fileExtension(file.name);
-  const allowed: readonly string[] =
-    kind === "presentation" ? PRESENTATION_EXTENSIONS : IMAGE_EXTENSIONS;
-  if (!allowed.includes(extension)) {
-    return `지원하지 않는 파일 형식입니다: ${extension || file.name}`;
-  }
-  const maxBytes = kind === "presentation" ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES;
-  if (file.size > maxBytes) {
-    return `${file.name} 파일이 너무 큽니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`;
-  }
-  return null;
+  return uploadProblem(file.name, file.size, kind);
 }
 
 /**

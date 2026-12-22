@@ -25,6 +25,28 @@ export const UPLOAD_SCOPES = ["projects", "members", "talks"] as const;
 
 export type UploadScope = (typeof UPLOAD_SCOPES)[number];
 
+/** What a file is uploaded as: a picture, or slides (a PDF). */
+export type UploadKind = "image" | "presentation";
+
+/**
+ * Why a file cannot be uploaded as `kind`, in Korean, or null when it can: the
+ * one check of type and size for admin uploads, the server that signs them, and
+ * the ops gateway.
+ */
+export function uploadProblem(name: string, bytes: number, kind: UploadKind): string | null {
+  const extension = fileExtension(name);
+  const allowed: readonly string[] =
+    kind === "presentation" ? PRESENTATION_EXTENSIONS : IMAGE_EXTENSIONS;
+  if (!allowed.includes(extension)) {
+    return `지원하지 않는 파일 형식입니다: ${extension || name}`;
+  }
+  const maxBytes = kind === "presentation" ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES;
+  if (bytes > maxBytes) {
+    return `${name} 파일이 너무 큽니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`;
+  }
+  return null;
+}
+
 /** Lower-cased extension including the dot (".pptx"), or "" when absent. */
 export function fileExtension(fileName: string): string {
   const base = fileName.split(/[\\/]/).pop() ?? "";

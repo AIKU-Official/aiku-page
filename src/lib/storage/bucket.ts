@@ -15,7 +15,8 @@ const bucketEnvSchema = z.object({
   STORAGE_S3_SECRET_ACCESS_KEY: z.string().min(1, "STORAGE_S3_SECRET_ACCESS_KEY가 필요합니다."),
 });
 
-const SIGNED_URL_SECONDS = 10 * 60;
+/** How long a signed upload or download URL lasts. */
+export const SIGNED_URL_SECONDS = 10 * 60;
 
 export type StoredObject = { key: string; bytes: number; modifiedAt: number };
 
@@ -81,6 +82,16 @@ export function openBucket(env: Record<string, string | undefined>) {
       url.searchParams.set("response-content-disposition", attachmentDisposition(fileName));
       const signed = await client.sign(url, { method: "GET", aws: { signQuery: true } });
       return signed.url;
+    },
+
+    /** The size of the object behind `key` (HEAD), or null when there is none. */
+    async stat(key: string): Promise<{ bytes: number } | null> {
+      const response = await client.fetch(objectUrl(key), { method: "HEAD" });
+      if (response.status === 404) return null;
+      if (!response.ok) {
+        throw new Error(`head ${key} failed (${response.status})`);
+      }
+      return { bytes: Number(response.headers.get("content-length") ?? NaN) };
     },
 
     /** Deletes the objects; a key that is already gone counts as deleted. */

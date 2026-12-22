@@ -32,6 +32,10 @@ function fakeDeps(overrides: Partial<RunDeps> = {}): RunDeps {
     run: vi.fn(async () => ({ name: "26-2" })),
     profile: vi.fn(async () => ({ grade: "junior", gradeLabel: "주니어", positions: [] })),
     revalidate: vi.fn(),
+    bucket: {
+      signUpload: vi.fn(async (key: string) => `https://r2.example/${key}?signed`),
+      stat: vi.fn(async () => null),
+    },
     ...overrides,
   };
 }
@@ -268,6 +272,153 @@ describe("after a write", () => {
     expect((await response).status).toBe(200);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe("files", () => {
+  const TALK = "00000000-0000-4000-8000-0000000000b1";
+  const PATH = `talks/${TALK}/1797883251326-fa62ea638a4d4667-slides.pdf`;
+  const planned = (name: string, bytes: number, path = PATH) => ({
+    talk: { id: TALK },
+    dry_run: true,
+    tables: ["session_talk_files"],
+    uploads: [{ arg: "files", index: 0, name, bytes, path }],
+  });
+  const call = (name: string, args: unknown, deps: RunDeps) =>
+    runResponse(post(name, JSON.stringify(args)), name, CONTEXT, deps);
+
+  it("answers a dry run with a signed upload for each file", async () => {
+    const deps = fakeDeps({ run: vi.fn(async () => planned("발표 slides.pdf", 1234)) });
+    const response = await call(
+      "talks.files_add",
+      { talk: TALK, files: [{ name: "발표 slides.pdf", bytes: 1234 }], dry_run: true },
+      deps,
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.uploads).toEqual([
+      {
+        arg: "files",
+        index: 0,
+        name: "발표 slides.pdf",
+        bytes: 1234,
+        path: PATH,
+        content_type: "application/pdf",
+        url: `https://r2.example/${PATH}?signed`,
+        expires_in: 600,
+      },
+    ]);
+    expect(deps.bucket.signUpload).toHaveBeenCalledExactlyOnceWith(PATH, "application/pdf", 1234);
+    expect(deps.bucket.stat).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file too big for its kind before signing anything", async () => {
+    const deps = fakeDeps({ run: vi.fn(async () => planned("big.pdf", 51 * 1024 * 1024)) });
+    const response = await call(
+      "talks.files_add",
+      { talk: TALK, files: [{ name: "big.pdf", bytes: 51 * 1024 * 1024 }], dry_run: true },
+      deps,
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: { code: "OPS_INVALID_ARGS", detail: "big.pdf 파일이 너무 큽니다. (최대 50MB)" },
+    });
+    expect(deps.bucket.signUpload).not.toHaveBeenCalled();
+  });
+
+  it("checks pictures against the image limits", async () => {
+    const path = `projects/${TALK}/1797883251326-fa62ea638a4d4667-photo.png`;
+    const deps = fakeDeps({
+      run: vi.fn(async () => ({
+        dry_run: true,
+        uploads: [
+          { arg: "images_add", index: 0, name: "photo.png", bytes: 11 * 1024 * 1024, path },
+        ],
+      })),
+    });
+    const response = await call(
+      "projects.files_set",
+      {
+        project: TALK,
+        images_add: [{ name: "photo.png", bytes: 11 * 1024 * 1024 }],
+        dry_run: true,
+      },
+      deps,
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.detail).toContain("최대 10MB");
+  });
+
+  it("does not hand out a URL for a key of another shape", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const deps = fakeDeps({
+      run: vi.fn(async () => planned("slides.pdf", 10, "talks/../../secret.pdf")),
+    });
+    const response = await call("talks.files_add", { talk: TALK, dry_run: true }, deps);
+    spy.mockRestore();
+    expect(response.status).toBe(503);
+    expect(deps.bucket.signUpload).not.toHaveBeenCalled();
+  });
+
+  it("keeps a real run only once every file is in the bucket with its size", async () => {
+    const args = { talk: TALK, files: [{ name: "slides.pdf", bytes: 1234, path: PATH }] };
+    const saved = { dry_run: false, tables: ["session_talk_files"] };
+
+    const absent = fakeDeps({ run: vi.fn(async () => saved) });
+    const refused = await call("talks.files_add", args, absent);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({
+      error: { code: "OPS_INVALID_ARGS", detail: "파일이 아직 올라가지 않았습니다: slides.pdf" },
+    });
+    expect(absent.bucket.stat).toHaveBeenCalledWith(PATH);
+    expect(absent.run).not.toHaveBeenCalled();
+
+    const partial = fakeDeps({
+      run: vi.fn(async () => saved),
+      bucket: { signUpload: vi.fn(), stat: vi.fn(async () => ({ bytes: 1000 })) },
+    });
+    expect((await call("talks.files_add", args, partial)).status).toBe(400);
+    expect(partial.run).not.toHaveBeenCalled();
+
+    const whole = fakeDeps({
+      run: vi.fn(async () => saved),
+      bucket: { signUpload: vi.fn(), stat: vi.fn(async () => ({ bytes: 1234 })) },
+    });
+    const kept = await call("talks.files_add", args, whole);
+    expect(kept.status).toBe(200);
+    expect(await kept.json()).toEqual({ result: saved });
+    expect(whole.run).toHaveBeenCalledWith(ACTOR.id, expect.anything(), args);
+  });
+
+  it("checks a project's slides as one item, and leaves a cleared one alone", async () => {
+    const path = `projects/${TALK}/1797883251326-fa62ea638a4d4667-deck.pdf`;
+    const deps = fakeDeps({ run: vi.fn(async () => ({ dry_run: false, tables: ["projects"] })) });
+    const response = await call(
+      "projects.files_set",
+      { project: TALK, presentation: { name: "deck.pdf", bytes: 5, path } },
+      deps,
+    );
+    expect(response.status).toBe(400);
+    expect(deps.bucket.stat).toHaveBeenCalledExactlyOnceWith(path);
+
+    const clear = fakeDeps({ run: vi.fn(async () => ({ dry_run: false, tables: ["projects"] })) });
+    expect(
+      (await call("projects.files_set", { project: TALK, presentation: null }, clear)).status,
+    ).toBe(200);
+    expect(clear.bucket.stat).not.toHaveBeenCalled();
+    expect(clear.revalidate).toHaveBeenCalledExactlyOnceWith(["projects"]);
+  });
+
+  it("lists which arguments carry files in the catalog", async () => {
+    const response = await catalogResponse(
+      get({ authorization: "Bearer good" }),
+      CONTEXT,
+      fakeDeps(),
+    );
+    const operations = (await response.json()).operations as { name: string; uploads?: unknown }[];
+    expect(operations.find((op) => op.name === "talks.files_add")?.uploads).toEqual([
+      { arg: "files", many: true, kind: "pdf" },
+    ]);
+    expect(operations.find((op) => op.name === "talks.list")).not.toHaveProperty("uploads");
   });
 });
 
