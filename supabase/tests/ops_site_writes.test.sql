@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(76);
+select plan(77);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -189,6 +189,13 @@ select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon
           '00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'tags'),
   '["테스트후원2", "테스트학회", "테스트태그B"]'::jsonb,
   'any member may list AIKUTHONs; sponsors were replaced, co-hosts kept, tags replaced');
+-- Clearing a list is tried in a savepoint, so the partners above stay for the tests below.
+savepoint cleared;
+select is(ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99","sponsors":[],"tracks":[],"tags":[]}')
+          -> 'aikuthon' -> 'sponsors', '[]'::jsonb,
+  'an empty list takes every sponsor away');
+rollback to savepoint cleared;
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99","team_size_max":1}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a team size range upside down is refused');
