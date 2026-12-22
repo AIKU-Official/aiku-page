@@ -53,6 +53,8 @@ const lanesFor = (programs: readonly ProgramSlug[]): Lane[] => [
 ];
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_WIDTH = 76; // px: room for "16회" or a short title on one day
+/** Room before today when the timeline opens on it, so its mark is not under the fade. */
+const TODAY_INSET = 24;
 // The lane names' column is at least this wide and grows to fit the longest
 // name, so none is ever cut short. Narrower on phones, so more days fit.
 const LABEL_WIDTH = 140;
@@ -86,7 +88,7 @@ function when(event: StudioEvent, today: string) {
 /**
  * The current season and the months ahead as one scrolling timeline: days across (past days greyed,
  * today marked), one lane per program, each entry a bar over its days. It
- * opens on today, which 오늘 comes back to; the lane names stay put while the days scroll
+ * opens with today first, right beside the lane names, and 오늘 comes back there; the lane names stay put while the days scroll
  * under a fade. Hovering an entry shows it beside the cursor; clicking a
  * session opens it on its program's page.
  */
@@ -136,13 +138,13 @@ export function StudioTimeline({
       ),
   );
 
-  const scrollToDay = (iso: string, behavior: ScrollBehavior = "smooth") =>
-    scroller.current?.scrollTo({ left: Math.max(0, column(iso)) * DAY_WIDTH, behavior });
-  // From today's Monday where the whole week fits, or else (a phone) from today itself, so today is always in view.
-  const showToday = (behavior?: ScrollBehavior) => {
-    const room = (scroller.current?.clientWidth ?? 0) - labelWidth;
-    scrollToDay(room >= 7 * DAY_WIDTH ? weekStart(today) : today, behavior);
-  };
+  // Today is the first day in view on every screen, just clear of the fade beside the lane names;
+  // what shows of the day before is only the end of its wash, under that fade.
+  const showToday = (behavior: ScrollBehavior = "smooth") =>
+    scroller.current?.scrollTo({
+      left: Math.max(0, column(today) * DAY_WIDTH - TODAY_INSET),
+      behavior,
+    });
   const scrollWeeks = (count: number) =>
     scroller.current?.scrollBy({ left: count * 7 * DAY_WIDTH, behavior: "smooth" });
 

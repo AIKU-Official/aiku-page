@@ -215,12 +215,12 @@ function TalkList({
           key={talk.id}
           className={clsx(
             opened && "py-6 first:pt-0 last:pb-0",
-            // The member's own talk on a tint of the program's colour, reaching a little past the
-            // text on every side so that the text keeps its line with the other talks. Its grey pills
-            // are white there, or they would be lost on the tint.
+            // The member's own talk on the diagonal tint of the site's cards, in the program's colour and
+            // deepest at the bottom right, reaching a little past the text on every side so that the text
+            // keeps its line with the other talks.
             opened &&
               talk.mine &&
-              "relative isolate [--color-surface-soft:var(--color-surface)] before:absolute before:-inset-x-5 before:inset-y-2 before:-z-10 before:rounded-card before:border before:border-green-200 before:bg-green-50 first:before:-top-4 last:before:-bottom-4 max-sm:before:-inset-x-2.5",
+              "relative isolate before:absolute before:-inset-x-5 before:inset-y-2 before:-z-10 before:rounded-card before:border before:border-green-800/15 before:bg-linear-to-tl before:from-green-100 before:to-surface before:to-70% first:before:-top-4 last:before:-bottom-4 max-sm:before:-inset-x-2.5",
           )}
         >
           <TalkItem
