@@ -64,8 +64,16 @@ export function ProgramSchedule({
     rows.find((session) => session.id === next?.id) ??
     (last && (last.until ?? last.date) < now ? last : undefined);
   const { scroller, body, frame, hidden, onScroll, showFocus } = useRowWindow(focus?.id);
+  // Every presenter has a slot as wide as the season's longest name, so the first, second and
+  // third ones stand under each other in every row.
+  const slot = Math.max(
+    ...rows.flatMap((session) =>
+      session.talks.flatMap((talk) => talk.speakers.map((person) => nameWidth(person.name))),
+    ),
+    nameWidth("홍길동"),
+  );
   const names = (talks: ProgramTalk[], session: ProgramSession) => (
-    <Presenters talks={talks} viewer={viewer} upcoming={session.date >= now} />
+    <Presenters talks={talks} viewer={viewer} upcoming={session.date >= now} slot={slot} />
   );
   const tracks = rows[0]?.tracks ?? [];
   const columns: Column[] = tracks.length
@@ -325,22 +333,32 @@ function Heading({ className, children }: { className?: string; children: ReactN
 
 const Blank = () => <span className="text-muted">—</span>;
 
+/** About how wide a name is set, in em: a Korean letter is nearly square, a Latin one half that. */
+const nameWidth = (name: string) =>
+  [...name].reduce((width, letter) => width + (/[가-힣]/.test(letter) ? 0.9 : 0.6), 0);
+
 /** Who presents, in order, the viewer's own name in the program's colour. */
 function Presenters({
   talks,
   viewer,
   upcoming,
+  slot,
 }: {
   talks: ProgramTalk[];
   viewer: string;
   upcoming: boolean;
+  /** Each name's width, in em. */
+  slot: number;
 }) {
   const people = talks.flatMap((talk) =>
     talk.speakers.map((person) => ({ key: `${talk.id} ${person.name}`, person })),
   );
   if (!people.length) return upcoming ? <span className="text-muted">미정</span> : <Blank />;
   return (
-    <span className="flex flex-wrap gap-x-6 gap-y-1 max-sm:gap-x-3">
+    <span
+      className="grid gap-x-6 gap-y-1 max-sm:gap-x-2.5"
+      style={{ gridTemplateColumns: `repeat(auto-fill, ${slot}em)` }}
+    >
       {people.map(({ key, person }) => (
         <span
           key={key}
