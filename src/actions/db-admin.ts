@@ -4,7 +4,8 @@ import { z } from "zod";
 
 import { ActionError, adminAction, unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
-import { type LogEntry, revertBlocked } from "@/lib/admin/history";
+import { type HistoryPage, type LogEntry, revertBlocked } from "@/lib/admin/history";
+import { loadHistory } from "@/lib/admin/history.server";
 import { loadSchema } from "@/lib/admin/schema";
 import type { Json, Row } from "@/lib/admin/schema-types";
 import { LABEL_COLUMNS, rowsHidden } from "@/lib/admin/table-policy";
@@ -166,6 +167,14 @@ export async function commitChanges(input: unknown): Promise<ActionResult<{ appl
       return { message: `${applied}건을 DB에 반영했습니다.`, data: { applied } };
     },
   );
+}
+
+/** One page (from 0) of the change history, for the list's 이전 and 다음. */
+export async function getHistoryPage(input: unknown): Promise<ActionResult<HistoryPage>> {
+  return adminAction({ schema: z.number().int().min(0).max(100_000), input }, async (page, db) => ({
+    message: "",
+    data: await loadHistory(db, page),
+  }));
 }
 
 /** Undoes one save: every row it wrote goes back as it was, all or nothing. */

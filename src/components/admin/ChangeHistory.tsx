@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { revertBatch } from "@/actions/db-admin";
+import { getHistoryPage, revertBatch } from "@/actions/db-admin";
+import { Pager } from "@/components/admin/Pager";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
@@ -12,6 +13,8 @@ import { Pill } from "@/components/ui/Pill";
 import {
   type Batch,
   formatSavedAt,
+  HISTORY_PAGE,
+  type HistoryPage,
   OP_WORDS,
   revertBlocked,
   summarize,
@@ -19,18 +22,38 @@ import {
 } from "@/lib/admin/history";
 
 /**
- * The latest saves from the canvas: when, who, what changed, and a way to
- * undo one. Undoing asks first, like DB 업데이트, because it also writes to
- * the live database at once.
+ * The saves from the canvas and the commands, HISTORY_PAGE at a time: when,
+ * who, what changed, and a way to undo one. The page brings the newest ones
+ * (`first`), so they follow every save; older ones are fetched when asked for.
+ * Undoing asks first, like DB 업데이트, because it also writes to the live
+ * database at once.
  */
-export function ChangeHistory({ batches }: { batches: Batch[] }) {
+export function ChangeHistory({ first }: { first: HistoryPage }) {
   const router = useRouter();
   const [asking, setAsking] = useState<Batch | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const byId = new Map(batches.map((batch) => [batch.id, batch]));
-  const undoneBy = new Map(batches.filter((b) => b.reverts).map((b) => [b.reverts!, b]));
+  const section = useRef<HTMLElement>(null);
+  // An older page, while one is shown.
+  const [older, setOlder] = useState<HistoryPage | null>(null);
+  const [turning, setTurning] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const { page, total, batches } = older ?? first;
+
+  const turnTo = async (wanted: number) => {
+    setPageError(null);
+    if (wanted > 0) {
+      setTurning(true);
+      const result = await getHistoryPage(wanted);
+      setTurning(false);
+      if (!result.ok) return setPageError(result.message);
+      setOlder(result.data);
+    } else {
+      setOlder(null);
+    }
+    section.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const revert = async (batch: Batch) => {
     setAsking(null);
@@ -42,12 +65,15 @@ export function ChangeHistory({ batches }: { batches: Batch[] }) {
       setErrors((current) => ({ ...current, [batch.id]: result.message }));
       return;
     }
+    // The undo is a new change, at the top of the first page.
+    setOlder(null);
     router.refresh();
   };
 
   return (
     <section
-      className="site-container grid gap-5 py-12 max-sm:py-8"
+      ref={section}
+      className="site-container grid scroll-mt-14 gap-5 py-12 max-sm:py-8"
       aria-labelledby="change-history-title"
     >
       <div className="grid gap-1">
@@ -55,7 +81,7 @@ export function ChangeHistory({ batches }: { batches: Batch[] }) {
           변경 기록
         </h2>
         <p className="text-small text-muted">
-          최근 30번의 DB 업데이트입니다. 되돌리면 그때 바뀐 행이 모두 그 전으로 돌아갑니다.
+          DB 업데이트와 명령으로 바꾼 기록입니다. 되돌리면 그때 바뀐 행이 모두 그 전으로 돌아갑니다.
         </p>
       </div>
 
@@ -64,8 +90,6 @@ export function ChangeHistory({ batches }: { batches: Batch[] }) {
       ) : (
         <ol className="grid gap-3">
           {batches.map((batch) => {
-            const undo = undoneBy.get(batch.id);
-            const original = batch.reverts ? byId.get(batch.reverts) : undefined;
             return (
               <li key={batch.id} className="card">
                 <details className="group">
@@ -79,16 +103,18 @@ export function ChangeHistory({ batches }: { batches: Batch[] }) {
                         {batch.reverts ? (
                           <Pill>
                             되돌린 변경
-                            {original ? ` · ${formatSavedAt(original.created_at)}` : ""}
+                            {batch.revertsAt ? ` · ${formatSavedAt(batch.revertsAt)}` : ""}
                           </Pill>
                         ) : null}
-                        {undo ? <Pill tone="bg-amber-100 text-amber-800">되돌림</Pill> : null}
+                        {batch.undone ? (
+                          <Pill tone="bg-amber-100 text-amber-800">되돌림</Pill>
+                        ) : null}
                       </p>
                       <p className="truncate font-mono text-label text-muted">
                         {summarize(batch.entries)}
                       </p>
                     </div>
-                    {undo ? null : revertBlocked(batch.entries) ? (
+                    {batch.undone ? null : revertBlocked(batch.entries) ? (
                       <span className="text-label text-muted" title={revertBlocked(batch.entries)!}>
                         되돌릴 수 없음
                       </span>
@@ -148,6 +174,14 @@ export function ChangeHistory({ batches }: { batches: Batch[] }) {
           })}
         </ol>
       )}
+      <Pager
+        page={page}
+        size={HISTORY_PAGE}
+        total={total}
+        busy={turning || busy !== null}
+        onPage={(wanted) => void turnTo(wanted)}
+      />
+      {pageError ? <ErrorNotice>{pageError}</ErrorNotice> : null}
 
       {asking ? (
         <ConfirmDialog

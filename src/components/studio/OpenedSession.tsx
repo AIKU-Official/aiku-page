@@ -104,8 +104,8 @@ function WrittenSession({
         picker={picker}
         aside={aside}
       />
-      {/* Its own section, well apart from the talks, so it does not read as one more talk. */}
-      <section className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-10 max-sm:mt-6 max-sm:pt-8">
+      {/* Its own section: a heavier rule than the hairlines between talks, and more room, so it does not read as one more talk. */}
+      <section className="mt-14 grid grid-cols-1 gap-4 border-t-2 border-line-strong pt-12 max-sm:mt-10 max-sm:pt-9">
         <div>
           <h2 className="text-heading font-bold text-ink">리뷰</h2>
           <p className="mt-1 text-small text-muted">

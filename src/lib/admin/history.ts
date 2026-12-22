@@ -19,9 +19,19 @@ export type Batch = {
   id: string;
   created_at: string;
   reverts: string | null;
+  /** When the change this one undid was saved. */
+  revertsAt: string | null;
+  /** Undone by a later change. */
+  undone: boolean;
   member: { name: string } | null;
   entries: LogEntry[];
 };
+
+/** How many changes the list shows at once. */
+export const HISTORY_PAGE = 10;
+
+/** One page of the history, counted from 0. */
+export type HistoryPage = { page: number; total: number; batches: Batch[] };
 
 export const OP_WORDS = { insert: "추가", update: "수정", delete: "삭제" } as const;
 

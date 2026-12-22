@@ -28,7 +28,7 @@ export default async function AdminPage() {
       {/* Computers only: below 981px or on a touch screen, the page is a note and nothing else. */}
       <div className="max-lg:hidden pointer-coarse:hidden">
         <SchemaCanvas schema={schema} />
-        <ChangeHistory batches={history} />
+        <ChangeHistory first={history} />
       </div>
       <section className="site-container hidden py-10 max-lg:block pointer-coarse:block">
         <EmptyNotice>관리자 페이지는 컴퓨터 환경에서만 이용할 수 있습니다.</EmptyNotice>

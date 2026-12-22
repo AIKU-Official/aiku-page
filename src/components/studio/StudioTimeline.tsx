@@ -86,7 +86,7 @@ function when(event: StudioEvent, today: string) {
 /**
  * The current season and the months ahead as one scrolling timeline: days across (past days greyed,
  * today marked), one lane per program, each entry a bar over its days. It
- * opens on the current week; the lane names stay put while the days scroll
+ * opens on today, which 오늘 comes back to; the lane names stay put while the days scroll
  * under a fade. Hovering an entry shows it beside the cursor; clicking a
  * session opens it on its program's page.
  */
@@ -138,13 +138,17 @@ export function StudioTimeline({
 
   const scrollToDay = (iso: string, behavior: ScrollBehavior = "smooth") =>
     scroller.current?.scrollTo({ left: Math.max(0, column(iso)) * DAY_WIDTH, behavior });
+  // From today's Monday where the whole week fits, or else (a phone) from today itself, so today is always in view.
+  const showToday = (behavior?: ScrollBehavior) => {
+    const room = (scroller.current?.clientWidth ?? 0) - labelWidth;
+    scrollToDay(room >= 7 * DAY_WIDTH ? weekStart(today) : today, behavior);
+  };
   const scrollWeeks = (count: number) =>
     scroller.current?.scrollBy({ left: count * 7 * DAY_WIDTH, behavior: "smooth" });
 
   useLayoutEffect(() => {
     // Once, on opening; the member scrolls from there.
-    // A phone shows only a few days: open on today itself rather than its Monday.
-    scrollToDay(window.matchMedia(PHONE_QUERY).matches ? today : weekStart(today), "instant");
+    showToday("instant");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -174,7 +178,7 @@ export function StudioTimeline({
           >
             <ChevronLeftIcon className="size-4" />
           </button>
-          <RoundButton onClick={() => scrollToDay(weekStart(today))}>이번 주</RoundButton>
+          <RoundButton onClick={() => showToday()}>오늘</RoundButton>
           <button
             type="button"
             aria-label="다음 주"

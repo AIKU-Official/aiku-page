@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
-/** The small round button of the Dashboard's schedules: 이번 주, 다음 회차, and 업로드 on the member's own row. */
+/** The small round button of the Dashboard's schedules: 오늘, 다음 회차, and 업로드 on the member's own row. */
 export function RoundButton({
   onClick,
   className,

@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 
+import { Pager } from "@/components/admin/Pager";
 import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
@@ -72,7 +73,6 @@ export function TablePeek({
         )
       : all;
   }, [table, rows, history.changes, query]);
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const visible = shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const current = selected ? shown.find((entry) => sameTarget(selected, entry.target)) : undefined;
 
@@ -202,34 +202,7 @@ export function TablePeek({
                   </table>
                 </div>
               )}
-              {pages > 1 ? (
-                <div className="flex items-center justify-between text-small text-muted">
-                  <span className="tabular-nums">
-                    {page * PAGE_SIZE + 1}–{Math.min(shown.length, (page + 1) * PAGE_SIZE)} /{" "}
-                    {shown.length}
-                  </span>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      fullWidthOnMobile={false}
-                      disabled={page === 0}
-                      onClick={() => setPage(page - 1)}
-                    >
-                      이전
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      fullWidthOnMobile={false}
-                      disabled={page >= pages - 1}
-                      onClick={() => setPage(page + 1)}
-                    >
-                      다음
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
+              <Pager page={page} size={PAGE_SIZE} total={shown.length} onPage={setPage} />
             </section>
 
             {current ? (
