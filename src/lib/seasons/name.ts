@@ -29,19 +29,19 @@ export const TERMS: readonly {
 
 const byTerm = (term: SeasonTerm) => TERMS.find((entry) => entry.term === term)!;
 
-// 26-1, 2026-1, 26-여름, 26-S, 2026-W …: two- or four-digit year, then a term word or code.
+// 26-1, 2026-1, 26-여름, 26-summer, 26-S …: two- or four-digit year, then a term, its word or its code.
 const PATTERN = /^(?:20)?(\d{2})-(.+)$/;
 
 /**
- * Reads a season name in any accepted form, "26-여름", "2026-S", "26-W",
- * "2026-1", as { year, term }; null for anything else. The database accepts
+ * Reads a season name in any accepted form, "26-여름", "26-summer" (what the
+ * commands take), "2026-S", "2026-1", as { year, term }; null for anything else. The database accepts
  * the same forms and stores them as "26-여름".
  */
 export function parseSeasonName(name: string): { year: number; term: SeasonTerm } | null {
   const match = PATTERN.exec(name.trim());
   if (!match) return null;
-  const word = match[2].toUpperCase();
-  const entry = TERMS.find((t) => t.word === match[2] || t.code === word);
+  const word = match[2].toLowerCase();
+  const entry = TERMS.find((t) => [t.term, t.word, t.code.toLowerCase()].includes(word));
   return entry ? { year: 2000 + Number(match[1]), term: entry.term } : null;
 }
 

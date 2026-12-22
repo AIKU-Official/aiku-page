@@ -22,6 +22,8 @@ describe("parseSeasonName", () => {
     expect(parseSeasonName("2026-W")).toEqual({ year: 2026, term: "winter" });
     expect(parseSeasonName("2026-겨울")).toEqual({ year: 2026, term: "winter" });
     expect(parseSeasonName("26-s")).toEqual({ year: 2026, term: "summer" });
+    expect(parseSeasonName("26-summer")).toEqual({ year: 2026, term: "summer" });
+    expect(parseSeasonName("2026-Winter")).toEqual({ year: 2026, term: "winter" });
   });
 
   it("refuses other shapes", () => {

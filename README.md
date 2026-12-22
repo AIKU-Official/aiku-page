@@ -118,7 +118,7 @@ docs/screenshots/      이 문서의 화면 캡처
 
 ## 데이터 구조
 
-모든 콘텐츠는 Supabase(Postgres) 테이블에 저장하며 소스 코드에 포함하지 않습니다(소개·활동·커리큘럼의 설명 문구는 예외). 데이터는 **시즌** 단위로 구성됩니다: 겨울(1–2월), 1(3–6월), 여름(7–8월), 2(9–12월). 이름은 `26-1`, `26-여름`, `26-2`, `26-겨울` 형식을 사용합니다.
+모든 콘텐츠는 Supabase(Postgres) 테이블에 저장하며 소스 코드에 포함하지 않습니다(소개·활동·커리큘럼의 설명 문구는 예외). 데이터는 **시즌** 단위로 구성됩니다: 겨울(1–2월), 1(3–6월), 여름(7–8월), 2(9–12월). 이름은 `26-1`, `26-여름`, `26-2`, `26-겨울` 형식을 사용하며, 명령에는 `26-1`, `26-summer`, `26-2`, `26-winter`로 입력합니다.
 
 ```text
 seasons ──< projects ──< project_members >── members >── generations
@@ -179,7 +179,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 brew install aiku-official/aiku/aiku     # macOS, Linux (Windows는 aiku-cli의 Releases)
 aiku login                               # aiku.kr 계정으로 인증
 aiku points add --generation 7 --points -1 --title "세미나 무단 불참"
-aiku attendance set --season 26-2 --kind 세미나 --numbers 3-4 --members 홍길동,김철수 --status 인정결석 --reason 수업
+aiku attendance set --season 26-2 --kind seminar --numbers 3-4 --members 홍길동,김철수 --status excused_absent --reason 수업
 aiku history undo --batch <id>           # 배치 롤백
 ```
 
