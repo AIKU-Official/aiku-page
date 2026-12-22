@@ -307,7 +307,7 @@ function TalkItem({
   const title = talk.title || <span className="text-muted">제목 없음</span>;
   return (
     <div className="flex items-start gap-3">
-      <div className={clsx("grid min-w-0 flex-1 grid-cols-1", opened ? "gap-2" : "gap-1")}>
+      <div className={clsx("grid min-w-0 flex-1 grid-cols-1", opened ? "gap-1.5" : "gap-1")}>
         {lecture ? (
           // A lecture: its topic, then who gave it.
           <>
@@ -339,7 +339,7 @@ function TalkItem({
                 className={clsx(
                   "font-bold",
                   talk.mine ? "text-green-700" : "text-ink",
-                  opened ? "text-[1.375rem] leading-snug" : "text-[1.0625rem]",
+                  opened ? "text-[1.125rem] leading-snug" : "text-[1.0625rem]",
                 )}
               >
                 {speakers}
@@ -349,7 +349,7 @@ function TalkItem({
               className={clsx(
                 "leading-snug text-body",
                 // On a card a size over the site's small text, so a title reads easily.
-                opened ? "text-subheading font-normal" : "text-[0.9375rem]",
+                opened ? "text-[1rem]" : "text-[0.9375rem]",
               )}
             >
               {title}
