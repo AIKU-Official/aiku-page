@@ -222,13 +222,19 @@ const presents = (session: ProgramSession, member: string) =>
 /** How many sessions the table shows at once; a longer season scrolls. */
 const SHOWN_ROWS = 7;
 
+/**
+ * How near an end counts as reached, in px. Zoomed browsers round scroll
+ * positions, and stop up to a couple of px short of the end.
+ */
+const SLACK = 4;
+
 /** The table's window, in px. */
 type Frame = {
   /** Its height, or null when every row fits. */
   height: number | null;
   /** The heading row's height, which stays put. */
   head: number;
-  /** Where it opens, never past either end. */
+  /** Where it opens; the browser stops it at the ends. */
   start: number;
 };
 
@@ -248,10 +254,10 @@ function useRowWindow(focus: string | undefined) {
     const box = scroller.current;
     if (!box) return;
     const found = {
-      above: box.scrollTop > 1,
-      below: box.scrollTop + box.clientHeight < box.scrollHeight - 1,
-      left: box.scrollLeft > 1,
-      right: box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
+      above: box.scrollTop > SLACK,
+      below: box.scrollTop + box.clientHeight < box.scrollHeight - SLACK,
+      left: box.scrollLeft > SLACK,
+      right: box.scrollLeft + box.clientWidth < box.scrollWidth - SLACK,
     };
     setHidden((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
   };
@@ -271,7 +277,8 @@ function useRowWindow(focus: string | undefined) {
       const found: Frame = {
         height: scrolls ? corner.height + shown : null,
         head: corner.height,
-        start: Math.min(Math.max(0, start), all.height - shown),
+        // Near the end, further than it goes: the browser then stops at the very end, not a px short.
+        start: start + shown >= all.height - SLACK ? all.height : Math.max(0, start),
       };
       setFrame((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
       look();
