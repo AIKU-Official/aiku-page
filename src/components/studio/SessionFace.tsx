@@ -27,6 +27,8 @@ import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/prog
  * presenter's tags, and the talks of a run with tracks are those of `track`,
  * or all of them under a heading per track; `picker` goes between the number
  * and the talks (the choice of track).
+ * The signed-in member's own talk has its name in the program's colour, as in
+ * the schedule, and opened it stands on a tint of it.
  * `aside` may put something on the right of a talk in place of its slides
  * (the presenter's own button to fill it in).
  */
@@ -195,7 +197,18 @@ function TalkList({
   return (
     <ul className={clsx("grid grid-cols-1", opened ? "divide-y divide-soft-line" : "gap-3.5")}>
       {talks.map((talk) => (
-        <li key={talk.id} className={clsx(opened && "py-6 first:pt-0 last:pb-0")}>
+        <li
+          key={talk.id}
+          className={clsx(
+            opened && "py-6 first:pt-0 last:pb-0",
+            // The member's own talk on a tint of the program's colour, reaching a little past the
+            // text on every side so that the text keeps its line with the other talks. Its grey pills
+            // are white there, or they would be lost on the tint.
+            opened &&
+              talk.mine &&
+              "relative isolate [--color-surface-soft:var(--color-surface)] before:absolute before:-inset-x-5 before:inset-y-2 before:-z-10 before:rounded-card before:border before:border-green-200 before:bg-green-50 first:before:-top-4 last:before:-bottom-4 max-sm:before:-inset-x-2.5",
+          )}
+        >
           <TalkItem talk={talk} lecture={lecture} opened={opened} aside={aside?.(talk)} />
         </li>
       ))}
@@ -276,7 +289,8 @@ function TalkItem({
             {speakers ? (
               <p
                 className={clsx(
-                  "font-bold text-ink",
+                  "font-bold",
+                  talk.mine ? "text-green-700" : "text-ink",
                   opened ? "text-[1.375rem] leading-snug" : "text-[1.0625rem]",
                 )}
               >
