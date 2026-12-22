@@ -65,7 +65,16 @@ async function listObjects() {
   return objects;
 }
 
-/** Every row of a table, page by page (a single select stops at 1000 rows). */
+// Waits before reading a page again. Supabase now and then refuses the first
+// requests of a run with "JWT issued at future" (its servers' clocks differ by a
+// moment), which passes within seconds.
+const READ_RETRY_SECONDS = [2, 4, 8, 16];
+
+/**
+ * Every row of a table, page by page (a single select stops at 1000 rows). A
+ * refused page is read again a few times; if it never comes, the run stops, as
+ * files must not be judged against a partial read.
+ */
 async function allRows<Row>(
   read: (
     from: number,
@@ -74,7 +83,13 @@ async function allRows<Row>(
 ): Promise<Row[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await read(from, from + 999);
+    let { data, error } = await read(from, from + 999);
+    for (const seconds of READ_RETRY_SECONDS) {
+      if (!error) break;
+      console.warn(`Read failed (${error.message}); trying again in ${seconds}s.`);
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      ({ data, error } = await read(from, from + 999));
+    }
     if (error) throw new Error(error.message);
     rows.push(...(data ?? []));
     if (!data || data.length < 1000) return rows;
