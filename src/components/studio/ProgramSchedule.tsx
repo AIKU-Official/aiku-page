@@ -123,7 +123,6 @@ export function ProgramSchedule({
                 ))}
               </tr>
             </thead>
-            <Spacer height={frame?.above} />
             <tbody
               ref={body}
               className="[&>tr:not(:first-child)>*]:border-t [&>tr:not(:first-child)>*]:border-soft-line"
@@ -181,7 +180,6 @@ export function ProgramSchedule({
                 </tr>
               ))}
             </tbody>
-            <Spacer height={frame?.below} />
           </table>
         </div>
         {frame ? (
@@ -205,16 +203,14 @@ const SHOWN_ROWS = 7;
 type Frame = {
   height: number;
   head: number;
-  /** Empty room over the first row and under the last, so the next session can sit in the middle. */
-  above: number;
-  below: number;
-  /** Where it opens. */
+  /** Where it opens, never past either end. */
   start: number;
 };
 
 /**
  * Keeps a table to the height of SHOWN_ROWS of its rows and opens it with the
- * row marked `data-focus` in the middle, or on its first rows when none is. Rows differ
+ * row marked `data-focus` in the middle, as far as the table's ends allow, or
+ * on its first rows when none is. Rows differ
  * in height (names wrap on phones), so they are measured, again whenever the
  * table changes size. `frame` is null when every row fits.
  */
@@ -236,13 +232,10 @@ function useRowWindow(focus: string | undefined) {
         const shown = (all.height / count) * SHOWN_ROWS;
         const next = rows.querySelector("[data-focus]")?.getBoundingClientRect();
         const start = next ? next.top - all.top + next.height / 2 - shown / 2 : 0;
-        const above = Math.max(0, -start);
         found = {
           height: head + shown,
           head,
-          above,
-          below: Math.max(0, start + shown - all.height),
-          start: start + above,
+          start: Math.min(Math.max(0, start), all.height - shown),
         };
       }
       setFrame((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
@@ -253,18 +246,18 @@ function useRowWindow(focus: string | undefined) {
     return () => observer.disconnect();
   }, [focus]);
 
-  const look = (within: Frame) => {
+  const look = () => {
     const box = scroller.current;
     if (!box) return;
-    const above = box.scrollTop > within.above + 1;
-    const below = box.scrollTop + box.clientHeight < box.scrollHeight - within.below - 1;
+    const above = box.scrollTop > 1;
+    const below = box.scrollTop + box.clientHeight < box.scrollHeight - 1;
     setHidden((old) => (old.above === above && old.below === below ? old : { above, below }));
   };
 
   useLayoutEffect(() => {
     if (!frame || !scroller.current) return;
     scroller.current.scrollTop = frame.start;
-    look(frame);
+    look();
   }, [frame]);
 
   /** Brings that row back to the middle, with a blink so it is found even when nothing moves. */
@@ -276,19 +269,7 @@ function useRowWindow(focus: string | undefined) {
     row?.animate({ opacity: [1, 0.35, 1] }, { duration: 600, easing: "ease-in-out" });
   };
 
-  return { scroller, body, frame, hidden, onScroll: () => frame && look(frame), showFocus };
-}
-
-/** Empty room before the first row or after the last. */
-function Spacer({ height }: { height?: number }) {
-  if (!height) return null;
-  return (
-    <tbody aria-hidden="true">
-      <tr>
-        <td className="p-0" style={{ height }} />
-      </tr>
-    </tbody>
-  );
+  return { scroller, body, frame, hidden, onScroll: look, showFocus };
 }
 
 /** The rows passing out of sight at an edge, blurred under the fade the Dashboard's calendar has. */
