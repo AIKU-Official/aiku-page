@@ -147,8 +147,8 @@ function ProgramList({
             ) : PROGRAMS[slug].lecture ? (
               cards
             ) : (
-              // The schedule and the sessions' cards, each under its own name and well apart.
-              <div className="grid gap-12 max-sm:gap-10">
+              // The schedule and the sessions' cards, each under its own name, a rule between them.
+              <div className="grid gap-10 divide-y divide-line max-sm:gap-8 [&>*:not(:last-child)]:pb-10 max-sm:[&>*:not(:last-child)]:pb-8">
                 <Part title="일정표">
                   <ProgramSchedule
                     slug={slug}
@@ -168,11 +168,13 @@ function ProgramList({
   );
 }
 
-/** One part of a season's page under its own small heading. */
+/** One part of a season's page under its own heading, a step below the season's name. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid gap-3">
-      <h3 className="text-subheading font-bold text-ink">{title}</h3>
+    <div className="grid gap-4 max-sm:gap-3">
+      <h3 className="text-[1.5rem] leading-[1.3] font-bold tracking-[-0.025em] text-ink max-sm:text-[1.3125rem]">
+        {title}
+      </h3>
       {children}
     </div>
   );
