@@ -11,6 +11,7 @@ import {
   LinkedInIcon,
   MailIcon,
 } from "@/components/ui/icons";
+import { AchievementList } from "@/components/profile/AchievementList";
 import { LectureList } from "@/components/profile/LectureList";
 import { MyActivity } from "@/components/profile/MyActivity";
 import type {
@@ -21,6 +22,7 @@ import type {
   ProfileSubject,
 } from "@/lib/members/profile";
 import { storagePublicUrl } from "@/lib/storage/public-url";
+import type { NewsItem } from "@/lib/types";
 import { pillClassName } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
@@ -68,6 +70,8 @@ export function ProfileContent({
   subject,
   profile,
   projects = [],
+  papers = [],
+  awards = [],
   aikuthons = [],
   lectures = [],
 }: {
@@ -75,6 +79,9 @@ export function ProfileContent({
   profile: MemberProfile;
   /** Projects the member took part in, from the project records. */
   projects?: ProfileProject[];
+  /** Papers and awards the member is on, from the news. */
+  papers?: NewsItem[];
+  awards?: NewsItem[];
   /** AIKUTHONs placed at or run, from the award and organizer records. */
   aikuthons?: ProfileAikuthon[];
   /** DeepIntoDeep lectures given, from the session talk records. */
@@ -196,39 +203,7 @@ export function ProfileContent({
           </MainSection>
         ) : null}
 
-        {projects.length ? (
-          <MainSection title="Projects">
-            <ul className="divide-y divide-soft-line border-y border-soft-line">
-              {projects.map((project) => (
-                <li key={project.id}>
-                  <Link
-                    href={`/projects/${project.id}`}
-                    className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-4"
-                  >
-                    <span className="w-16 shrink-0 text-small text-muted tabular-nums">
-                      {project.season}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-ink underline-offset-4 group-hover:underline">
-                        {project.title}
-                      </span>
-                      {project.oneLine ? (
-                        <span className="mt-0.5 block text-small text-muted">
-                          {project.oneLine}
-                        </span>
-                      ) : null}
-                    </span>
-                    {project.awardRank ? <RankPill rank={project.awardRank} /> : null}
-                    {project.role === "leader" ? (
-                      <span className={clsx(pillClassName, "bg-surface-soft text-body")}>팀장</span>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </MainSection>
-        ) : null}
-
+        {/* What was done in AIKU comes first, what was done outside it after. */}
         {aikuthons.length ? (
           <MainSection title="AIKUTHON">
             <ul className="divide-y divide-soft-line border-y border-soft-line">
@@ -262,9 +237,54 @@ export function ProfileContent({
           </MainSection>
         ) : null}
 
+        {projects.length ? (
+          <MainSection title="Projects">
+            <ul className="divide-y divide-soft-line border-y border-soft-line">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <Link
+                    href={`/projects/${project.id}`}
+                    className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-4"
+                  >
+                    <span className="w-16 shrink-0 text-small text-muted tabular-nums">
+                      {project.season}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink underline-offset-4 group-hover:underline">
+                        {project.title}
+                      </span>
+                      {project.oneLine ? (
+                        <span className="mt-0.5 block text-small text-muted">
+                          {project.oneLine}
+                        </span>
+                      ) : null}
+                    </span>
+                    {project.awardRank ? <RankPill rank={project.awardRank} /> : null}
+                    {project.role === "leader" ? (
+                      <span className={clsx(pillClassName, "bg-surface-soft text-body")}>팀장</span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </MainSection>
+        ) : null}
+
         {lectures.length ? (
           <MainSection title="DeepIntoDeep">
             <LectureList lectures={lectures} />
+          </MainSection>
+        ) : null}
+
+        {papers.length ? (
+          <MainSection title="Papers">
+            <AchievementList items={papers} />
+          </MainSection>
+        ) : null}
+
+        {awards.length ? (
+          <MainSection title="Awards">
+            <AchievementList items={awards} />
           </MainSection>
         ) : null}
 

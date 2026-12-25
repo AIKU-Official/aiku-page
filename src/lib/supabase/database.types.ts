@@ -810,12 +810,16 @@ export type Database = {
       }
       news: {
         Row: {
+          arxiv_url: string | null
           created_at: string
+          github_url: string | null
+          huggingface_url: string | null
           id: string
           kind: string
           link_label: string
           link_url: string | null
           people_count: number | null
+          project_url: string | null
           published_on: string | null
           published_precision: string
           sort_order: number
@@ -826,12 +830,16 @@ export type Database = {
           venue_name: string | null
         }
         Insert: {
+          arxiv_url?: string | null
           created_at?: string
+          github_url?: string | null
+          huggingface_url?: string | null
           id?: string
           kind?: string
           link_label?: string
           link_url?: string | null
           people_count?: number | null
+          project_url?: string | null
           published_on?: string | null
           published_precision?: string
           sort_order?: number
@@ -842,12 +850,16 @@ export type Database = {
           venue_name?: string | null
         }
         Update: {
+          arxiv_url?: string | null
           created_at?: string
+          github_url?: string | null
+          huggingface_url?: string | null
           id?: string
           kind?: string
           link_label?: string
           link_url?: string | null
           people_count?: number | null
+          project_url?: string | null
           published_on?: string | null
           published_precision?: string
           sort_order?: number

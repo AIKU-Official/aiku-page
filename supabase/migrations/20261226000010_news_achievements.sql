@@ -1,6 +1,7 @@
 -- News holds members' papers, listed on /publications, and awards, listed on /news.
 --
---   news (kind: paper, award, notice; venue → venue_name; published_precision; people_count)
+--   news (kind: paper, award, notice; venue → venue_name; published_precision; people_count;
+--         arxiv_url, huggingface_url, github_url, project_url of a paper)
 --     ──< news_members (author_position, author_equal) >── members
 --
 -- `published_on` is the day a paper was presented or an award was won. Where
@@ -21,7 +22,9 @@
 -- The site and news.list read the newest first.
 --
 -- Who may read and write: anyone may read. The server writes from the admin
--- canvas, and officers through ops.news_add and ops.news_update (news:write).
+-- canvas, and officers through two areas of operations over this one table:
+-- ops.publications_* for papers (publications:write) and ops.news_* for awards
+-- and notices (news:write). Neither sees the other's rows.
 
 alter table public.news
   add column kind text not null default 'notice'
@@ -30,6 +33,11 @@ alter table public.news
   add column venue_name text,
   add column published_precision text not null default 'day'
     constraint news_published_precision_known check (published_precision in ('day', 'month', 'year')),
+  add column arxiv_url text constraint news_arxiv_url_host check (arxiv_url ~* '^https?://(www\.)?arxiv\.org/'),
+  add column huggingface_url text
+    constraint news_huggingface_url_host check (huggingface_url ~* '^https?://(www\.)?huggingface\.co/'),
+  add column github_url text constraint news_github_url_host check (github_url ~* '^https?://(www\.)?github\.com/'),
+  add column project_url text constraint news_project_url_web check (project_url ~* '^https?://'),
   add column people_count integer
     constraint news_people_count_positive check (people_count > 0),
   add constraint news_published_first_day check (published_precision = 'day'
@@ -41,6 +49,9 @@ comment on column public.news.published_precision is
   'How much of published_on is known: day, month or year; for the last two it is the first day of the period.';
 comment on column public.news.people_count is
   'Everyone on the paper or the winning team, on the roster or not; null when not known.';
+comment on column public.news.link_url is
+  'The page a news item opens; of a paper, the conference''s or journal''s own page of it.';
+comment on column public.news.project_url is 'The authors'' page about a paper.';
 comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
 comment on column public.news.venue_name is
   'The conference of a paper without its year and track: "EMNLP". Null for journals and other kinds. Kept by news_derive.';
@@ -119,17 +130,27 @@ begin
 end
 $do$;
 
+create or replace function ops.public_areas()
+returns text[] language sql immutable set search_path = '' as $$
+  select array['seasons', 'sessions', 'projects', 'aikuthons', 'recruitments', 'tags', 'calendar', 'news', 'publications']
+$$;
+
+-- One item as the commands give it: a paper with its conference, its links and
+-- which author each member is, anything else with its kind and its link's label.
 create or replace function ops.news_json(p_id uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', n.id, 'kind', n.kind,
-    'published_on', to_char(n.published_on, case n.published_precision
-      when 'year' then 'YYYY' when 'month' then 'YYYY-MM' else 'YYYY-MM-DD' end), 'title', n.title,
-    'venue', n.venue, 'venue_name', n.venue_name, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
-    'people_count', n.people_count,
-    'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id,
-                    'author_position', p.author_position || case when p.author_equal then '*' else '' end)
-                  order by p.sort_order, p.name), '[]')
-                from public.news_members p where p.news_id = n.id))
+  select jsonb_build_object('id', n.id, 'title', n.title, 'venue', n.venue,
+      'published_on', to_char(n.published_on, case n.published_precision
+        when 'year' then 'YYYY' when 'month' then 'YYYY-MM' else 'YYYY-MM-DD' end),
+      'summary', n.summary, 'link_url', n.link_url, 'people_count', n.people_count,
+      'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id)
+                      || case when n.kind = 'paper' then jsonb_build_object('author_position',
+                           p.author_position || case when p.author_equal then '*' else '' end) else '{}' end
+                    order by p.sort_order, p.name), '[]')
+                  from public.news_members p where p.news_id = n.id))
+    || case when n.kind = 'paper' then jsonb_build_object('venue_name', n.venue_name, 'arxiv_url', n.arxiv_url,
+           'huggingface_url', n.huggingface_url, 'github_url', n.github_url, 'project_url', n.project_url)
+         else jsonb_build_object('kind', n.kind, 'link_label', n.link_label) end
   from public.news n where n.id = p_id
 $$;
 
@@ -140,19 +161,6 @@ create function ops.news_at_venue(p_venue text, p_names text[])
 returns boolean language sql immutable set search_path = '' as $$
   select p_names is null or exists (
     select 1 from unnest(p_names) name where starts_with(lower(p_venue) || ' ', lower(name) || ' '))
-$$;
-
--- `kind` as typed in a command, or null when it is not given.
-create function ops.news_kind(p_args jsonb)
-returns text language plpgsql immutable set search_path = '' as $$
-declare
-  v text := lower(ops.arg_text(p_args, 'kind'));
-begin
-  if v is not null and v not in ('paper', 'award', 'notice') then
-    perform ops.fail('OPS_INVALID_ARGS', 'kind는 paper, award, notice 중 하나로 넣어 주세요.');
-  end if;
-  return v;
-end;
 $$;
 
 -- `published_on` as typed, a day, a month or a year, as the two columns that keep it.
@@ -244,161 +252,31 @@ begin
 end;
 $$;
 
-revoke all on function ops.news_at_venue(text, text[]), ops.news_kind(jsonb), ops.news_published(jsonb), ops.news_people(jsonb),
-  ops.news_people_set(uuid, jsonb) from public;
-
-create or replace function ops.news_list(p_actor uuid, p_args jsonb)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+-- An address on `p_host` or a site under it, or null.
+create function ops.news_link(p_args jsonb, p_key text, p_host text)
+returns text language plpgsql immutable set search_path = '' as $$
 declare
-  args jsonb;
-  max_rows integer;
-  v_kind text;
-  v_member uuid;
-  v_venues text[];
-  ids uuid[];
+  v text := ops.arg_url(p_args, p_key, false);
 begin
-  perform ops.require(p_actor, 'news:read');
-  args := ops.args(p_args, 'kind', 'venues', 'member', 'limit');
-  max_rows := coalesce(ops.arg_int(args, 'limit'), 20);
-  if max_rows not between 1 and 100 then
-    perform ops.fail('OPS_INVALID_ARGS', 'limit은 1에서 100 사이로 넣어 주세요.');
+  if v !~* ('^https?://(www\.)?' || replace(p_host, '.', '\.') || '/') then
+    perform ops.fail('OPS_INVALID_ARGS', format('%s에는 %s 주소를 넣어 주세요.', p_key, p_host));
   end if;
-  v_kind := ops.news_kind(args);
-  if ops.arg_text(args, 'member') is not null then
-    v_member := ops.resolve_member_ref(ops.arg_text(args, 'member'), null);
-  end if;
-  v_venues := ops.arg_list(args, 'venues');
-  select array_agg(n.id order by n.published_on desc nulls last, n.sort_order, n.created_at desc) into ids
-  from public.news n
-  where (v_kind is null or n.kind = v_kind)
-    and ops.news_at_venue(n.venue, v_venues)
-    and (v_member is null
-      or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member));
-  return jsonb_build_object(
-    'count', coalesce(cardinality(ids), 0),
-    'news', (select coalesce(jsonb_agg(ops.news_json(u.id) order by u.o), '[]')
-             from unnest(ids[1:max_rows]) with ordinality as u(id, o)));
+  return v;
 end;
 $$;
 
--- How many a year, of all and at each venue, as the chart on /publications
--- draws them. A year with none in between counts 0; one without a date is in
--- the totals only.
-create function ops.news_stats(p_actor uuid, p_args jsonb)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare
-  args jsonb;
-  v_kind text;
-  v_member uuid;
-  v_venues text[];
-begin
-  perform ops.require(p_actor, 'news:read');
-  args := ops.args(p_args, 'kind', 'venues', 'member');
-  v_kind := coalesce(ops.news_kind(args), 'paper');
-  if ops.arg_text(args, 'member') is not null then
-    v_member := ops.resolve_member_ref(ops.arg_text(args, 'member'), null);
-  end if;
-  v_venues := ops.arg_list(args, 'venues');
-  return (
-    with item as (
-      select coalesce(n.venue_name, nullif(n.venue, '')) as venue_name,
-        extract(year from n.published_on)::integer as year
-      from public.news n
-      where n.kind = v_kind
-        and ops.news_at_venue(n.venue, v_venues)
-        and (v_member is null
-          or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member))
-    ), venue_year as (
-      select i.venue_name, i.year, count(*) as n from item i where i.venue_name is not null group by 1, 2
-    ), venue as (
-      select v.venue_name, sum(v.n)::integer as n,
-        coalesce(jsonb_agg(jsonb_build_object('year', v.year, 'count', v.n) order by v.year)
-          filter (where v.year is not null), '[]') as years
-      from venue_year v group by 1
-    )
-    select jsonb_build_object(
-      'kind', v_kind,
-      'count', (select count(*) from item),
-      'years', (select coalesce(jsonb_agg(jsonb_build_object('year', y,
-                    'count', (select count(*) from item i where i.year = y)) order by y), '[]')
-                from generate_series((select min(i.year) from item i), (select max(i.year) from item i)) y),
-      'venues', (select coalesce(jsonb_agg(jsonb_build_object('venue_name', v.venue_name, 'count', v.n,
-                    'years', v.years) order by v.n desc, v.venue_name), '[]') from venue v)));
-end;
-$$;
-revoke all on function ops.news_stats(uuid, jsonb) from public;
-grant execute on function ops.news_stats(uuid, jsonb) to aiku_agent;
-
-create or replace function ops.news_add(p_actor uuid, p_args jsonb)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare
-  args jsonb;
-  v jsonb;
-  people jsonb;
-  v_id uuid;
-begin
-  perform ops.require(p_actor, 'news:write');
-  args := ops.args(p_args, 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
-    'members', 'author_positions', 'people_count', 'dry_run');
-  v := ops.news_values(args);
-  if not v ? 'title' then
-    perform ops.fail('OPS_INVALID_ARGS', 'title(제목)을 주세요.');
-  end if;
-  if not args ? 'published_on' then
-    v := v || jsonb_build_object('published_on', ops.today());
-  end if;
-  people := ops.news_people(args);
-  perform ops.begin_write(p_actor, format('news.add: %s', v ->> 'title'));
-  v_id := ops.insert_values('public.news', v);
-  perform ops.news_people_set(v_id, people);
-  return ops.finish_write(args, jsonb_build_object('news', ops.news_json(v_id)));
-end;
-$$;
-
-create or replace function ops.news_update(p_actor uuid, p_args jsonb)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare
-  args jsonb;
-  v_id uuid;
-  v jsonb;
-  people jsonb;
-  before jsonb;
-  after jsonb;
-begin
-  perform ops.require(p_actor, 'news:write');
-  args := ops.args(p_args, 'news', 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
-    'members', 'author_positions', 'people_count', 'dry_run');
-  select n.id into v_id from public.news n where n.id = ops.arg_uuid(args, 'news');
-  if v_id is null then
-    perform ops.fail('OPS_NOT_FOUND', 'news에 소식의 id를 주세요. news_list에서 얻습니다.');
-  end if;
-  v := ops.news_values(args);
-  if v = '{}'::jsonb and not args ? 'members' and not args ? 'author_positions' then
-    perform ops.fail('OPS_INVALID_ARGS',
-      '바꿀 값을 하나 이상 주세요: kind, title, venue, summary, published_on, link_url, link_label, members, author_positions, people_count.');
-  end if;
-  people := ops.news_people(args);
-  before := ops.news_json(v_id);
-  perform ops.begin_write(p_actor, format('news.update: %s', before ->> 'title'));
-  if v <> '{}'::jsonb then
-    perform ops.update_values('public.news', v_id, v);
-  end if;
-  perform ops.news_people_set(v_id, case when args ? 'members' then people end);
-  after := ops.news_json(v_id);
-  return ops.finish_write(args, jsonb_build_object(
-    'news', after,
-    'changed', (select coalesce(jsonb_agg(k order by k), '[]') from jsonb_object_keys(after) k
-                where k <> 'venue_name' and after -> k is distinct from before -> k)));
-end;
-$$;
-
+-- The arguments that become columns of `news`.
 create or replace function ops.news_values(p_args jsonb)
 returns jsonb language plpgsql immutable set search_path = '' as $$
 declare
-  v jsonb := '{}'::jsonb;
+  v jsonb := '{}';
+  v_kind text := lower(ops.arg_text(p_args, 'kind'));
 begin
-  if ops.news_kind(p_args) is not null then
-    v := v || jsonb_build_object('kind', ops.news_kind(p_args));
+  if v_kind is not null then
+    if v_kind not in ('award', 'notice') then
+      perform ops.fail('OPS_INVALID_ARGS', 'kind는 award, notice 중 하나로 넣어 주세요. 논문은 publications로 다룹니다.');
+    end if;
+    v := v || jsonb_build_object('kind', v_kind);
   end if;
   if p_args ? 'title' then
     if ops.arg_text(p_args, 'title') is null then
@@ -418,6 +296,18 @@ begin
   if p_args ? 'link_url' then
     v := v || jsonb_build_object('link_url', ops.arg_url(p_args, 'link_url', true));
   end if;
+  if p_args ? 'arxiv_url' then
+    v := v || jsonb_build_object('arxiv_url', ops.news_link(p_args, 'arxiv_url', 'arxiv.org'));
+  end if;
+  if p_args ? 'huggingface_url' then
+    v := v || jsonb_build_object('huggingface_url', ops.news_link(p_args, 'huggingface_url', 'huggingface.co'));
+  end if;
+  if p_args ? 'github_url' then
+    v := v || jsonb_build_object('github_url', ops.news_link(p_args, 'github_url', 'github.com'));
+  end if;
+  if p_args ? 'project_url' then
+    v := v || jsonb_build_object('project_url', ops.arg_url(p_args, 'project_url', false));
+  end if;
   -- 0 clears it.
   if p_args ? 'people_count' then
     if ops.arg_int(p_args, 'people_count') not between 0 and 1000 then
@@ -432,3 +322,247 @@ begin
   return v;
 end;
 $$;
+
+-- The operations of both areas, over the papers (`p_area` publications) or
+-- over everything else (news). Each area's function below checks the
+-- permission and names the arguments it takes; the rest is the same.
+
+-- The ids that `kind`, `venues` and `member` leave, the newest first.
+create function ops.news_find(p_area text, p_args jsonb)
+returns uuid[] language plpgsql stable set search_path = '' as $$
+declare
+  v_kind text := ops.news_values(p_args - array['member', 'venues', 'limit']) ->> 'kind';
+  v_venues text[] := ops.arg_list(p_args, 'venues');
+  v_member uuid;
+begin
+  if ops.arg_text(p_args, 'member') is not null then
+    v_member := ops.resolve_member_ref(ops.arg_text(p_args, 'member'), null);
+  end if;
+  return (
+    select coalesce(array_agg(n.id order by n.published_on desc nulls last, n.sort_order, n.created_at desc), '{}')
+    from public.news n
+    where (n.kind = 'paper') = (p_area = 'publications')
+      and (v_kind is null or n.kind = v_kind)
+      and ops.news_at_venue(n.venue, v_venues)
+      and (v_member is null
+        or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member)));
+end;
+$$;
+
+create function ops.news_page(p_area text, p_args jsonb)
+returns jsonb language plpgsql stable set search_path = '' as $$
+declare
+  max_rows integer := coalesce(ops.arg_int(p_args, 'limit'), 20);
+  ids uuid[];
+begin
+  if max_rows not between 1 and 100 then
+    perform ops.fail('OPS_INVALID_ARGS', 'limit은 1에서 100 사이로 넣어 주세요.');
+  end if;
+  ids := ops.news_find(p_area, p_args);
+  return jsonb_build_object('count', cardinality(ids),
+    p_area, (select coalesce(jsonb_agg(ops.news_json(u.id) order by u.o), '[]')
+             from unnest(ids[1:max_rows]) with ordinality as u(id, o)));
+end;
+$$;
+
+-- `p_key` is what the area calls one item: publication, or news.
+create function ops.news_insert(p_actor uuid, p_area text, p_key text, p_args jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  v jsonb := ops.news_values(p_args);
+  people jsonb := ops.news_people(p_args);
+  v_id uuid;
+begin
+  if not v ? 'title' then
+    perform ops.fail('OPS_INVALID_ARGS', 'title(제목)을 주세요.');
+  end if;
+  if not p_args ? 'published_on' then
+    v := v || jsonb_build_object('published_on', ops.today());
+  end if;
+  if p_area = 'publications' then
+    v := v || jsonb_build_object('kind', 'paper', 'link_label', '논문 보기');
+  end if;
+  perform ops.begin_write(p_actor, format('%s.add: %s', p_area, v ->> 'title'));
+  v_id := ops.insert_values('public.news', v);
+  perform ops.news_people_set(v_id, people);
+  return ops.finish_write(p_args, jsonb_build_object(p_key, ops.news_json(v_id)));
+end;
+$$;
+
+create function ops.news_change(p_actor uuid, p_area text, p_key text, p_args jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  v_id uuid;
+  v jsonb;
+  people jsonb;
+  before jsonb;
+  after jsonb;
+begin
+  select n.id into v_id from public.news n
+  where n.id = ops.arg_uuid(p_args, p_key) and (n.kind = 'paper') = (p_area = 'publications');
+  if v_id is null then
+    perform ops.fail('OPS_NOT_FOUND', format('%s에 %s의 id를 주세요. %s_list에서 얻습니다.', p_key,
+      case p_area when 'publications' then '논문' else '소식' end, p_area));
+  end if;
+  v := ops.news_values(p_args);
+  if v = '{}'::jsonb and not p_args ? 'members' and not p_args ? 'author_positions' then
+    perform ops.fail('OPS_INVALID_ARGS', '바꿀 값을 하나 이상 주세요: title, venue, summary, published_on, link_url, members, people_count'
+      || case p_area when 'publications' then ', author_positions, arxiv_url, huggingface_url, github_url, project_url.'
+           else ', kind, link_label.' end);
+  end if;
+  people := ops.news_people(p_args);
+  before := ops.news_json(v_id);
+  perform ops.begin_write(p_actor, format('%s.update: %s', p_area, before ->> 'title'));
+  if v <> '{}'::jsonb then
+    perform ops.update_values('public.news', v_id, v);
+  end if;
+  perform ops.news_people_set(v_id, case when p_args ? 'members' then people end);
+  after := ops.news_json(v_id);
+  return ops.finish_write(p_args, jsonb_build_object(
+    p_key, after,
+    'changed', (select coalesce(jsonb_agg(k order by k), '[]') from jsonb_object_keys(after) k
+                where k <> 'venue_name' and after -> k is distinct from before -> k)));
+end;
+$$;
+
+create function ops.news_delete(p_actor uuid, p_area text, p_args jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  refs text[] := ops.arg_list(p_args, p_area);
+  called text := case p_area when 'publications' then '논문' else '소식' end;
+  ids uuid[];
+  removed jsonb;
+begin
+  if refs is null then
+    perform ops.fail('OPS_INVALID_ARGS',
+      format('%s에 지울 %s의 id를 주세요(여럿이면 목록). %s_list에서 얻습니다.', p_area, called, p_area));
+  end if;
+  ids := array(select ops.arg_uuid(jsonb_build_object(p_area, r), p_area) from unnest(refs) r);
+  if exists (select 1 from unnest(ids) i where not exists (
+      select 1 from public.news n where n.id = i and (n.kind = 'paper') = (p_area = 'publications'))) then
+    perform ops.fail('OPS_NOT_FOUND', format('없는 %s id가 있습니다. %s_list로 확인해 주세요.', called, p_area));
+  end if;
+  select jsonb_agg(ops.news_json(n.id) order by n.sort_order) into removed
+  from public.news n where n.id = any (ids);
+  perform ops.begin_write(p_actor, format('%s.remove: %s건', p_area, jsonb_array_length(removed)));
+  delete from public.news n where n.id = any (ids);
+  return ops.finish_write(p_args, jsonb_build_object('count', jsonb_array_length(removed), 'removed', removed));
+end;
+$$;
+
+revoke all on function ops.news_at_venue(text, text[]), ops.news_published(jsonb), ops.news_people(jsonb),
+  ops.news_people_set(uuid, jsonb), ops.news_link(jsonb, text, text), ops.news_find(text, jsonb), ops.news_page(text, jsonb),
+  ops.news_insert(uuid, text, text, jsonb), ops.news_change(uuid, text, text, jsonb), ops.news_delete(uuid, text, jsonb)
+  from public;
+
+-- Awards and notices.
+
+create or replace function ops.news_list(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'news:read');
+  return ops.news_page('news', ops.args(p_args, 'kind', 'venues', 'member', 'limit'));
+end;
+$$;
+
+create or replace function ops.news_add(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'news:write');
+  return ops.news_insert(p_actor, 'news', 'news', ops.args(p_args, 'kind', 'title', 'venue', 'summary',
+    'published_on', 'link_url', 'link_label', 'members', 'people_count', 'dry_run'));
+end;
+$$;
+
+create or replace function ops.news_update(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'news:write');
+  return ops.news_change(p_actor, 'news', 'news', ops.args(p_args, 'news', 'kind', 'title', 'venue', 'summary',
+    'published_on', 'link_url', 'link_label', 'members', 'people_count', 'dry_run'));
+end;
+$$;
+
+create or replace function ops.news_remove(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'news:write');
+  return ops.news_delete(p_actor, 'news', ops.args(p_args, 'news', 'dry_run'));
+end;
+$$;
+
+-- Papers.
+
+create function ops.publications_list(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'publications:read');
+  return ops.news_page('publications', ops.args(p_args, 'venues', 'member', 'limit'));
+end;
+$$;
+
+create function ops.publications_add(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'publications:write');
+  return ops.news_insert(p_actor, 'publications', 'publication', ops.args(p_args, 'title', 'venue', 'summary',
+    'published_on', 'link_url', 'arxiv_url', 'huggingface_url', 'github_url', 'project_url', 'members',
+    'author_positions', 'people_count', 'dry_run'));
+end;
+$$;
+
+create function ops.publications_update(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'publications:write');
+  return ops.news_change(p_actor, 'publications', 'publication', ops.args(p_args, 'publication', 'title', 'venue',
+    'summary', 'published_on', 'link_url', 'arxiv_url', 'huggingface_url', 'github_url', 'project_url', 'members',
+    'author_positions', 'people_count', 'dry_run'));
+end;
+$$;
+
+create function ops.publications_remove(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform ops.require(p_actor, 'publications:write');
+  return ops.news_delete(p_actor, 'publications', ops.args(p_args, 'publications', 'dry_run'));
+end;
+$$;
+
+-- How many papers a year, of all and at each venue, as the chart on
+-- /publications draws them. A year with none in between counts 0; one without a
+-- date is in the totals only.
+create function ops.publications_stats(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  ids uuid[];
+begin
+  perform ops.require(p_actor, 'publications:read');
+  ids := ops.news_find('publications', ops.args(p_args, 'venues', 'member'));
+  return (
+    with item as (
+      select coalesce(n.venue_name, nullif(n.venue, '')) as venue_name,
+        extract(year from n.published_on)::integer as year
+      from public.news n where n.id = any (ids)
+    ), venue_year as (
+      select i.venue_name, i.year, count(*) as n from item i where i.venue_name is not null group by 1, 2
+    ), venue as (
+      select v.venue_name, sum(v.n)::integer as n,
+        coalesce(jsonb_agg(jsonb_build_object('year', v.year, 'count', v.n) order by v.year)
+          filter (where v.year is not null), '[]') as years
+      from venue_year v group by 1
+    )
+    select jsonb_build_object(
+      'count', cardinality(ids),
+      'years', (select coalesce(jsonb_agg(jsonb_build_object('year', y,
+                    'count', (select count(*) from item i where i.year = y)) order by y), '[]')
+                from generate_series((select min(i.year) from item i), (select max(i.year) from item i)) y),
+      'venues', (select coalesce(jsonb_agg(jsonb_build_object('venue_name', v.venue_name, 'count', v.n,
+                    'years', v.years) order by v.n desc, v.venue_name), '[]') from venue v)));
+end;
+$$;
+
+revoke all on function ops.publications_list(uuid, jsonb), ops.publications_add(uuid, jsonb),
+  ops.publications_update(uuid, jsonb), ops.publications_remove(uuid, jsonb), ops.publications_stats(uuid, jsonb) from public;
+grant execute on function ops.publications_list(uuid, jsonb), ops.publications_add(uuid, jsonb),
+  ops.publications_update(uuid, jsonb), ops.publications_remove(uuid, jsonb), ops.publications_stats(uuid, jsonb) to aiku_agent;

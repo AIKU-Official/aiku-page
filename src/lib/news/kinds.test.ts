@@ -14,6 +14,7 @@ const item = (id: string, date: string | null): NewsItem => ({
   summary: "",
   linkUrl: null,
   linkLabel: "보기",
+  links: { arxiv: null, huggingface: null, github: null, project: null },
   people: [],
   others: 0,
 });

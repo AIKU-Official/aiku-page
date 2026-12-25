@@ -52,6 +52,10 @@ export type ProjectPersonMember = {
   hasPublicProfile: boolean;
 };
 
+/** Where a paper is found besides its own page. */
+export type PaperLink = "arxiv" | "huggingface" | "github" | "project";
+export type PaperLinkUrls = Record<PaperLink, string | null>;
+
 export type NewsItem = {
   id: string;
   /** The date as far as it is known (YYYY-MM-DD, YYYY-MM or YYYY), or null. */
@@ -65,6 +69,8 @@ export type NewsItem = {
   summary: string;
   linkUrl: string | null;
   linkLabel: string;
+  /** A paper's other links; all null for the other kinds. */
+  links: PaperLinkUrls;
   /** The members who wrote or won it. */
   people: ProjectPerson[];
   /** How many more were on it who are not shown, being off the roster; 0 when not known. */

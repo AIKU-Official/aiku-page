@@ -19,15 +19,28 @@ const fail = (what: string, message: string): never => {
 
 /**
  * News, newest first and the undated last (as `aiku news list`): of these kinds
- * (every kind when none are given).
+ * (every kind when none are given), or those one member is on.
  */
-export async function getNews({ kinds }: { kinds?: readonly NewsKind[] } = {}): Promise<
-  NewsItem[]
-> {
-  const query = createPublicClient()
-    .from("news")
-    .select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`);
-  const { data, error } = await (kinds ? query.in("kind", kinds) : query)
+export async function getNews({
+  kinds,
+  memberId,
+}: { kinds?: readonly NewsKind[]; memberId?: string } = {}): Promise<NewsItem[]> {
+  const db = createPublicClient();
+  let query = db.from("news").select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`);
+  if (kinds) query = query.in("kind", kinds);
+  if (memberId) {
+    const { data, error } = await db
+      .from("news_members")
+      .select("news_id")
+      .eq("member_id", memberId);
+    if (error) fail("소식", error.message);
+    if (!data?.length) return [];
+    query = query.in(
+      "id",
+      data.map((row) => row.news_id),
+    );
+  }
+  const { data, error } = await query
     .order("published_on", { ascending: false, nullsFirst: false })
     .order("sort_order")
     .order("created_at", { ascending: false });

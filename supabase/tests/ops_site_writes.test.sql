@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(109);
+select plan(116);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -85,104 +85,117 @@ select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
   1, 'news.remove deletes the items it is given');
 
 -- Papers and awards, with the members concerned.
-select ok(set_config('test.paper', ops.news_add('00000000-0000-4000-8000-0000000000b1',
-            '{"kind":"paper","title":"테스트 논문","venue":"TEST 2099","published_on":"2099-05-01","members":["테스트회원","테스트동명(98)"]}')
-          -> 'news' ->> 'id', true) is not null, 'news.add takes a paper with its members');
-select is(ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"paper","limit":1}') -> 'news' -> 0 -> 'members',
+select ok(set_config('test.paper', ops.publications_add('00000000-0000-4000-8000-0000000000b1',
+            '{"title":"테스트 논문","venue":"TEST 2099","published_on":"2099-05-01","members":["테스트회원","테스트동명(98)"]}')
+          -> 'publication' ->> 'id', true) is not null, 'publications.add takes a paper with its members');
+select is(ops.publications_list('00000000-0000-4000-8000-0000000000b2', '{"limit":1}') -> 'publications' -> 0 -> 'members',
   '[{"name":"테스트회원","member_id":"00000000-0000-4000-8000-0000000000b2","author_position":null},
     {"name":"테스트동명","member_id":"00000000-0000-4000-8000-0000000000b5","author_position":null}]'::jsonb,
-  'news.list gives the members in the order named, and any member may read it');
-select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') ->> 'count')::integer, 1,
-  'news.list narrows to one member');
-select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원","kind":"award"}') ->> 'count')::integer, 0,
-  'news.list: member and kind narrow together');
-select throws_ok($$ select ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"thesis"}') $$,
-  '22023', 'OPS_INVALID_ARGS', 'a kind that does not exist is refused');
+  'publications.list gives the members in the order named, and any member may read it');
+select is((ops.publications_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') ->> 'count')::integer, 1,
+  'publications.list narrows to one member');
+select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') ->> 'count')::integer, 0,
+  'news.list does not give papers');
+select throws_ok($$ select ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"paper"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a paper is not a kind of news');
+select throws_ok($$ select ops.publications_add('00000000-0000-4000-8000-0000000000b2', '{"title":"테스트 논문"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not add papers');
+select throws_ok(format($$ select ops.%s('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$, op,
+                   jsonb_build_object(key, current_setting('test.paper'), 'title', '테스트')
+                   - case when op like '%remove' then 'title' else '' end), 'P0002', 'OPS_NOT_FOUND', why)
+from (values ('news_update', 'news', 'news.update refuses a paper'), ('news_remove', 'news', 'news.remove refuses a paper')) t(op, key, why);
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('publication', current_setting('test.paper'),
+            'arxiv_url', 'https://arxiv.org/abs/2601.00001', 'huggingface_url', 'https://huggingface.co/papers/2601.00001',
+            'github_url', 'https://github.com/test/test', 'project_url', 'https://test.example/')) -> 'changed',
+  '["arxiv_url", "github_url", "huggingface_url", "project_url"]'::jsonb, 'a paper keeps its four links');
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('publication', current_setting('test.paper'),
+            'arxiv_url', '')) -> 'publication' -> 'arxiv_url', 'null'::jsonb, 'an empty address clears a link');
+select throws_ok(format($$ select ops.publications_update('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$,
+                   jsonb_build_object('publication', current_setting('test.paper'), key, 'https://test.example/github.com/')),
+  '22023', 'OPS_INVALID_ARGS', key || ' is refused on another site')
+from unnest(array['arxiv_url', 'huggingface_url', 'github_url']) key;
 select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
                     '{"kind":"award","title":"테스트 수상","members":["명단에없는사람"]}') $$,
   'P0002', 'OPS_NOT_FOUND', 'someone not on the roster is refused');
-select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-            jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb))
-          -> 'changed', '["members"]'::jsonb, 'news.update replaces the members, two of one name included');
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('publication', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb))
+          -> 'changed', '["members"]'::jsonb, 'publications.update replaces the members, two of one name included');
 select is((select string_agg(p ->> 'member_id', ' ') from jsonb_array_elements(
-             ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"kind":"paper","limit":1}') -> 'news' -> 0 -> 'members') p),
-  '00000000-0000-4000-8000-0000000000b4 00000000-0000-4000-8000-0000000000b5', 'news.update: exactly those named, in order');
+             ops.publications_list('00000000-0000-4000-8000-0000000000b1', '{"limit":1}') -> 'publications' -> 0 -> 'members') p),
+  '00000000-0000-4000-8000-0000000000b4 00000000-0000-4000-8000-0000000000b5', 'publications.update: exactly those named, in order');
 reset role;
 update public.members set name = '테스트개명' where id = '00000000-0000-4000-8000-0000000000b4';
 select is((select p.name from public.news_members p where p.member_id = '00000000-0000-4000-8000-0000000000b4'),
   '테스트개명', 'a renamed member takes the new name in the news');
 update public.members set name = '테스트동명' where id = '00000000-0000-4000-8000-0000000000b4';
 set local role aiku_agent;
-select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-            jsonb_build_object('news', current_setting('test.paper'), 'people_count', 5)) -> 'news' -> 'people_count', '5'::jsonb,
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('publication', current_setting('test.paper'), 'people_count', 5)) -> 'publication' -> 'people_count', '5'::jsonb,
   'people_count keeps everyone on a paper, members or not');
-select throws_ok($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1',
-                    jsonb_build_object('news', current_setting('test.paper'), 'people_count', 1)) $$,
+select throws_ok($$ select ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+                    jsonb_build_object('publication', current_setting('test.paper'), 'people_count', 1)) $$,
   '22023', 'OPS_INVALID_ARGS', 'fewer people than the members named is refused');
-select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"kind":"paper","title":"테스트 논문","members":["테스트회원","테스트동명(98)"],"people_count":1}') $$,
-  '22023', 'OPS_INVALID_ARGS', 'news.add refuses it too');
+select throws_ok($$ select ops.publications_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"title":"테스트 논문","members":["테스트회원","테스트동명(98)"],"people_count":1}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'publications.add refuses it too');
 select is((select string_agg(p ->> 'member_id' || ' ' || (p ->> 'author_position'), ', ')
-           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
-               'author_positions', '[4, 1]'::jsonb)) -> 'news' -> 'members') p),
+           from jsonb_array_elements(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('publication', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
+               'author_positions', '[4, 1]'::jsonb)) -> 'publication' -> 'members') p),
   '00000000-0000-4000-8000-0000000000b5 1, 00000000-0000-4000-8000-0000000000b4 4',
   'author_positions follow members, who are kept in author order');
 select is((select string_agg(p ->> 'member_id' || ' ' || (p ->> 'author_position'), ', ')
-           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
-               'author_positions', '["1*", "1*"]'::jsonb)) -> 'news' -> 'members') p),
+           from jsonb_array_elements(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('publication', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
+               'author_positions', '["1*", "1*"]'::jsonb)) -> 'publication' -> 'members') p),
   '00000000-0000-4000-8000-0000000000b4 1*, 00000000-0000-4000-8000-0000000000b5 1*',
   'co-first authors share the first place, in the order listed');
 select is((select string_agg(coalesce(p ->> 'author_position', '-'), ', ')
-           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트회원","테스트동명(99)"]'::jsonb))
-             -> 'news' -> 'members') p), '1*, -', 'a member who stays keeps their place');
-select throws_ok(format($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$,
-                    jsonb_build_object('news', current_setting('test.paper')) || args), '22023', 'OPS_INVALID_ARGS', why)
+           from jsonb_array_elements(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('publication', current_setting('test.paper'), 'members', '["테스트회원","테스트동명(99)"]'::jsonb))
+             -> 'publication' -> 'members') p), '1*, -', 'a member who stays keeps their place');
+select throws_ok(format($$ select ops.publications_update('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$,
+                    jsonb_build_object('publication', current_setting('test.paper')) || args), '22023', 'OPS_INVALID_ARGS', why)
 from (values
   ('{"author_positions":[1]}'::jsonb, 'author_positions without members is refused'),
   ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[1]}', 'a place for each member, or none'),
   ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[2,2]}', 'one place cannot be two members'''),
   ('{"members":["테스트회원","테스트동명(99)"],"author_positions":["1*",1]}', 'a sole first author beside a co-first one is refused'),
   ('{"members":["테스트회원"],"author_positions":[6]}', 'a place past people_count is refused')) t(args, why);
-select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-            jsonb_build_object('news', current_setting('test.paper'), 'people_count', 0)) -> 'news' -> 'people_count', 'null'::jsonb,
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('publication', current_setting('test.paper'), 'people_count', 0)) -> 'publication' -> 'people_count', 'null'::jsonb,
   'people_count 0 clears it');
-select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
-            jsonb_build_object('news', current_setting('test.paper'), 'members', '[]'::jsonb, 'venue', ''))
+select is(ops.publications_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('publication', current_setting('test.paper'), 'members', '[]'::jsonb, 'venue', ''))
           -> 'changed', '["members", "venue"]'::jsonb, 'an empty list clears the members, an empty venue the venue');
-select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
-            jsonb_build_object('news', current_setting('test.paper'))) ->> 'count')::integer, 1, 'news.remove takes one id too');
+select is((ops.publications_remove('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('publications', current_setting('test.paper'))) ->> 'count')::integer, 1, 'publications.remove takes one id too');
 
 -- A paper's conference, and how many a year.
-select is((select string_agg(coalesce(ops.news_add('00000000-0000-4000-8000-0000000000b1',
-              jsonb_build_object('kind', k, 'title', '테스트 집계', 'venue', v, 'published_on', d, 'members', m))
-              -> 'news' ->> 'venue_name', '-'), ', ' order by o)
-            from (values (1, 'paper', 'TCONF 2096 Highlight', '2096', '["테스트회원"]'::jsonb),
-                         (2, 'paper', 'TCONF 2098', '2098-06', '[]'), (3, 'paper', '테스트논문지', '2098', '[]'),
-                         (4, 'paper', 'TTCONF 2098', '', '[]'), (5, 'award', '2098 TCONF', '2098', '[]'))
-              as t(o, k, v, d, m)),
-  'TCONF, TCONF, -, TTCONF, -', 'a paper''s venue_name is its conference without year and track; journals and other kinds have none');
-select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{}'),
-  '{"kind":"paper","count":4,"years":[{"year":2096,"count":1},{"year":2097,"count":0},{"year":2098,"count":2}],
+select is((select string_agg(coalesce(ops.publications_add('00000000-0000-4000-8000-0000000000b1',
+              jsonb_build_object('title', '테스트 집계', 'venue', v, 'published_on', d, 'members', m))
+              -> 'publication' ->> 'venue_name', '-'), ', ' order by o)
+            from (values (1, 'TCONF 2096 Highlight', '2096', '["테스트회원"]'::jsonb),
+                         (2, 'TCONF 2098', '2098-06', '[]'), (3, '테스트논문지', '2098', '[]'),
+                         (4, 'TTCONF 2098', '', '[]'))
+              as t(o, v, d, m)),
+  'TCONF, TCONF, -, TTCONF', 'a paper''s venue_name is its conference without year and track; a journal has none');
+select is(ops.news_add('00000000-0000-4000-8000-0000000000b1', '{"kind":"award","title":"테스트 집계","venue":"TCONF 2098"}')
+          -> 'news' ?| array['venue_name', 'arxiv_url', 'author_position'], false, 'news.add takes an award, which has none of a paper''s fields');
+select is(ops.publications_stats('00000000-0000-4000-8000-0000000000b2', '{}'),
+  '{"count":4,"years":[{"year":2096,"count":1},{"year":2097,"count":0},{"year":2098,"count":2}],
     "venues":[{"venue_name":"TCONF","count":2,"years":[{"year":2096,"count":1},{"year":2098,"count":1}]},
               {"venue_name":"TTCONF","count":1,"years":[]},
               {"venue_name":"테스트논문지","count":1,"years":[{"year":2098,"count":1}]}]}'::jsonb,
-  'news.stats counts papers by year, empty years too, and by conference; the undated are in the totals only');
-select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":"tconf","member":"테스트회원"}') -> 'years',
-  '[{"year":2096,"count":1}]'::jsonb, 'news.stats narrows by conference and member together');
-select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"kind":"award"}') -> 'venues' -> 0 ->> 'venue_name',
-  '2098 TCONF', 'news.stats counts awards by their contest');
-select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":["NONE"]}'),
-  '{"kind":"paper","count":0,"years":[],"venues":[]}'::jsonb, 'news.stats of nothing is empty');
-select is((select string_agg(ops.news_list('00000000-0000-4000-8000-0000000000b2',
-              jsonb_build_object('kind', 'paper', 'venues', v)) ->> 'count', ' ' order by o)
+  'publications.stats counts papers by year, empty years too, and by conference; the undated are in the totals only');
+select is(ops.publications_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":"tconf","member":"테스트회원"}') -> 'years',
+  '[{"year":2096,"count":1}]'::jsonb, 'publications.stats narrows by conference and member together');
+select is(ops.publications_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":["NONE"]}'),
+  '{"count":0,"years":[],"venues":[]}'::jsonb, 'publications.stats of nothing is empty');
+select is((select string_agg(ops.publications_list('00000000-0000-4000-8000-0000000000b2',
+              jsonb_build_object('venues', v)) ->> 'count', ' ' order by o)
             from unnest(array['tconf', 'TCONF 2096', 'TCONF 209', 'TCONF, 테스트논문지']) with ordinality as t(v, o)),
-  '2 1 0 3', 'news.list finds venues by whole words from the start, in any case, any of several');
-select is(ops.news_update('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('kind', 'notice', 'news',
-            (ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"venues":"TTCONF"}') -> 'news' -> 0 ->> 'id'))) -> 'news' -> 'venue_name',
-  'null'::jsonb, 'an item that is no longer a paper has no venue_name');
+  '2 1 0 3', 'publications.list finds venues by whole words from the start, in any case, any of several');
 
 -- ---------------------------------------------------------------------------
 -- Recruiting rounds.
@@ -436,7 +449,7 @@ select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000
 reset role;
 
 select is((select count(*)::integer from public.admin_change_batches b
-           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 7,
+           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary ~ '^(news|publications)\.add:'), 7,
   'each command is one batch with a summary; dry runs and refusals leave none');
 select is((select count(*)::integer from public.tags where name like '테스트태그%'), 1,
   'a tag no longer used is removed with set_aikuthon_tags');

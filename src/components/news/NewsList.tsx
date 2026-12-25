@@ -1,3 +1,4 @@
+import { PaperLinks } from "@/components/news/PaperLinks";
 import { PersonNames } from "@/components/projects/PersonName";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
@@ -13,9 +14,9 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
 
 /**
  * News in one card, a row each, the same on the home page, /news and
- * /publications: the
- * date, what it is, its title, where it appeared, the members concerned with how
- * many others there were, and its link. A page of one kind only leaves the kind out.
+ * /publications: the date, what it is, its title, where it appeared, the members
+ * concerned with how many others there were, its link, and a paper's other links
+ * as icons. A page of one kind only leaves the kind out.
  */
 export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
   return (
@@ -62,16 +63,19 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
               ) : null}
               {item.summary ? <p className="mt-1 text-muted">{item.summary}</p> : null}
             </div>
-            {item.linkUrl ? (
-              <a
-                href={item.linkUrl}
-                {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-                className="group inline-flex w-fit items-center gap-1.5 text-small font-semibold text-green-800"
-              >
-                {item.linkLabel || "보기"}
-                <LinkIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </a>
-            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-lg:mt-1 max-lg:justify-start">
+              <PaperLinks title={item.title} links={item.links} />
+              {item.linkUrl ? (
+                <a
+                  href={item.linkUrl}
+                  {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+                  className="group inline-flex w-fit items-center gap-1.5 text-small font-semibold text-green-800"
+                >
+                  {item.linkLabel || "보기"}
+                  <LinkIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </a>
+              ) : null}
+            </div>
           </li>
         );
       })}

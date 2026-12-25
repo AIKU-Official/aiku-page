@@ -29,9 +29,10 @@ import { signedInMember } from "@/lib/members/signed-in";
 import { removeObjects, signedUpload } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import type { Tables } from "@/lib/supabase/database.types";
+import { getNews } from "@/lib/data/public";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { PROGRAMS } from "@/lib/studio/programs";
-import { MEMBER_GRADES, type MemberGrade } from "@/lib/types";
+import { MEMBER_GRADES, type MemberGrade, type NewsItem } from "@/lib/types";
 import { avatarUploadSchema, idSchema, profileSchema } from "@/lib/validators";
 import { type Rank, isRank, toRank } from "@/lib/ranks";
 
@@ -40,6 +41,9 @@ export type ProfilePage = {
   profile: MemberProfile;
   /** Filled from the project records, newest season first. */
   projects: ProfileProject[];
+  /** The papers and the awards the member is on in the news, newest first. */
+  papers: NewsItem[];
+  awards: NewsItem[];
   /** AIKUTHONs placed at or run, from the award and organizer records, newest first. */
   aikuthons: ProfileAikuthon[];
   /** Filled from the DeepIntoDeep lectures the member gave, newest first. */
@@ -142,8 +146,12 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
       date: talk.activity_sessions.held_on,
     }));
 
+  const news = await getNews({ memberId });
+
   return {
     projects,
+    papers: news.filter((item) => item.kind === "paper"),
+    awards: news.filter((item) => item.kind === "award"),
     aikuthons,
     lectures,
     subject: {

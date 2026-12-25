@@ -108,6 +108,12 @@ export const mapNews = (row: Tables<"news"> & { news_members: EventPersonRow[] }
     summary: row.summary,
     linkUrl: row.link_url,
     linkLabel: row.link_label,
+    links: {
+      arxiv: row.arxiv_url,
+      huggingface: row.huggingface_url,
+      github: row.github_url,
+      project: row.project_url,
+    },
     people,
     others: Math.max(0, (row.people_count ?? 0) - people.length),
   };
