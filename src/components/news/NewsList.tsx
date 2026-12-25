@@ -14,8 +14,8 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
 /**
  * News in one card, a row each, the same on the home page, /news and
  * /publications: the
- * date, what it is, its title, where it appeared, the members concerned, and
- * its link. A page of one kind only leaves the kind out.
+ * date, what it is, its title, where it appeared, the members concerned with how
+ * many others there were, and its link. A page of one kind only leaves the kind out.
  */
 export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
   return (
@@ -57,6 +57,7 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
               {item.people.length ? (
                 <p className="mt-1 text-small text-body">
                   <PersonNames people={item.people} />
+                  {item.others ? ` 외 ${item.others}인` : null}
                 </p>
               ) : null}
               {item.summary ? <p className="mt-1 text-muted">{item.summary}</p> : null}

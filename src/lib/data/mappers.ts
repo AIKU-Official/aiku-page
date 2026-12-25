@@ -98,7 +98,9 @@ export const mapProject = (
 
 export const mapNews = (
   row: Tables<"news"> & { news_members: EventPersonRow[] },
-): NewsItem => ({
+): NewsItem => {
+  const people = eventPeople(row.news_members);
+  return {
   id: row.id,
   date: knownDate(row.published_on, row.published_precision),
   kind: isNewsKind(row.kind) ? row.kind : "notice",
@@ -107,8 +109,10 @@ export const mapNews = (
   summary: row.summary,
   linkUrl: row.link_url,
   linkLabel: row.link_label,
-  people: eventPeople(row.news_members),
-});
+  people,
+  others: Math.max(0, (row.people_count ?? 0) - people.length),
+  };
+};
 
 type PublicProfile = Pick<Tables<"member_profiles">, "is_public" | "avatar_path">;
 

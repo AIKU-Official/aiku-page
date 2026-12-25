@@ -14,6 +14,7 @@ const item = (id: string, date: string | null): NewsItem => ({
   linkUrl: null,
   linkLabel: "보기",
   people: [],
+  others: 0,
 });
 
 describe("NEWS_PAGE_KINDS", () => {

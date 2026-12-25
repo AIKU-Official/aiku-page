@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(90);
+select plan(94);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -33,6 +33,9 @@ from (values
   ('00000000-0000-4000-8000-0000000000b3', '기술학술부장')
 ) as x (id, title)
 cross join public.generations g where g.name = '99기';
+
+-- Whatever news this database holds is out of the way until the rollback.
+delete from public.news;
 
 grant usage on schema extensions to aiku_agent;
 grant execute on all functions in schema extensions to aiku_agent;
@@ -110,6 +113,18 @@ select is((select p.name from public.news_members p where p.member_id = '0000000
   '테스트개명', 'a renamed member takes the new name in the news');
 update public.members set name = '테스트동명' where id = '00000000-0000-4000-8000-0000000000b4';
 set local role aiku_agent;
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.paper'), 'people_count', 5)) -> 'news' -> 'people_count', '5'::jsonb,
+  'people_count keeps everyone on a paper, members or not');
+select throws_ok($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1',
+                    jsonb_build_object('news', current_setting('test.paper'), 'people_count', 1)) $$,
+  '22023', 'OPS_INVALID_ARGS', 'fewer people than the members named is refused');
+select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"kind":"paper","title":"테스트 논문","members":["테스트회원","테스트동명(98)"],"people_count":1}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'news.add refuses it too');
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.paper'), 'people_count', 0)) -> 'news' -> 'people_count', 'null'::jsonb,
+  'people_count 0 clears it');
 select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', current_setting('test.paper'), 'members', '[]'::jsonb, 'venue', ''))
           -> 'changed', '["members", "venue"]'::jsonb, 'an empty list clears the members, an empty venue the venue');

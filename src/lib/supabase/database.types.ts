@@ -815,6 +815,7 @@ export type Database = {
           kind: string
           link_label: string
           link_url: string | null
+          people_count: number | null
           published_on: string | null
           published_precision: string
           sort_order: number
@@ -829,6 +830,7 @@ export type Database = {
           kind?: string
           link_label?: string
           link_url?: string | null
+          people_count?: number | null
           published_on?: string | null
           published_precision?: string
           sort_order?: number
@@ -843,6 +845,7 @@ export type Database = {
           kind?: string
           link_label?: string
           link_url?: string | null
+          people_count?: number | null
           published_on?: string | null
           published_precision?: string
           sort_order?: number

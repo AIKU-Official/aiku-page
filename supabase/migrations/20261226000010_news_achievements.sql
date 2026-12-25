@@ -1,6 +1,6 @@
 -- News holds members' papers, listed on /publications, and awards, listed on /news.
 --
---   news (kind: paper, award, notice; venue; published_precision) ──< news_members >── members
+--   news (kind: paper, award, notice; venue; published_precision; people_count) ──< news_members >── members
 --
 -- `published_on` is the day a paper was presented or an award was won. Where
 -- only the month or the year is known it holds the first day of it, and
@@ -8,6 +8,9 @@
 -- `venue` is the conference, journal or host. The people are roster members: one
 -- renamed takes the new name here too (members_rename_people), and one removed
 -- from the roster stays as a plain name, which the site does not show.
+-- `people_count` is everyone on the paper or the team, members or not: the site
+-- names the members and says how many others there were, so that one member among
+-- five authors does not look like the only one.
 -- The site and news.list read the newest first.
 --
 -- Who may read and write: anyone may read. The server writes from the admin
@@ -19,6 +22,8 @@ alter table public.news
   add column venue text not null default '',
   add column published_precision text not null default 'day'
     constraint news_published_precision_known check (published_precision in ('day', 'month', 'year')),
+  add column people_count integer
+    constraint news_people_count_positive check (people_count > 0),
   add constraint news_published_first_day check (published_precision = 'day'
     or published_on is not null
       and published_on = date_trunc(published_precision, published_on::timestamp)::date);
@@ -26,6 +31,8 @@ alter table public.news
 comment on column public.news.kind is 'paper (논문), award (수상) or notice (소식).';
 comment on column public.news.published_precision is
   'How much of published_on is known: day, month or year; for the last two it is the first day of the period.';
+comment on column public.news.people_count is
+  'Everyone on the paper or the winning team, on the roster or not; null when not known.';
 comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
 
 create table public.news_members (
@@ -84,6 +91,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'published_on', to_char(n.published_on, case n.published_precision
       when 'year' then 'YYYY' when 'month' then 'YYYY-MM' else 'YYYY-MM-DD' end), 'title', n.title,
     'venue', n.venue, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
+    'people_count', n.people_count,
     'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id)
                   order by p.sort_order, p.name), '[]')
                 from public.news_members p where p.news_id = n.id))
@@ -120,18 +128,26 @@ begin
 end;
 $$;
 
--- The people of a news item become exactly these roster members, in this order.
+-- The people of a news item become exactly these roster members, in this order
+-- (null keeps them), and may not outnumber the item's people_count.
 create function ops.news_people_set(p_news uuid, p_people jsonb)
 returns void language plpgsql set search_path = '' as $$
 begin
-  delete from public.news_members n
-  where n.news_id = p_news and (n.member_id is null
-    or n.member_id <> all (array(select (p ->> 'member_id')::uuid from jsonb_array_elements(p_people) p)));
-  insert into public.news_members as n (news_id, member_id, name, sort_order)
-  select p_news, (p.value ->> 'member_id')::uuid, p.value ->> 'name', p.ord - 1
-  from jsonb_array_elements(p_people) with ordinality as p(value, ord)
-  on conflict (news_id, member_id) where member_id is not null
-    do update set sort_order = excluded.sort_order where n.sort_order <> excluded.sort_order;
+  if p_people is not null then
+    delete from public.news_members n
+    where n.news_id = p_news and (n.member_id is null
+      or n.member_id <> all (array(select (p ->> 'member_id')::uuid from jsonb_array_elements(p_people) p)));
+    insert into public.news_members as n (news_id, member_id, name, sort_order)
+    select p_news, (p.value ->> 'member_id')::uuid, p.value ->> 'name', p.ord - 1
+    from jsonb_array_elements(p_people) with ordinality as p(value, ord)
+    on conflict (news_id, member_id) where member_id is not null
+      do update set sort_order = excluded.sort_order where n.sort_order <> excluded.sort_order;
+  end if;
+  if (select n.people_count from public.news n where n.id = p_news)
+    < (select count(*) from public.news_members n where n.news_id = p_news) then
+    perform ops.fail('OPS_INVALID_ARGS',
+      'people_count에는 학회원이 아닌 사람까지 더한 전체 인원을 넣어 주세요. members의 인원보다 적을 수 없습니다.');
+  end if;
 end;
 $$;
 
@@ -198,7 +214,7 @@ declare
 begin
   perform ops.require(p_actor, 'news:write');
   args := ops.args(p_args, 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
-    'members', 'dry_run');
+    'members', 'people_count', 'dry_run');
   v := ops.news_values(args);
   if not v ? 'title' then
     perform ops.fail('OPS_INVALID_ARGS', 'title(제목)을 주세요.');
@@ -226,7 +242,7 @@ declare
 begin
   perform ops.require(p_actor, 'news:write');
   args := ops.args(p_args, 'news', 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
-    'members', 'dry_run');
+    'members', 'people_count', 'dry_run');
   select n.id into v_id from public.news n where n.id = ops.arg_uuid(args, 'news');
   if v_id is null then
     perform ops.fail('OPS_NOT_FOUND', 'news에 소식의 id를 주세요. news_list에서 얻습니다.');
@@ -234,7 +250,7 @@ begin
   v := ops.news_values(args);
   if v = '{}'::jsonb and not args ? 'members' then
     perform ops.fail('OPS_INVALID_ARGS',
-      '바꿀 값을 하나 이상 주세요: kind, title, venue, summary, published_on, link_url, link_label, members.');
+      '바꿀 값을 하나 이상 주세요: kind, title, venue, summary, published_on, link_url, link_label, members, people_count.');
   end if;
   people := ops.news_people(args);
   before := ops.news_json(v_id);
@@ -242,9 +258,7 @@ begin
   if v <> '{}'::jsonb then
     perform ops.update_values('public.news', v_id, v);
   end if;
-  if args ? 'members' then
-    perform ops.news_people_set(v_id, people);
-  end if;
+  perform ops.news_people_set(v_id, case when args ? 'members' then people end);
   after := ops.news_json(v_id);
   return ops.finish_write(args, jsonb_build_object(
     'news', after,
@@ -278,6 +292,13 @@ begin
   end if;
   if p_args ? 'link_url' then
     v := v || jsonb_build_object('link_url', ops.arg_url(p_args, 'link_url', true));
+  end if;
+  -- 0 clears it.
+  if p_args ? 'people_count' then
+    if ops.arg_int(p_args, 'people_count') not between 0 and 1000 then
+      perform ops.fail('OPS_INVALID_ARGS', 'people_count는 0에서 1000 사이로 넣어 주세요.');
+    end if;
+    v := v || jsonb_build_object('people_count', nullif(ops.arg_int(p_args, 'people_count'), 0));
   end if;
   -- An empty label keeps the one stored (or the table's default).
   if ops.arg_text(p_args, 'link_label') is not null then

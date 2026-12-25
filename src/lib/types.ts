@@ -65,6 +65,8 @@ export type NewsItem = {
   linkLabel: string;
   /** The members who wrote or won it. */
   people: ProjectPerson[];
+  /** How many more were on it who are not shown, being off the roster; 0 when not known. */
+  others: number;
 };
 
 export const MEMBER_GRADES = ["junior", "senior", "ob"] as const;
