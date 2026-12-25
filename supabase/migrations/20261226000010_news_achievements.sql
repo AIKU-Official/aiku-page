@@ -1,20 +1,23 @@
 -- News holds members' papers, listed on /publications, and awards, listed on /news.
 --
---   news (kind: paper, award, notice; venue; published_precision; people_count)
+--   news (kind: paper, award, notice; venue → venue_name; published_precision; people_count)
 --     ──< news_members (author_position, author_equal) >── members
 --
 -- `published_on` is the day a paper was presented or an award was won. Where
 -- only the month or the year is known it holds the first day of it, and
 -- `published_precision` says so; commands and the site then give 2024-10 or 2024.
--- `venue` is the conference, journal or host. The people are roster members: one
+-- `venue` is the conference, journal or host, and of a paper `venue_name` is the
+-- conference alone ("CVPR 2026 Highlight" gives "CVPR"), which /publications
+-- filters and counts by. The people are roster members: one
 -- renamed takes the new name here too (members_rename_people), and one removed
 -- from the roster stays as a plain name, which the site does not show.
 -- `people_count` is everyone on the paper or the team, members or not: the site
 -- names the members and says how many others there were, so that one member among
 -- five authors does not look like the only one. `author_position` is which
--- author of a paper a member is, shown beside the name: the place printed, except
--- that those who contributed equally share one (`author_equal`), so every co-first
--- author is 1. Commands write the two together, as 1* or 3.
+-- author of a paper a member is: the place printed, except that those who
+-- contributed equally share one (`author_equal`), so every co-first author is 1.
+-- It sets the order of the names and is not shown on the site. Commands write the
+-- two together, as 1* or 3.
 -- The site and news.list read the newest first.
 --
 -- Who may read and write: anyone may read. The server writes from the admin
@@ -24,6 +27,7 @@ alter table public.news
   add column kind text not null default 'notice'
     constraint news_kind_known check (kind in ('paper', 'award', 'notice')),
   add column venue text not null default '',
+  add column venue_name text,
   add column published_precision text not null default 'day'
     constraint news_published_precision_known check (published_precision in ('day', 'month', 'year')),
   add column people_count integer
@@ -38,6 +42,21 @@ comment on column public.news.published_precision is
 comment on column public.news.people_count is
   'Everyone on the paper or the winning team, on the roster or not; null when not known.';
 comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
+comment on column public.news.venue_name is
+  'The conference or journal of a paper without its year and track: "EMNLP". Null for other kinds. Kept by news_derive.';
+
+-- A trigger and not a generated column, which an undo could not write back.
+create function public.news_derive()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.venue_name := case when new.kind = 'paper'
+    then nullif(btrim(regexp_replace(new.venue, '\s*\m(19|20)[0-9]{2}\M.*$', '')), '') end;
+  return new;
+end;
+$$;
+revoke all on function public.news_derive() from public, anon, authenticated;
+create trigger news_derive before insert or update on public.news
+  for each row execute function public.news_derive();
 
 create table public.news_members (
   id uuid primary key default gen_random_uuid(),
@@ -101,13 +120,22 @@ returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('id', n.id, 'kind', n.kind,
     'published_on', to_char(n.published_on, case n.published_precision
       when 'year' then 'YYYY' when 'month' then 'YYYY-MM' else 'YYYY-MM-DD' end), 'title', n.title,
-    'venue', n.venue, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
+    'venue', n.venue, 'venue_name', n.venue_name, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
     'people_count', n.people_count,
     'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id,
                     'author_position', p.author_position || case when p.author_equal then '*' else '' end)
                   order by p.sort_order, p.name), '[]')
                 from public.news_members p where p.news_id = n.id))
   from public.news n where n.id = p_id
+$$;
+
+-- Whether `venue` is one of the names, whole words from its start and in any
+-- case: "CVPR" is every year of it, "CVPR 2026" that year's tracks too. No
+-- names is any venue.
+create function ops.news_at_venue(p_venue text, p_names text[])
+returns boolean language sql immutable set search_path = '' as $$
+  select p_names is null or exists (
+    select 1 from unnest(p_names) name where starts_with(lower(p_venue) || ' ', lower(name) || ' '))
 $$;
 
 -- `kind` as typed in a command, or null when it is not given.
@@ -212,7 +240,7 @@ begin
 end;
 $$;
 
-revoke all on function ops.news_kind(jsonb), ops.news_published(jsonb), ops.news_people(jsonb),
+revoke all on function ops.news_at_venue(text, text[]), ops.news_kind(jsonb), ops.news_published(jsonb), ops.news_people(jsonb),
   ops.news_people_set(uuid, jsonb) from public;
 
 create or replace function ops.news_list(p_actor uuid, p_args jsonb)
@@ -222,10 +250,11 @@ declare
   max_rows integer;
   v_kind text;
   v_member uuid;
+  v_venues text[];
   ids uuid[];
 begin
   perform ops.require(p_actor, 'news:read');
-  args := ops.args(p_args, 'kind', 'member', 'limit');
+  args := ops.args(p_args, 'kind', 'venues', 'member', 'limit');
   max_rows := coalesce(ops.arg_int(args, 'limit'), 20);
   if max_rows not between 1 and 100 then
     perform ops.fail('OPS_INVALID_ARGS', 'limit은 1에서 100 사이로 넣어 주세요.');
@@ -234,9 +263,11 @@ begin
   if ops.arg_text(args, 'member') is not null then
     v_member := ops.resolve_member_ref(ops.arg_text(args, 'member'), null);
   end if;
+  v_venues := ops.arg_list(args, 'venues');
   select array_agg(n.id order by n.published_on desc nulls last, n.sort_order, n.created_at desc) into ids
   from public.news n
   where (v_kind is null or n.kind = v_kind)
+    and ops.news_at_venue(n.venue, v_venues)
     and (v_member is null
       or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member));
   return jsonb_build_object(
@@ -245,6 +276,54 @@ begin
              from unnest(ids[1:max_rows]) with ordinality as u(id, o)));
 end;
 $$;
+
+-- How many a year, of all and at each venue, as the chart on /publications
+-- draws them. A year with none in between counts 0; one without a date is in
+-- the totals only.
+create function ops.news_stats(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  args jsonb;
+  v_kind text;
+  v_member uuid;
+  v_venues text[];
+begin
+  perform ops.require(p_actor, 'news:read');
+  args := ops.args(p_args, 'kind', 'venues', 'member');
+  v_kind := coalesce(ops.news_kind(args), 'paper');
+  if ops.arg_text(args, 'member') is not null then
+    v_member := ops.resolve_member_ref(ops.arg_text(args, 'member'), null);
+  end if;
+  v_venues := ops.arg_list(args, 'venues');
+  return (
+    with item as (
+      select coalesce(n.venue_name, nullif(n.venue, '')) as venue_name,
+        extract(year from n.published_on)::integer as year
+      from public.news n
+      where n.kind = v_kind
+        and ops.news_at_venue(n.venue, v_venues)
+        and (v_member is null
+          or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member))
+    ), venue_year as (
+      select i.venue_name, i.year, count(*) as n from item i where i.venue_name is not null group by 1, 2
+    ), venue as (
+      select v.venue_name, sum(v.n)::integer as n,
+        coalesce(jsonb_agg(jsonb_build_object('year', v.year, 'count', v.n) order by v.year)
+          filter (where v.year is not null), '[]') as years
+      from venue_year v group by 1
+    )
+    select jsonb_build_object(
+      'kind', v_kind,
+      'count', (select count(*) from item),
+      'years', (select coalesce(jsonb_agg(jsonb_build_object('year', y,
+                    'count', (select count(*) from item i where i.year = y)) order by y), '[]')
+                from generate_series((select min(i.year) from item i), (select max(i.year) from item i)) y),
+      'venues', (select coalesce(jsonb_agg(jsonb_build_object('venue_name', v.venue_name, 'count', v.n,
+                    'years', v.years) order by v.n desc, v.venue_name), '[]') from venue v)));
+end;
+$$;
+revoke all on function ops.news_stats(uuid, jsonb) from public;
+grant execute on function ops.news_stats(uuid, jsonb) to aiku_agent;
 
 create or replace function ops.news_add(p_actor uuid, p_args jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -305,7 +384,7 @@ begin
   return ops.finish_write(args, jsonb_build_object(
     'news', after,
     'changed', (select coalesce(jsonb_agg(k order by k), '[]') from jsonb_object_keys(after) k
-                where after -> k is distinct from before -> k)));
+                where k <> 'venue_name' and after -> k is distinct from before -> k)));
 end;
 $$;
 

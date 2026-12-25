@@ -8,7 +8,6 @@ import {
   type MemberGrade,
   type NewsItem,
   type Project,
-  type ProjectPerson,
   type ProjectPersonMember,
   type Season,
 } from "@/lib/types";
@@ -97,24 +96,15 @@ export const mapProject = (
     })),
 });
 
-export const mapNews = (
-  row: Tables<"news"> & {
-    news_members: (EventPersonRow & { author_position: number | null; author_equal: boolean })[];
-  },
-): NewsItem => {
-  const kind = isNewsKind(row.kind) ? row.kind : "notice";
-  const people = eventPeople(row.news_members, (person) => ({
-    author:
-      kind === "paper" && person.author_position
-        ? { position: person.author_position, equal: person.author_equal }
-        : null,
-  }));
+export const mapNews = (row: Tables<"news"> & { news_members: EventPersonRow[] }): NewsItem => {
+  const people = eventPeople(row.news_members);
   return {
     id: row.id,
     date: knownDate(row.published_on, row.published_precision),
-    kind,
+    kind: isNewsKind(row.kind) ? row.kind : "notice",
     title: row.title,
     venue: row.venue,
+    venueName: row.venue_name,
     summary: row.summary,
     linkUrl: row.link_url,
     linkLabel: row.link_label,
@@ -169,18 +159,14 @@ type EventPersonRow = { name: string; sort_order: number; members: PersonMemberR
 const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
-/** Those of them on the roster, in their stored order, with what else `extra` reads from a row. */
-const eventPeople = <Row extends EventPersonRow>(
-  rows: Row[],
-  extra?: (row: Row) => Pick<ProjectPerson, "author">,
-) =>
+/** Those of them on the roster, in their stored order. */
+const eventPeople = (rows: EventPersonRow[]) =>
   onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((person) => ({
       name: person.members?.name ?? person.name,
       role: "member" as const,
       member: mapPersonMember(person.members),
-      ...extra?.(person),
     }));
 
 export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({

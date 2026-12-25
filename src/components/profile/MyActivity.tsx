@@ -17,7 +17,8 @@ import {
 } from "@/lib/activity/calendar";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
-import { ChevronLeftIcon, ChevronRightIcon, LockIcon } from "@/components/ui/icons";
+import { LockIcon } from "@/components/ui/icons";
+import { StepButton } from "@/components/ui/StepButton";
 import { IconNote } from "@/components/ui/IconNote";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 
@@ -57,20 +58,20 @@ export function MyActivity({ memberId }: { memberId: string }) {
     <section className="grid gap-4 border-t border-soft-line pt-6" aria-label="내 출결과 활동 점수">
       {/* The period (two seasons) between its arrows, then a lock that says who sees this. */}
       <div className="flex items-center gap-1">
-        <PageButton
+        <StepButton
+          to="previous"
           label="이전 기간"
           disabled={page >= semesters.length - 1}
           onClick={() => setPage((value) => value + 1)}
-          icon={<ChevronLeftIcon className="size-4" />}
         />
         <h3 className="text-center text-label font-semibold tracking-[0.04em] whitespace-nowrap text-muted">
           출결 · {activity.semester}
         </h3>
-        <PageButton
+        <StepButton
+          to="next"
           label="다음 기간"
           disabled={page === 0}
           onClick={() => setPage((value) => value - 1)}
-          icon={<ChevronRightIcon className="size-4" />}
         />
         <IconNote
           text={isMe ? "본인에게만 보입니다." : "관리자에게만 보입니다."}
@@ -86,32 +87,6 @@ export function MyActivity({ memberId }: { memberId: string }) {
       )}
       <PointsButton activity={activity} />
     </section>
-  );
-}
-
-/** "<" or ">" beside the semester; the same size and states on both sides. */
-function PageButton({
-  label,
-  disabled,
-  onClick,
-  icon,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  icon: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="inline-flex size-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-soft hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-    >
-      {icon}
-    </button>
   );
 }
 

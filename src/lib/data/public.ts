@@ -19,22 +19,18 @@ const fail = (what: string, message: string): never => {
 
 /**
  * News, newest first and the undated last (as `aiku news list`): of these kinds
- * (every kind when none are given), and only the first `limit` when given.
+ * (every kind when none are given).
  */
-export async function getNews({
-  kinds,
-  limit = 1000,
-}: { kinds?: readonly NewsKind[]; limit?: number } = {}): Promise<NewsItem[]> {
+export async function getNews({ kinds }: { kinds?: readonly NewsKind[] } = {}): Promise<
+  NewsItem[]
+> {
   const query = createPublicClient()
     .from("news")
-    .select(
-      `*, news_members(name, sort_order, author_position, author_equal, ${PERSON_MEMBER_SELECT})`,
-    );
+    .select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`);
   const { data, error } = await (kinds ? query.in("kind", kinds) : query)
     .order("published_on", { ascending: false, nullsFirst: false })
     .order("sort_order")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("created_at", { ascending: false });
 
   if (error) fail("소식", error.message);
   return (data ?? []).map(mapNews);

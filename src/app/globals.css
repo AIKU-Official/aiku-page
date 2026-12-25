@@ -102,6 +102,19 @@
   --color-gray-100: #eeeeee;
   --color-gray-800: #4b4b4b;
 
+  /*
+   * Lines of a chart, in this fixed order: neighbours stay apart for
+   * colour-blind readers in both themes. Never used for text.
+   */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
+
   /* Attendance calendar: attended, excused late, late, absent, excused absence. */
   --color-attend-present: #1f9d63;
   --color-attend-excused-late: #9be3bf;
@@ -249,6 +262,15 @@
   --color-soft-line: #282828;
   --color-surface: #161616;
   --color-surface-soft: #202020;
+
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
 
   --color-past: #0a0a0a;
   --color-past-line: #1f1f1f;

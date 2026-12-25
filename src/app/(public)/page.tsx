@@ -4,7 +4,7 @@ import clsx from "clsx";
 
 import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
-import { NewsList } from "@/components/news/NewsList";
+import { LatestNews } from "@/components/news/LatestNews";
 import { Section, SectionHead } from "@/components/layout/Section";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
 import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
@@ -68,11 +68,8 @@ const homeLinks = [
   },
 ];
 
-/** How many of the latest news the home page shows, papers among them; /news and /publications have them all. */
-const HOME_NEWS = 5;
-
 export default async function HomePage() {
-  const [news, recruitment] = await Promise.all([getNews({ limit: HOME_NEWS }), getRecruitment()]);
+  const [news, recruitment] = await Promise.all([getNews(), getRecruitment()]);
 
   return (
     <>
@@ -110,10 +107,9 @@ export default async function HomePage() {
 
       <Section soft>
         <div className="site-container">
-          <SectionHead eyebrow="News" title="최근 소식" />
           {news.length ? (
             <div className="grid reveal gap-5 max-sm:gap-4">
-              <NewsList items={news} />
+              <LatestNews items={news} />
               <div className="flex flex-wrap gap-x-6 gap-y-2 justify-self-end">
                 {[
                   { href: "/news", label: "News" },
@@ -131,7 +127,10 @@ export default async function HomePage() {
               </div>
             </div>
           ) : (
-            <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>
+            <>
+              <SectionHead eyebrow="News" title="최근 소식" />
+              <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>
+            </>
           )}
         </div>
       </Section>

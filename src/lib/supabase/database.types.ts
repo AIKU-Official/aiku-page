@@ -823,6 +823,7 @@ export type Database = {
           title: string
           updated_at: string
           venue: string
+          venue_name: string | null
         }
         Insert: {
           created_at?: string
@@ -838,6 +839,7 @@ export type Database = {
           title: string
           updated_at?: string
           venue?: string
+          venue_name?: string | null
         }
         Update: {
           created_at?: string
@@ -853,6 +855,7 @@ export type Database = {
           title?: string
           updated_at?: string
           venue?: string
+          venue_name?: string | null
         }
         Relationships: []
       }

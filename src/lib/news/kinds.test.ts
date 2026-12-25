@@ -10,6 +10,7 @@ const item = (id: string, date: string | null): NewsItem => ({
   kind: "paper",
   title: id,
   venue: "",
+  venueName: null,
   summary: "",
   linkUrl: null,
   linkLabel: "보기",

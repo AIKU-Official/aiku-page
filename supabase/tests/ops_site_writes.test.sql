@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(102);
+select plan(109);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -154,6 +154,35 @@ select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
           -> 'changed', '["members", "venue"]'::jsonb, 'an empty list clears the members, an empty venue the venue');
 select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', current_setting('test.paper'))) ->> 'count')::integer, 1, 'news.remove takes one id too');
+
+-- A paper's conference, and how many a year.
+select is((select string_agg(coalesce(ops.news_add('00000000-0000-4000-8000-0000000000b1',
+              jsonb_build_object('kind', k, 'title', '테스트 집계', 'venue', v, 'published_on', d, 'members', m))
+              -> 'news' ->> 'venue_name', '-'), ', ' order by o)
+            from (values (1, 'paper', 'TCONF 2096 Highlight', '2096', '["테스트회원"]'::jsonb),
+                         (2, 'paper', 'TCONF 2098', '2098-06', '[]'), (3, 'paper', '테스트논문지', '2098', '[]'),
+                         (4, 'paper', 'TTCONF 2098', '', '[]'), (5, 'award', '2098 TCONF', '2098', '[]'))
+              as t(o, k, v, d, m)),
+  'TCONF, TCONF, 테스트논문지, TTCONF, -', 'a paper''s venue_name is its venue without year and track; other kinds have none');
+select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{}'),
+  '{"kind":"paper","count":4,"years":[{"year":2096,"count":1},{"year":2097,"count":0},{"year":2098,"count":2}],
+    "venues":[{"venue_name":"TCONF","count":2,"years":[{"year":2096,"count":1},{"year":2098,"count":1}]},
+              {"venue_name":"TTCONF","count":1,"years":[]},
+              {"venue_name":"테스트논문지","count":1,"years":[{"year":2098,"count":1}]}]}'::jsonb,
+  'news.stats counts papers by year, empty years too, and by conference; the undated are in the totals only');
+select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":"tconf","member":"테스트회원"}') -> 'years',
+  '[{"year":2096,"count":1}]'::jsonb, 'news.stats narrows by conference and member together');
+select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"kind":"award"}') -> 'venues' -> 0 ->> 'venue_name',
+  '2098 TCONF', 'news.stats counts awards by their contest');
+select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{"venues":["NONE"]}'),
+  '{"kind":"paper","count":0,"years":[],"venues":[]}'::jsonb, 'news.stats of nothing is empty');
+select is((select string_agg(ops.news_list('00000000-0000-4000-8000-0000000000b2',
+              jsonb_build_object('kind', 'paper', 'venues', v)) ->> 'count', ' ' order by o)
+            from unnest(array['tconf', 'TCONF 2096', 'TCONF 209', 'TCONF, 테스트논문지']) with ordinality as t(v, o)),
+  '2 1 0 3', 'news.list finds venues by whole words from the start, in any case, any of several');
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('kind', 'notice', 'news',
+            (ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"venues":"TTCONF"}') -> 'news' -> 0 ->> 'id'))) -> 'news' -> 'venue_name',
+  'null'::jsonb, 'an item that is no longer a paper has no venue_name');
 
 -- ---------------------------------------------------------------------------
 -- Recruiting rounds.
@@ -407,7 +436,7 @@ select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000
 reset role;
 
 select is((select count(*)::integer from public.admin_change_batches b
-           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 2,
+           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 7,
   'each command is one batch with a summary; dry runs and refusals leave none');
 select is((select count(*)::integer from public.tags where name like '테스트태그%'), 1,
   'a tag no longer used is removed with set_aikuthon_tags');

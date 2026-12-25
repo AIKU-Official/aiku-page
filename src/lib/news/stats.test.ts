@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import { chosenFromHash, chosenNames, hashForChosen, toggleChosen } from "./filter";
+import { seriesOf, venuesOf, yearsOf } from "./stats";
+
+const paper = (venueName: string | null, date: string | null) => ({ venueName, date });
+const papers = [
+  paper("CVPR", "2026-06"),
+  paper("CVPR", "2023"),
+  paper("ACL", "2026-07-01"),
+  paper("대한전자공학회논문지", null),
+  paper(null, "2025"),
+];
+
+describe("papers a year", () => {
+  it("has every year from the first to the last, empty ones too", () => {
+    expect(yearsOf(papers)).toEqual([2023, 2024, 2025, 2026]);
+    expect(yearsOf([paper("ACL", null)])).toEqual([]);
+  });
+
+  it("counts each year, and the undated in the total only", () => {
+    expect(seriesOf("전체", papers, yearsOf(papers))).toEqual({
+      name: "전체",
+      count: 5,
+      perYear: [1, 0, 1, 2],
+    });
+  });
+
+  it("lists the conferences by how many papers they have, then by name", () => {
+    expect(venuesOf(papers).map((venue) => `${venue.value} ${venue.count}`)).toEqual([
+      "CVPR 2",
+      "대한전자공학회논문지 1",
+      "ACL 1",
+    ]);
+  });
+});
+
+describe("the filter's choices", () => {
+  it("keep their places while others come and go", () => {
+    const three = ["CVPR", "ACL", "ICLR"].reduce(toggleChosen, [] as readonly (string | null)[]);
+    const without = toggleChosen(three, "ACL");
+    expect(without).toEqual(["CVPR", null, "ICLR"]);
+    expect(chosenNames(without)).toEqual(["CVPR", "ICLR"]);
+    expect(toggleChosen(without, "RSS")).toEqual(["CVPR", "RSS", "ICLR"]);
+  });
+
+  it("go into the address and come back, without what is not offered", () => {
+    const names = ["ITC-CSCC", "대한전자공학회논문지"];
+    expect(chosenFromHash(hashForChosen(names), names)).toEqual(names);
+    expect(chosenFromHash("#show-CVPR,NONE,CVPR,%E0%A4%A", ["CVPR"])).toEqual(["CVPR"]);
+    expect(hashForChosen([null])).toBe("");
+    expect(chosenFromHash("#projects", ["CVPR"])).toEqual([]);
+  });
+});

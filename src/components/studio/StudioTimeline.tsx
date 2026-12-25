@@ -15,7 +15,7 @@ import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 import { EventPill } from "@/components/studio/EventPill";
 import { RoundButton } from "@/components/studio/RoundButton";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { StepButton } from "@/components/ui/StepButton";
 import { formatDay } from "@/lib/activity/calendar";
 import { dashboardLabel, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
@@ -172,23 +172,9 @@ export function StudioTimeline({
           일정
         </h2>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="이전 주"
-            onClick={() => scrollWeeks(-1)}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface-soft hover:text-ink"
-          >
-            <ChevronLeftIcon className="size-4" />
-          </button>
+          <StepButton to="previous" label="이전 주" onClick={() => scrollWeeks(-1)} />
           <RoundButton onClick={() => showToday()}>오늘</RoundButton>
-          <button
-            type="button"
-            aria-label="다음 주"
-            onClick={() => scrollWeeks(1)}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface-soft hover:text-ink"
-          >
-            <ChevronRightIcon className="size-4" />
-          </button>
+          <StepButton to="next" label="다음 주" onClick={() => scrollWeeks(1)} />
         </div>
       </div>
 

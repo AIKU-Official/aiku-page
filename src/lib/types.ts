@@ -37,8 +37,6 @@ export type ProjectPerson = {
   role: "leader" | "member";
   /** The roster member this person is, when matched. */
   member: ProjectPersonMember | null;
-  /** Which author of a paper they are, shown beside the name; only on papers. */
-  author?: { position: number; equal: boolean } | null;
 };
 
 /** What a name card needs to show about a participant. */
@@ -62,6 +60,8 @@ export type NewsItem = {
   title: string;
   /** The conference or journal of a paper, the host of an award; "" when not given. */
   venue: string;
+  /** The conference or journal alone ("CVPR" of "CVPR 2026 Highlight"); null but for papers. */
+  venueName: string | null;
   summary: string;
   linkUrl: string | null;
   linkLabel: string;
