@@ -15,14 +15,16 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
 /**
  * News in one card, a row each, the same on the home page, /news and
  * /publications: the date, what it is, its title, where it appeared, the members
- * concerned with how many others there were, its link, and a paper's other links
- * as icons. A page of one kind only leaves the kind out.
+ * concerned with how many others there were, and its link. A paper's title opens
+ * its own page, and its other links are icons. A page of one kind only leaves
+ * the kind out.
  */
 export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
   return (
     <ul className="divide-y divide-soft-line card">
       {items.map((item) => {
         const external = item.linkUrl ? /^https?:\/\//i.test(item.linkUrl) : false;
+        const newTab = external ? { target: "_blank", rel: "noreferrer" } : {};
         const LinkIcon = external ? ArrowUpRightIcon : ArrowRightIcon;
         return (
           <li
@@ -54,7 +56,15 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
                   </span>
                 ) : null}
               </div>
-              <h3 className="mt-2 break-words">{item.title}</h3>
+              <h3 className="mt-2 break-words">
+                {item.kind === "paper" && item.linkUrl ? (
+                  <a href={item.linkUrl} {...newTab} className="underline-offset-4 hover:underline">
+                    {item.title}
+                  </a>
+                ) : (
+                  item.title
+                )}
+              </h3>
               {item.people.length ? (
                 <p className="mt-1 text-small text-body">
                   <PersonNames people={item.people} />
@@ -63,19 +73,18 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
               ) : null}
               {item.summary ? <p className="mt-1 text-muted">{item.summary}</p> : null}
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-lg:mt-1 max-lg:justify-start">
-              <PaperLinks title={item.title} links={item.links} />
-              {item.linkUrl ? (
-                <a
-                  href={item.linkUrl}
-                  {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-                  className="group inline-flex w-fit items-center gap-1.5 text-small font-semibold text-green-800"
-                >
-                  {item.linkLabel || "보기"}
-                  <LinkIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-                </a>
-              ) : null}
-            </div>
+            {item.kind === "paper" ? (
+              <PaperLinks title={item.title} links={item.links} className="max-lg:mt-1" />
+            ) : item.linkUrl ? (
+              <a
+                href={item.linkUrl}
+                {...newTab}
+                className="group inline-flex w-fit items-center gap-1.5 text-small font-semibold text-green-800"
+              >
+                {item.linkLabel || "보기"}
+                <LinkIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </a>
+            ) : null}
           </li>
         );
       })}
