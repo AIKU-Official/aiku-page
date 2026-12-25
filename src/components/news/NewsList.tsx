@@ -3,6 +3,7 @@ import { PersonNames } from "@/components/projects/PersonName";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { formatNewsDate } from "@/lib/news/format-date";
+import { newsHeading } from "@/lib/news/heading";
 import { NEWS_KINDS, type NewsKind } from "@/lib/news/kinds";
 import type { NewsItem } from "@/lib/types";
 
@@ -14,15 +15,16 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
 
 /**
  * News in one card, a row each, the same on the home page, /news and
- * /publications: the date, what it is, its title, where it appeared, the members
- * concerned with how many others there were, and its link. A paper's title opens
- * its own page, and its other links are icons. A page of one kind only leaves
- * the kind out.
+ * /publications: the date, what it is with a paper's venue or an award's prize
+ * beside it, its title or contest, the members concerned with how many others
+ * there were, and its link. A paper's title opens its own page, and its other
+ * links are icons. A page of one kind only leaves the kind out.
  */
 export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
   return (
     <ul className="divide-y divide-soft-line card">
       {items.map((item) => {
+        const { heading, detail } = newsHeading(item);
         const external = item.linkUrl ? /^https?:\/\//i.test(item.linkUrl) : false;
         const newTab = external ? { target: "_blank", rel: "noreferrer" } : {};
         const LinkIcon = external ? ArrowUpRightIcon : ArrowRightIcon;
@@ -43,26 +45,17 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
                 {showKind ? (
                   <Pill tone={kindToneClassName[item.kind]}>{NEWS_KINDS[item.kind]}</Pill>
                 ) : null}
-                {item.venue ? (
-                  <span
-                    className={
-                      // An award's title is only its rank, so its contest reads as large.
-                      item.kind === "award"
-                        ? "text-subheading break-words text-ink"
-                        : "text-small font-semibold text-body"
-                    }
-                  >
-                    {item.venue}
-                  </span>
+                {detail ? (
+                  <span className="text-small font-semibold text-body">{detail}</span>
                 ) : null}
               </div>
               <h3 className="mt-2 break-words">
                 {item.kind === "paper" && item.linkUrl ? (
                   <a href={item.linkUrl} {...newTab} className="underline-offset-4 hover:underline">
-                    {item.title}
+                    {heading}
                   </a>
                 ) : (
-                  item.title
+                  heading
                 )}
               </h3>
               {item.people.length ? (
@@ -74,7 +67,7 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
               {item.summary ? <p className="mt-1 text-muted">{item.summary}</p> : null}
             </div>
             {item.kind === "paper" ? (
-              <PaperLinks title={item.title} links={item.links} className="max-lg:mt-1" />
+              <PaperLinks title={heading} links={item.links} className="max-lg:mt-1" />
             ) : item.linkUrl ? (
               <a
                 href={item.linkUrl}
