@@ -41,7 +41,7 @@ export type ProgramSession = {
   season: string;
   /** That season's place in time; smaller is newer. */
   seasonOrder: number;
-  /** Members write its page: presenters their talks, everyone a review (session_kinds.members_write). */
+  /** Members write its page: presenters add and fill in their own talks (session_kinds.members_write). */
   membersWrite: boolean;
   /**
    * The tracks its run is held in, in their order (program_run_tracks), the

@@ -23,20 +23,12 @@ export function SessionStandalone({ slug, sessionId }: { slug: ProgramSlug; sess
       load={(token) => getProgramSession(token, slug, sessionId)}
       loading="일정을 불러오는 중입니다…"
     >
-      {(session, member) => <SessionPage slug={slug} loaded={session} memberId={member.id} />}
+      {(session) => <SessionPage slug={slug} loaded={session} />}
     </StudioGate>
   );
 }
 
-function SessionPage({
-  slug,
-  loaded,
-  memberId,
-}: {
-  slug: ProgramSlug;
-  loaded: ProgramSession;
-  memberId: string;
-}) {
+function SessionPage({ slug, loaded }: { slug: ProgramSlug; loaded: ProgramSession }) {
   const [session, setSession] = useState(loaded);
   const today = useToday();
   return (
@@ -48,13 +40,7 @@ function SessionPage({
         }}
       />
       <article className="mt-5 grid grid-cols-1 gap-4 max-sm:mt-4">
-        <OpenedSession
-          slug={slug}
-          session={session}
-          now={today}
-          memberId={memberId}
-          onChange={setSession}
-        />
+        <OpenedSession slug={slug} session={session} now={today} onChange={setSession} />
       </article>
     </>
   );

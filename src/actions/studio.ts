@@ -8,7 +8,6 @@ import { pointsPeriod, seasonName, seasonOfDate, type SeasonTerm } from "@/lib/s
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { dashboardPrograms, isProgram, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { loadProgramSessions, type ProgramSession } from "@/lib/studio/load-sessions";
-import type { MyReviews } from "@/lib/studio/session-page";
 import { idSchema } from "@/lib/validators";
 import { monthEnd, todayInKorea } from "@/lib/studio/timeline";
 
@@ -235,40 +234,5 @@ export async function getProgramSession(
   } catch (error) {
     console.error("[studio session]", error);
     return { ok: false, message: "일정을 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
-  }
-}
-
-/**
- * The signed-in member's own reviews of a session: one per talk, and the one
- * of the whole session kept from Notion if they wrote it. Nobody else's review
- * is ever sent.
- */
-export async function getMyReviews(
-  accessToken: unknown,
-  sessionId: unknown,
-): Promise<ActionResult<MyReviews>> {
-  try {
-    const parsed = idSchema.safeParse(sessionId);
-    if (!parsed.success) return { ok: false, message: "없는 일정입니다." };
-    const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
-    if (!member) return { ok: false, message: NOT_ALLOWED };
-    const rows = unwrap(
-      await db
-        .from("session_reviews")
-        .select("talk_id, body, revision, updated_at")
-        .eq("session_id", parsed.data)
-        .eq("member_id", member.id),
-    );
-    const reviews: MyReviews = { talks: {}, session: null };
-    for (const row of rows ?? []) {
-      const review = { body: row.body, revision: row.revision, savedAt: row.updated_at };
-      if (row.talk_id) reviews.talks[row.talk_id] = review;
-      else reviews.session = review;
-    }
-    return { ok: true, message: "", data: reviews };
-  } catch (error) {
-    console.error("[studio review]", error);
-    return { ok: false, message: "리뷰를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
   }
 }

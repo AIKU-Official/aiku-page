@@ -29,7 +29,7 @@
 | **프로젝트 아카이브** | 2023년 이후의 프로젝트를 시즌별로 제공합니다. 시즌, 수상(1·2·3등), 태그 필터와 본문 보기, 발표자료(PDF) 다운로드를 지원합니다. |
 | **AIKUTHON** | 역대 대회의 과제, 평가 방식, 주최·주관·후원, 운영진, 수상 팀을 제공합니다. 공동 수상은 `\|`로 구분하여 표시합니다. |
 | **Members** | 0기부터 현재까지의 회원 명단입니다. 이름·학과·직책 검색(초성 검색 포함)과 등급(주니어·시니어·OB)·기수 필터를 지원합니다. |
-| **Dashboard** | 인증된 학회원 전용 페이지(`/dashboard`)입니다. 시즌 일정, DeepIntoDeep·Seminar·Momentum(주니어·시니어) 세션, 발표자료 업로드, 발표별 리뷰 작성(자동 저장), 본인의 출석과 활동 점수 조회를 제공합니다. |
+| **Dashboard** | 인증된 학회원 전용 페이지(`/dashboard`)입니다. 시즌 일정, DeepIntoDeep·Seminar·Momentum(주니어·시니어) 세션, 발표자료 업로드, 본인의 출석과 활동 점수 조회를 제공합니다. |
 | **회원 로그인과 프로필** | AIKU 아이디, Google, GitHub로 로그인하며, 최초 로그인 시 이름·기수·학번으로 본인을 확인합니다. 하나의 회원에 여러 로그인 방법을 연결할 수 있습니다. 프로필의 내용과 공개 여부는 본인이 설정하고, 참여한 프로젝트와 AIKUTHON은 자동으로 표시됩니다. |
 | **관리자 페이지** | 회장단이 전체 테이블을 단일 화면에서 관리합니다(`/admin`). 모든 변경은 행 단위로 기록되며 배치 단위로 롤백할 수 있습니다. |
 | **CLI와 MCP** | 터미널의 `aiku` 명령 또는 Claude 등 AI 에이전트에서 운영 연산을 실행합니다. 복수의 회원과 회차를 일괄 처리하며, 저장 전에 변경 내용을 검증(dry run)합니다. |
@@ -100,7 +100,7 @@ src/
   app/(public)/        공개 페이지 (about, activities, projects, aikuthon, members, contact, privacy)
                        와 로그인한 회원의 페이지 (dashboard, profile)
   app/(admin)/         로그인, 관리자 페이지, aiku 명령 연결(/cli), MCP 로그인 동의(/oauth)
-  app/api/             ops 게이트웨이, OAuth 토큰, 리뷰 자동 저장, 페이지 재생성, keepalive cron
+  app/api/             ops 게이트웨이, OAuth 토큰, 페이지 재생성, keepalive cron
   actions/             Server Actions (콘텐츠 저장, 회원 확인과 계정 연결, 프로필, 발표, 업로드)
   components/          화면 컴포넌트 (layout, home, projects, aikuthon, members, studio, profile, admin, ui …)
   lib/                 데이터 조회, 인증과 권한, OAuth, 시즌 규칙, 마크다운, 파일 버킷, 페이지 재생성 목록
@@ -109,7 +109,7 @@ supabase/migrations/   DB 스키마, 권한(RLS), ops 함수
 supabase/tests/        DB 함수 테스트 (pgTAP)
 tools/aiku-cli/        submodule: @aiku/core (연산 카탈로그), aiku 명령 (Rust)
 tools/aiku-mcp/        submodule: MCP 서버
-scripts/               Notion·캘린더·리뷰 가져오기, 파일 정리, 공용 Python 도구(aiku_db.py)
+scripts/               Notion·캘린더 가져오기, 파일 정리, 공용 Python 도구(aiku_db.py)
 .github/workflows/     CI, 파일 정리(매일), 백업(매주)
 tests/e2e/             Playwright 스모크 테스트
 public/assets/         로고, 파비콘, 배경 이미지
@@ -125,7 +125,7 @@ seasons ──< projects ──< project_members >── members >── generat
         ├─< aikuthons ──< aikuthon_partners (주최·주관·후원), aikuthon_awards ──< aikuthon_award_members
         │              └─< aikuthon_organizers (운영진)
         └─< activity_sessions (학회 일정 전부) ──< attendance >── members
-                 └─< session_talks ──< session_talk_speakers, session_talk_files (PDF), session_reviews
+                 └─< session_talks ──< session_talk_speakers, session_talk_files (PDF)
 
 members ├── member_profiles      본인이 쓰는 프로필 (공개 여부 선택)
         ├── member_student_ids   본인 확인용 학번 해시 (원문은 저장하지 않음)
@@ -136,7 +136,7 @@ recruitments, news               모집 공고, 홈의 소식
 admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 모든 저장 기록 (롤백용)
 ```
 
-- **활동 점수·출석·리뷰**는 본인과 관리자만 조회할 수 있으며, 다른 학회원과 공개 사이트에는 노출되지 않습니다.
+- **활동 점수·출석**은 본인과 관리자만 조회할 수 있으며, 다른 학회원과 공개 사이트에는 노출되지 않습니다.
 - **프로그램 세션**(DeepIntoDeep, Seminar, 주니어·시니어 Momentum)은 회차 번호가 필수이며 `12회` 형식으로 표기합니다. OT, 개강총회 등의 모임은 행사로 등록합니다.
 - **가져오기 스크립트**(`scripts/`)는 키 기준으로 갱신하므로 재실행해도 중복이 발생하지 않습니다. 기본 동작은 dry run이며 `--apply`를 지정해야 반영합니다. 원본 데이터에는 개인정보가 포함되므로 `data/`에 보관하고 git에 커밋하지 않습니다.
 
@@ -153,7 +153,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 | --- | --- | --- |
 | 루트 | `access.roots`에 등록된 회원 | 전체 권한. 직책 변경의 영향을 받지 않습니다. |
 | 회장단 | 최신 기수의 회장·부회장 | 루트 지정을 제외한 전체 권한. 사이트 관리자에 해당합니다. |
-| 기술학술부장 | 최신 기수의 기술학술부장 | 회원 개인 기록(활동 점수, 출석, 리뷰, 프로필, 계정)을 제외한 전체 권한. 명단은 조회만 가능합니다. |
+| 기술학술부장 | 최신 기수의 기술학술부장 | 회원 개인 기록(활동 점수, 출석, 프로필, 계정)을 제외한 전체 권한. 명단은 조회만 가능합니다. |
 | 학회원 | 명단에 등록된 회원 | 본인 기록과 공개 정보의 조회 |
 
 별도의 관리자 계정은 없습니다. 회장단은 회원 계정으로 로그인하면 관리자 권한을 가지며, 새 기수의 회장단이 등록되면 이전 회장단의 권한은 자동으로 해제됩니다.
@@ -167,7 +167,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 - **파일:**
   - 발표자료는 PDF, 이미지는 PNG, JPG, WebP, GIF를 지원합니다.
   - 파일은 브라우저에서 R2로 직접 업로드됩니다. 참조되지 않는 파일은 업로드 후 하루가 지나면 야간 작업에서 삭제되므로, 파일 키를 저장하는 열을 추가할 때는 `scripts/storage-gc.ts`의 `referencedPaths`에도 등록해야 합니다.
-- **프로젝트 설명과 리뷰**는 리치 텍스트 편집기로 작성하고 마크다운으로 저장합니다. Notion 문서의 붙여넣기를 지원합니다.
+- **프로젝트 설명**은 마크다운으로 작성하고 저장합니다.
 
 **코드에서 관리하는 문구:** 소개, 활동, 커리큘럼, Contact 페이지의 설명 문구는 `src/app/(public)/<페이지>/page.tsx`에서 관리합니다. 공식 채널 링크와 메뉴는 `src/lib/site.ts`에 있습니다.
 

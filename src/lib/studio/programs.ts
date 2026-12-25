@@ -47,8 +47,8 @@ export const PROGRAMS: Record<
      * (Seminar, Momentum). It is one template for every program: the talks,
      * a choice of track where the run has tracks (Momentum from 26-여름), and
      * where the kind's pages are written by members
-     * (session_kinds.members_write) each presenter's own form and everyone's
-     * reviews. DeepIntoDeep's cards open nothing for now.
+     * (session_kinds.members_write) each presenter's own form.
+     * DeepIntoDeep's cards open nothing for now.
      */
     sessionPage: boolean;
     /** Its sessions are lectures: a topic, then who gave it (DeepIntoDeep); otherwise talks, speaker first. */

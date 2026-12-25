@@ -8,7 +8,7 @@ import { UPLOAD_SCOPES } from "@/lib/storage/keys";
 import { MEMBER_GRADES } from "@/lib/types";
 
 import { parseSeasonName } from "@/lib/seasons/name";
-import { REVIEW_MAX_LENGTH, TALK_LIMITS } from "@/lib/studio/session-page";
+import { TALK_LIMITS } from "@/lib/studio/session-page";
 import type { Rank } from "@/lib/ranks";
 
 // Input schemas for the admin Server Actions. Messages reuse the legacy
@@ -195,16 +195,4 @@ export const talkFileSchema = talkTargetSchema.extend({
   path: z.string().max(300),
   name: z.string().trim().min(1).max(255),
   bytes: z.number().int().positive(),
-});
-
-/** One autosave of the signed-in member's review (POST /api/session-review). */
-export const reviewSaveSchema = z.object({
-  sessionId: idSchema,
-  /** The talk reviewed; null for the review of the whole session (kept from Notion). */
-  talkId: idSchema.nullable(),
-  body: z
-    .string()
-    .max(REVIEW_MAX_LENGTH, `리뷰는 ${REVIEW_MAX_LENGTH.toLocaleString()}자까지 쓸 수 있습니다.`),
-  /** The saved revision this text was written on; 0 before the first save. */
-  revision: z.number().int().min(0),
 });
