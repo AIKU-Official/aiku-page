@@ -93,12 +93,27 @@ export function PersonName({ person }: { person: ProjectPerson }) {
   );
 }
 
-/** Names separated by commas, each a PersonName (projects' people, AIKUTHON winners and organizers). */
+/**
+ * Names separated by commas, each a PersonName (projects' people, AIKUTHON
+ * winners and organizers, a paper's authors with their place in its author list).
+ */
 export function PersonNames({ people }: { people: ProjectPerson[] }) {
   return people.map((person, index) => (
     <Fragment key={person.name}>
       {index ? ", " : null}
       <PersonName person={person} />
+      {person.authorPosition ? (
+        <>
+          <span className="sr-only"> ({person.authorPosition}저자)</span>
+          <sup
+            aria-hidden="true"
+            title={`${person.authorPosition}저자`}
+            className="ml-px tabular-nums"
+          >
+            {person.authorPosition}
+          </sup>
+        </>
+      ) : null}
     </Fragment>
   ));
 }

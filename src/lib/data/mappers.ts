@@ -8,6 +8,7 @@ import {
   type MemberGrade,
   type NewsItem,
   type Project,
+  type ProjectPerson,
   type ProjectPersonMember,
   type Season,
 } from "@/lib/types";
@@ -97,20 +98,23 @@ export const mapProject = (
 });
 
 export const mapNews = (
-  row: Tables<"news"> & { news_members: EventPersonRow[] },
+  row: Tables<"news"> & { news_members: (EventPersonRow & { author_position: number | null })[] },
 ): NewsItem => {
-  const people = eventPeople(row.news_members);
+  const kind = isNewsKind(row.kind) ? row.kind : "notice";
+  const people = eventPeople(row.news_members, (person) => ({
+    authorPosition: kind === "paper" ? person.author_position : null,
+  }));
   return {
-  id: row.id,
-  date: knownDate(row.published_on, row.published_precision),
-  kind: isNewsKind(row.kind) ? row.kind : "notice",
-  title: row.title,
-  venue: row.venue,
-  summary: row.summary,
-  linkUrl: row.link_url,
-  linkLabel: row.link_label,
-  people,
-  others: Math.max(0, (row.people_count ?? 0) - people.length),
+    id: row.id,
+    date: knownDate(row.published_on, row.published_precision),
+    kind,
+    title: row.title,
+    venue: row.venue,
+    summary: row.summary,
+    linkUrl: row.link_url,
+    linkLabel: row.link_label,
+    people,
+    others: Math.max(0, (row.people_count ?? 0) - people.length),
   };
 };
 
@@ -145,7 +149,10 @@ type AikuthonRow = Tables<"aikuthons"> & {
   aikuthon_tags: TagLinkRow[];
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
   aikuthon_tracks: Pick<Tables<"aikuthon_tracks">, "name" | "sort_order">[];
-  aikuthon_awards: (Pick<Tables<"aikuthon_awards">, "rank" | "prize" | "team_name" | "sort_order"> & {
+  aikuthon_awards: (Pick<
+    Tables<"aikuthon_awards">,
+    "rank" | "prize" | "team_name" | "sort_order"
+  > & {
     aikuthon_award_members: EventPersonRow[];
   })[];
   aikuthon_organizers: EventPersonRow[];
@@ -157,14 +164,18 @@ type EventPersonRow = { name: string; sort_order: number; members: PersonMemberR
 const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
-/** Those of them on the roster, in their stored order. */
-const eventPeople = (rows: EventPersonRow[]) =>
+/** Those of them on the roster, in their stored order, with what else `extra` reads from a row. */
+const eventPeople = <Row extends EventPersonRow>(
+  rows: Row[],
+  extra?: (row: Row) => Pick<ProjectPerson, "authorPosition">,
+) =>
   onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((person) => ({
       name: person.members?.name ?? person.name,
       role: "member" as const,
       member: mapPersonMember(person.members),
+      ...extra?.(person),
     }));
 
 export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
@@ -190,7 +201,9 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
       name: partner.name,
       role: partnerRole(partner.role),
     })),
-  tracks: [...row.aikuthon_tracks].sort((a, b) => a.sort_order - b.sort_order).map((track) => track.name),
+  tracks: [...row.aikuthon_tracks]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((track) => track.name),
   taskTitle: row.task_title,
   taskDescription: row.task_description,
   metric: row.metric,

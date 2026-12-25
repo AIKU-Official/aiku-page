@@ -20,7 +20,7 @@ export default async function PublicationsPage() {
       <PageHero
         eyebrow="Publications"
         title="AIKU Publications"
-        lead="AIKU 학회원들이 학회와 학술지에 발표한 논문을 모았습니다."
+        lead="AIKU 학회원들이 학회와 학술지에 발표한 논문을 모았습니다. 이름 옆 숫자는 저자 순서입니다."
       />
       <Section>
         <div className="site-container">

@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(94);
+select plan(100);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -89,8 +89,8 @@ select ok(set_config('test.paper', ops.news_add('00000000-0000-4000-8000-0000000
             '{"kind":"paper","title":"테스트 논문","venue":"TEST 2099","published_on":"2099-05-01","members":["테스트회원","테스트동명(98)"]}')
           -> 'news' ->> 'id', true) is not null, 'news.add takes a paper with its members');
 select is(ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"paper","limit":1}') -> 'news' -> 0 -> 'members',
-  '[{"name":"테스트회원","member_id":"00000000-0000-4000-8000-0000000000b2"},
-    {"name":"테스트동명","member_id":"00000000-0000-4000-8000-0000000000b5"}]'::jsonb,
+  '[{"name":"테스트회원","member_id":"00000000-0000-4000-8000-0000000000b2","author_position":null},
+    {"name":"테스트동명","member_id":"00000000-0000-4000-8000-0000000000b5","author_position":null}]'::jsonb,
   'news.list gives the members in the order named, and any member may read it');
 select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') ->> 'count')::integer, 1,
   'news.list narrows to one member');
@@ -122,6 +122,23 @@ select throws_ok($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1
 select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
                     '{"kind":"paper","title":"테스트 논문","members":["테스트회원","테스트동명(98)"],"people_count":1}') $$,
   '22023', 'OPS_INVALID_ARGS', 'news.add refuses it too');
+select is((select string_agg(p ->> 'member_id' || ' ' || (p ->> 'author_position'), ', ')
+           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
+               'author_positions', '[4, 1]'::jsonb)) -> 'news' -> 'members') p),
+  '00000000-0000-4000-8000-0000000000b5 1, 00000000-0000-4000-8000-0000000000b4 4',
+  'author_positions follow members, who are kept in author order');
+select is((select string_agg(coalesce(p ->> 'author_position', '-'), ', ')
+           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트회원","테스트동명(99)"]'::jsonb))
+             -> 'news' -> 'members') p), '4, -', 'a member who stays keeps their place');
+select throws_ok(format($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$,
+                    jsonb_build_object('news', current_setting('test.paper')) || args), '22023', 'OPS_INVALID_ARGS', why)
+from (values
+  ('{"author_positions":[1]}'::jsonb, 'author_positions without members is refused'),
+  ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[1]}', 'a place for each member, or none'),
+  ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[2,2]}', 'one place cannot be two members'''),
+  ('{"members":["테스트회원"],"author_positions":[6]}', 'a place past people_count is refused')) t(args, why);
 select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', current_setting('test.paper'), 'people_count', 0)) -> 'news' -> 'people_count', 'null'::jsonb,
   'people_count 0 clears it');

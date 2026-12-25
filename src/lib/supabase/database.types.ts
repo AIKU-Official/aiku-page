@@ -858,6 +858,7 @@ export type Database = {
       }
       news_members: {
         Row: {
+          author_position: number | null
           created_at: string
           id: string
           member_id: string | null
@@ -866,6 +867,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          author_position?: number | null
           created_at?: string
           id?: string
           member_id?: string | null
@@ -874,6 +876,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          author_position?: number | null
           created_at?: string
           id?: string
           member_id?: string | null
