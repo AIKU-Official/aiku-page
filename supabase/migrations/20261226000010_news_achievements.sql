@@ -1,9 +1,11 @@
 -- News holds members' papers and awards, listed on /news.
 --
---   news (kind: paper, award, notice; venue) ──< news_members >── members
+--   news (kind: paper, award, notice; venue; published_precision) ──< news_members >── members
 --
--- `published_on` is the day a paper was accepted or an award was won, and
--- `venue` the conference, journal or host. The people are roster members: one
+-- `published_on` is the day a paper was presented or an award was won. Where
+-- only the month or the year is known it holds the first day of it, and
+-- `published_precision` says so; commands and the site then give 2024-10 or 2024.
+-- `venue` is the conference, journal or host. The people are roster members: one
 -- renamed takes the new name here too (members_rename_people), and one removed
 -- from the roster stays as a plain name, which the site does not show.
 -- The site and news.list read the newest first.
@@ -14,9 +16,16 @@
 alter table public.news
   add column kind text not null default 'notice'
     constraint news_kind_known check (kind in ('paper', 'award', 'notice')),
-  add column venue text not null default '';
+  add column venue text not null default '',
+  add column published_precision text not null default 'day'
+    constraint news_published_precision_known check (published_precision in ('day', 'month', 'year')),
+  add constraint news_published_first_day check (published_precision = 'day'
+    or published_on is not null
+      and published_on = date_trunc(published_precision, published_on::timestamp)::date);
 
 comment on column public.news.kind is 'paper (논문), award (수상) or notice (소식).';
+comment on column public.news.published_precision is
+  'How much of published_on is known: day, month or year; for the last two it is the first day of the period.';
 comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
 
 create table public.news_members (
@@ -71,7 +80,9 @@ $do$;
 
 create or replace function ops.news_json(p_id uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', n.id, 'kind', n.kind, 'published_on', n.published_on, 'title', n.title,
+  select jsonb_build_object('id', n.id, 'kind', n.kind,
+    'published_on', to_char(n.published_on, case n.published_precision
+      when 'year' then 'YYYY' when 'month' then 'YYYY-MM' else 'YYYY-MM-DD' end), 'title', n.title,
     'venue', n.venue, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
     'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id)
                   order by p.sort_order, p.name), '[]')
@@ -89,6 +100,23 @@ begin
     perform ops.fail('OPS_INVALID_ARGS', 'kind는 paper, award, notice 중 하나로 넣어 주세요.');
   end if;
   return v;
+end;
+$$;
+
+-- `published_on` as typed, a day, a month or a year, as the two columns that keep it.
+create function ops.news_published(p_args jsonb)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare
+  v text := ops.arg_text(p_args, 'published_on');
+  v_precision text := case length(v) when 4 then 'year' when 7 then 'month' else 'day' end;
+begin
+  if v is not null and v !~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$' then
+    perform ops.fail('OPS_INVALID_ARGS',
+      'published_on에는 날짜를 2026-12-22처럼, 날짜를 모르면 2026-12나 2026처럼 넣어 주세요.');
+  end if;
+  return jsonb_build_object('published_precision', v_precision, 'published_on', ops.arg_date(
+    jsonb_build_object('published_on', v || case v_precision when 'year' then '-01-01' when 'month' then '-01' else '' end),
+    'published_on'));
 end;
 $$;
 
@@ -126,7 +154,8 @@ begin
 end;
 $$;
 
-revoke all on function ops.news_kind(jsonb), ops.news_people(jsonb), ops.news_people_set(uuid, jsonb) from public;
+revoke all on function ops.news_kind(jsonb), ops.news_published(jsonb), ops.news_people(jsonb),
+  ops.news_people_set(uuid, jsonb) from public;
 
 create or replace function ops.news_list(p_actor uuid, p_args jsonb)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -245,7 +274,7 @@ begin
     v := v || jsonb_build_object('summary', coalesce(ops.arg_text(p_args, 'summary'), ''));
   end if;
   if p_args ? 'published_on' then
-    v := v || jsonb_build_object('published_on', ops.arg_date(p_args, 'published_on'));
+    v := v || ops.news_published(p_args);
   end if;
   if p_args ? 'link_url' then
     v := v || jsonb_build_object('link_url', ops.arg_url(p_args, 'link_url', true));

@@ -11,6 +11,7 @@ import {
   type ProjectPersonMember,
   type Season,
 } from "@/lib/types";
+import { knownDate } from "@/lib/news/format-date";
 import { isNewsKind } from "@/lib/news/kinds";
 import { type Rank, isRank, toRank } from "@/lib/ranks";
 
@@ -99,7 +100,7 @@ export const mapNews = (
   row: Tables<"news"> & { news_members: EventPersonRow[] },
 ): NewsItem => ({
   id: row.id,
-  date: row.published_on,
+  date: knownDate(row.published_on, row.published_precision),
   kind: isNewsKind(row.kind) ? row.kind : "notice",
   title: row.title,
   venue: row.venue,

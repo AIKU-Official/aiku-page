@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(88);
+select plan(90);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -62,6 +62,13 @@ select is(ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"limit":1}') -
   current_setting('test.news'), 'the new item comes first, as on the home page');
 select is(ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"limit":1}') -> 'news' -> 0 ->> 'published_on',
   ((now() at time zone 'Asia/Seoul')::date)::text, 'published_on defaults to today in Korea');
+select is((select string_agg(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+              jsonb_build_object('news', current_setting('test.news'), 'published_on', d)) -> 'news' ->> 'published_on', ' ' order by o)
+            from unnest(array['2098', '2098-10', '2098-10-19']) with ordinality as t(d, o)), '2098 2098-10 2098-10-19',
+  'published_on may be a year, a month or a day, and is given back as it was given');
+select throws_ok($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1',
+                    jsonb_build_object('news', current_setting('test.news'), 'published_on', '2098-13')) $$,
+  '22023', 'OPS_INVALID_ARGS', 'a month that does not exist is refused');
 select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', current_setting('test.news'), 'title', '고친 소식', 'summary', '요약'))
           -> 'changed', '["title"]'::jsonb,

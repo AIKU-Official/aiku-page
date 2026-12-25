@@ -54,7 +54,7 @@ export type ProjectPersonMember = {
 
 export type NewsItem = {
   id: string;
-  /** ISO date (YYYY-MM-DD) or null. */
+  /** The date as far as it is known (YYYY-MM-DD, YYYY-MM or YYYY), or null. */
   date: string | null;
   kind: NewsKind;
   title: string;
