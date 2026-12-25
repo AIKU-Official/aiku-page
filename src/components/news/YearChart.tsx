@@ -213,10 +213,19 @@ export function YearChart({
         </div>
       </div>
       {over < last ? (
-        <p className="mt-3 text-right text-label font-medium text-muted">
-          {years[over + 1]}
-          {over + 1 === last ? "년은" : "년부터는"} 아직 집계 중이라 점선으로 표시합니다.
-        </p>
+        <ul className="mt-3 flex justify-end gap-4 text-label font-medium text-muted">
+          {[
+            { name: "집계 완료", dashes: undefined },
+            { name: "집계 중", dashes: "5 5" },
+          ].map((stroke) => (
+            <li key={stroke.name} className="flex items-center gap-1.5">
+              <svg aria-hidden="true" width="25" height="2" stroke="currentColor" strokeWidth={2}>
+                <path d="M0 1H25" strokeDasharray={stroke.dashes} />
+              </svg>
+              {stroke.name}
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {point && at !== null ? (
