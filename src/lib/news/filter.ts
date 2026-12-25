@@ -14,26 +14,38 @@ export function toggleChosen(chosen: Chosen, name: string): Chosen {
   return free < 0 ? [...chosen, name] : chosen.with(free, name);
 }
 
-const HASH_PREFIX = "#show-";
+/** What a news page shows: what the filter has chosen, and which page of the list, from 0. */
+export type NewsView = { chosen: Chosen; page: number };
 
-/** The choices as the page's address keeps them (#show-CVPR,ICCV); "" for none. */
-export const hashForChosen = (chosen: Chosen) =>
-  chosenNames(chosen).length
-    ? HASH_PREFIX + chosenNames(chosen).map(encodeURIComponent).join(",")
-    : "";
+const CHOSEN = "show-";
+const PAGE = "page-";
 
-/** Reads them back, leaving out what the filter does not offer. */
-export function chosenFromHash(hash: string, options: readonly string[]): Chosen {
-  if (!hash.startsWith(HASH_PREFIX)) return [];
-  const names = hash
-    .slice(HASH_PREFIX.length)
-    .split(",")
-    .map((name) => {
-      try {
-        return decodeURIComponent(name);
-      } catch {
-        return name;
-      }
-    });
-  return [...new Set(names)].filter((name) => options.includes(name));
+/** The view as the page's address keeps it (#show-CVPR,ICCV&page-2); "" for the first page of everything. */
+export function hashForView({ chosen, page }: NewsView): string {
+  const names = chosenNames(chosen);
+  const parts = [
+    ...(names.length ? [CHOSEN + names.map(encodeURIComponent).join(",")] : []),
+    ...(page > 0 ? [`${PAGE}${page + 1}`] : []),
+  ];
+  return parts.length ? `#${parts.join("&")}` : "";
+}
+
+const decoded = (name: string) => {
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/** Reads it back, leaving out what the filter does not offer. */
+export function viewFromHash(hash: string, options: readonly string[]): NewsView {
+  const parts = hash.replace(/^#/, "").split("&");
+  const after = (prefix: string) =>
+    parts.find((part) => part.startsWith(prefix))?.slice(prefix.length) ?? "";
+  const names = new Set(after(CHOSEN).split(",").map(decoded));
+  return {
+    chosen: [...names].filter((name) => options.includes(name)),
+    page: /^[1-9]\d{0,5}$/.test(after(PAGE)) ? Number(after(PAGE)) - 1 : 0,
+  };
 }

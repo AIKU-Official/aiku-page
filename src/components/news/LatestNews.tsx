@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { SectionHead } from "@/components/layout/Section";
-import { StepButton } from "@/components/ui/StepButton";
+import { PageSteps } from "@/components/ui/PageSteps";
 import type { NewsItem } from "@/lib/types";
 
 import { NewsList } from "./NewsList";
@@ -22,28 +22,13 @@ export function LatestNews({ items }: { items: NewsItem[] }) {
     <div>
       <div className="flex items-end justify-between gap-4">
         <SectionHead eyebrow="News" title="최근 소식" />
-        {pages > 1 ? (
-          <div className="mb-10 flex items-center gap-1 max-lg:mb-8 max-sm:mb-5">
-            <StepButton
-              to="previous"
-              label="이전 소식"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            />
-            <span
-              aria-live="polite"
-              className="min-w-14 text-center text-small text-muted tabular-nums"
-            >
-              {page + 1} / {pages}
-            </span>
-            <StepButton
-              to="next"
-              label="다음 소식"
-              disabled={page === pages - 1}
-              onClick={() => setPage(page + 1)}
-            />
-          </div>
-        ) : null}
+        <PageSteps
+          page={page}
+          pages={pages}
+          what="소식"
+          onPage={setPage}
+          className="mb-10 max-lg:mb-8 max-sm:mb-5"
+        />
       </div>
       <div key={page} className={page ? "motion-safe:animate-fade" : undefined}>
         <NewsList items={items.slice(page * PER_PAGE, (page + 1) * PER_PAGE)} />

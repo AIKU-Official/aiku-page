@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
 import { GroupHeading } from "@/components/ui/GroupHeading";
+import { PageSteps } from "@/components/ui/PageSteps";
 import {
-  chosenFromHash,
   chosenNames,
-  hashForChosen,
+  hashForView,
   toggleChosen,
+  viewFromHash,
   type Chosen,
+  type NewsView,
 } from "@/lib/news/filter";
 import { NEWS_KINDS, newsByYear, type NewsKind } from "@/lib/news/kinds";
 import { seriesOf, venuesOf, yearsOf } from "@/lib/news/stats";
@@ -45,15 +47,18 @@ const FILTERS = {
   },
 };
 
+/** How many items a page of the list holds. */
+const PER_PAGE = 20;
+
 const subscribeToHash = (onChange: () => void) => {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 };
 
 /**
- * A page's news by year, newest first, narrowed by the chips on top: several
+ * A page's news by year, newest first and twenty at a time, narrowed by the chips on top: several
  * may be on, and an item matching any of them is shown. The choice is in the
- * address, so a link or the back button keeps it. A filter with one choice only
+ * address with the page, so a link or the back button keeps them. A filter with one choice only
  * is left out. Papers have their number a year drawn over the list: all of
  * them, or a line for each conference chosen.
  */
@@ -72,29 +77,42 @@ export function NewsArchive({
     () => "",
   );
   // A clicked choice wins until the hash is changed from outside (e.g. a link).
-  const [clicked, setClicked] = useState<Chosen | null>(null);
+  const [clicked, setClicked] = useState<NewsView | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => subscribeToHash(() => setClicked(null)), []);
   if (!items.length) return <EmptyNotice>{empty}</EmptyNotice>;
 
   const filter = FILTERS[by];
   const options = filter.options(items);
-  const chosen =
+  const view =
     clicked ??
-    chosenFromHash(
+    viewFromHash(
       hash,
       options.map((option) => option.value),
     );
+  const { chosen } = view;
   const names = chosenNames(chosen);
   const shown = names.length
     ? items.filter((item) => names.includes(filter.valueOf(item) ?? ""))
     : items;
-  const choose = (next: Chosen) => {
+  const pages = Math.ceil(shown.length / PER_PAGE);
+  const page = Math.min(view.page, pages - 1);
+  // A year split over two pages keeps its whole number on both.
+  const perYear = new Map(newsByYear(shown).map((group) => [group.year, group.items.length]));
+
+  const go = (next: NewsView) => {
     setClicked(next);
     window.history.replaceState(
       null,
       "",
-      window.location.pathname + window.location.search + hashForChosen(next),
+      window.location.pathname + window.location.search + hashForView(next),
     );
+  };
+  // Another choice starts from its newest again.
+  const choose = (next: Chosen) => go({ chosen: next, page: 0 });
+  const turnTo = (next: number) => {
+    go({ chosen, page: next });
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -127,20 +145,26 @@ export function NewsArchive({
         </div>
       ) : null}
       {by === "venue" ? <PaperChart items={items} shown={shown} chosen={chosen} /> : null}
-      {newsByYear(shown).map((group) => (
-        <section
-          key={group.year ?? "undated"}
-          aria-labelledby={`news-${group.year ?? "undated"}`}
-          className="grid gap-5 max-sm:gap-3"
-        >
-          <GroupHeading
-            id={`news-${group.year ?? "undated"}`}
-            title={group.year ?? "날짜 미상"}
-            count={`${group.items.length}건`}
-          />
-          <NewsList items={group.items} showKind={by === "kind"} />
-        </section>
-      ))}
+      <div
+        ref={listRef}
+        className="grid scroll-mt-[calc(var(--header-height)+24px)] gap-10 max-sm:gap-6"
+      >
+        {newsByYear(shown.slice(page * PER_PAGE, (page + 1) * PER_PAGE)).map((group) => (
+          <section
+            key={group.year ?? "undated"}
+            aria-labelledby={`news-${group.year ?? "undated"}`}
+            className="grid gap-5 max-sm:gap-3"
+          >
+            <GroupHeading
+              id={`news-${group.year ?? "undated"}`}
+              title={group.year ?? "날짜 미상"}
+              count={`${perYear.get(group.year)}건`}
+            />
+            <NewsList items={group.items} showKind={by === "kind"} />
+          </section>
+        ))}
+        <PageSteps page={page} pages={pages} what={filter.unit} onPage={turnTo} />
+      </div>
     </div>
   );
 }

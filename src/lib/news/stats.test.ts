@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chosenFromHash, chosenNames, hashForChosen, toggleChosen } from "./filter";
+import { chosenNames, hashForView, toggleChosen, viewFromHash } from "./filter";
 import { openYearFrom, seriesOf, venuesOf, yearsOf } from "./stats";
 
 const paper = (venueName: string | null, date: string | null) => ({ venueName, date });
@@ -52,11 +52,15 @@ describe("the filter's choices", () => {
     expect(toggleChosen(without, "RSS")).toEqual(["CVPR", "RSS", "ICLR"]);
   });
 
-  it("go into the address and come back, without what is not offered", () => {
-    const names = ["ITC-CSCC", "대한전자공학회논문지"];
-    expect(chosenFromHash(hashForChosen(names), names)).toEqual(names);
-    expect(chosenFromHash("#show-CVPR,NONE,CVPR,%E0%A4%A", ["CVPR"])).toEqual(["CVPR"]);
-    expect(hashForChosen([null])).toBe("");
-    expect(chosenFromHash("#projects", ["CVPR"])).toEqual([]);
+  it("go into the address with the page and come back, without what is not offered", () => {
+    const view = { chosen: ["ITC-CSCC", "학회 A&B"], page: 2 };
+    expect(viewFromHash(hashForView(view), view.chosen)).toEqual(view);
+    expect(hashForView({ chosen: [null, "CVPR"], page: 0 })).toBe("#show-CVPR");
+    expect(hashForView({ chosen: [null], page: 0 })).toBe("");
+    expect(viewFromHash("#show-CVPR,NONE,CVPR,%E0%A4%A&page-0", ["CVPR"])).toEqual({
+      chosen: ["CVPR"],
+      page: 0,
+    });
+    expect(viewFromHash("#projects", ["CVPR"])).toEqual({ chosen: [], page: 0 });
   });
 });
