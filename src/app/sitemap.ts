@@ -8,7 +8,16 @@ export const revalidate = 3600;
 
 /** The public pages search engines should know, under aiku.kr. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/about", "/activities", "/projects", "/aikuthon", "/members", "/contact"];
+  const pages = [
+    "",
+    "/about",
+    "/activities",
+    "/projects",
+    "/aikuthon",
+    "/members",
+    "/news",
+    "/contact",
+  ];
   const { projects } = await getProjectArchive();
   return [
     ...pages.map((path) => ({

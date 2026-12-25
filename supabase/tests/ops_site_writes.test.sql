@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(77);
+select plan(88);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -73,6 +73,41 @@ select is(ops.news_update('00000000-0000-4000-8000-0000000000b3',
 select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', jsonb_build_array(current_setting('test.news')))) ->> 'count')::integer,
   1, 'news.remove deletes the items it is given');
+
+-- Papers and awards, with the members concerned.
+select ok(set_config('test.paper', ops.news_add('00000000-0000-4000-8000-0000000000b1',
+            '{"kind":"paper","title":"테스트 논문","venue":"TEST 2099","published_on":"2099-05-01","members":["테스트회원","테스트동명(98)"]}')
+          -> 'news' ->> 'id', true) is not null, 'news.add takes a paper with its members');
+select is(ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"paper","limit":1}') -> 'news' -> 0 -> 'members',
+  '[{"name":"테스트회원","member_id":"00000000-0000-4000-8000-0000000000b2"},
+    {"name":"테스트동명","member_id":"00000000-0000-4000-8000-0000000000b5"}]'::jsonb,
+  'news.list gives the members in the order named, and any member may read it');
+select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원"}') ->> 'count')::integer, 1,
+  'news.list narrows to one member');
+select is((ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"member":"테스트회원","kind":"award"}') ->> 'count')::integer, 0,
+  'news.list: member and kind narrow together');
+select throws_ok($$ select ops.news_list('00000000-0000-4000-8000-0000000000b2', '{"kind":"thesis"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a kind that does not exist is refused');
+select throws_ok($$ select ops.news_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"kind":"award","title":"테스트 수상","members":["명단에없는사람"]}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'someone not on the roster is refused');
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb))
+          -> 'changed', '["members"]'::jsonb, 'news.update replaces the members, two of one name included');
+select is((select string_agg(p ->> 'member_id', ' ') from jsonb_array_elements(
+             ops.news_list('00000000-0000-4000-8000-0000000000b1', '{"kind":"paper","limit":1}') -> 'news' -> 0 -> 'members') p),
+  '00000000-0000-4000-8000-0000000000b4 00000000-0000-4000-8000-0000000000b5', 'news.update: exactly those named, in order');
+reset role;
+update public.members set name = '테스트개명' where id = '00000000-0000-4000-8000-0000000000b4';
+select is((select p.name from public.news_members p where p.member_id = '00000000-0000-4000-8000-0000000000b4'),
+  '테스트개명', 'a renamed member takes the new name in the news');
+update public.members set name = '테스트동명' where id = '00000000-0000-4000-8000-0000000000b4';
+set local role aiku_agent;
+select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.paper'), 'members', '[]'::jsonb, 'venue', ''))
+          -> 'changed', '["members", "venue"]'::jsonb, 'an empty list clears the members, an empty venue the venue');
+select is((ops.news_remove('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('news', current_setting('test.paper'))) ->> 'count')::integer, 1, 'news.remove takes one id too');
 
 -- ---------------------------------------------------------------------------
 -- Recruiting rounds.
@@ -326,7 +361,7 @@ select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000
 reset role;
 
 select is((select count(*)::integer from public.admin_change_batches b
-           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 1,
+           where b.member_id = '00000000-0000-4000-8000-0000000000b1' and b.summary like 'news.add:%'), 2,
   'each command is one batch with a summary; dry runs and refusals leave none');
 select is((select count(*)::integer from public.tags where name like '테스트태그%'), 1,
   'a tag no longer used is removed with set_aikuthon_tags');

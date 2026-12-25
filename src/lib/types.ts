@@ -1,3 +1,4 @@
+import type { NewsKind } from "@/lib/news/kinds";
 import type { Rank } from "@/lib/ranks";
 
 // App-facing content types (camelCase). Rows from Supabase are converted in
@@ -55,10 +56,15 @@ export type NewsItem = {
   id: string;
   /** ISO date (YYYY-MM-DD) or null. */
   date: string | null;
+  kind: NewsKind;
   title: string;
+  /** The conference or journal of a paper, the host of an award; "" when not given. */
+  venue: string;
   summary: string;
   linkUrl: string | null;
   linkLabel: string;
+  /** The members who wrote or won it. */
+  people: ProjectPerson[];
 };
 
 export const MEMBER_GRADES = ["junior", "senior", "ob"] as const;

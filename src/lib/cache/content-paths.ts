@@ -14,7 +14,8 @@ type Target = { path: string; type?: "page" };
 const PROFILE: Target = { path: "/members/[id]", type: "page" };
 
 const AFFECTED: Record<ContentKind, Target[]> = {
-  news: [{ path: "/" }],
+  // The home page shows the latest of what /news lists.
+  news: [{ path: "/" }, { path: "/news" }],
   // Profiles list a member's projects and their summaries.
   projects: [{ path: "/projects" }, { path: "/projects/[id]", type: "page" }, PROFILE],
   members: [{ path: "/members" }, PROFILE],
@@ -29,6 +30,7 @@ const AFFECTED: Record<ContentKind, Target[]> = {
 // with "aikuthon" (aikuthon_awards, aikuthon_tags …).
 const TABLE_KINDS: Record<string, ContentKind> = {
   news: "news",
+  news_members: "news",
   projects: "projects",
   project_members: "projects",
   project_tags: "projects",

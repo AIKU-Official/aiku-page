@@ -16,12 +16,15 @@ const fail = (what: string, message: string): never => {
   throw new Error(`${what}을(를) 불러오지 못했습니다: ${message}`);
 };
 
-export async function getNews(): Promise<NewsItem[]> {
+/** News, newest first and the undated last (as `aiku news list`); only the first `limit` when given. */
+export async function getNews(limit = 1000): Promise<NewsItem[]> {
   const { data, error } = await createPublicClient()
     .from("news")
-    .select("*")
+    .select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`)
+    .order("published_on", { ascending: false, nullsFirst: false })
     .order("sort_order")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(limit);
 
   if (error) fail("소식", error.message);
   return (data ?? []).map(mapNews);

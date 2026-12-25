@@ -71,6 +71,7 @@ export const navItems: NavItem[] = [
   { href: "/projects", label: "Projects" },
   { href: "/aikuthon", label: "AIKUTHON" },
   { href: "/members", label: "Members" },
+  { href: "/news", label: "News" },
   { href: "/contact", label: "Contact" },
   { href: "/login", label: "Login", prefetch: false, utility: true, alsoActiveOn: ["/admin"] },
 ];
@@ -78,7 +79,7 @@ export const navItems: NavItem[] = [
 /**
  * The menu for a member who may use the Dashboard (주니어, 시니어, 활동 OB): the
  * society's own programs first, then the shared pages. Replaces the public
- * menu as soon as such a member is signed in; Members and Contact move to the
+ * menu as soon as such a member is signed in; Members, News and Contact move to the
  * footer (studioFooterItems).
  */
 export const studioNavItems: NavEntry[] = [
@@ -100,6 +101,7 @@ export const studioNavItems: NavEntry[] = [
 /** The shared pages a signed-in member reaches from the footer instead (FooterPages). */
 export const studioFooterItems: NavItem[] = [
   { href: "/members", label: "Members" },
+  { href: "/news", label: "News" },
   { href: "/contact", label: "Contact" },
 ];
 

@@ -1,0 +1,259 @@
+-- News holds members' papers and awards, listed on /news.
+--
+--   news (kind: paper, award, notice; venue) ──< news_members >── members
+--
+-- `published_on` is the day a paper was accepted or an award was won, and
+-- `venue` the conference, journal or host. The people are roster members: one
+-- renamed takes the new name here too (members_rename_people), and one removed
+-- from the roster stays as a plain name, which the site does not show.
+-- The site and news.list read the newest first.
+--
+-- Who may read and write: anyone may read. The server writes from the admin
+-- canvas, and officers through ops.news_add and ops.news_update (news:write).
+
+alter table public.news
+  add column kind text not null default 'notice'
+    constraint news_kind_known check (kind in ('paper', 'award', 'notice')),
+  add column venue text not null default '';
+
+comment on column public.news.kind is 'paper (논문), award (수상) or notice (소식).';
+comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
+
+create table public.news_members (
+  id uuid primary key default gen_random_uuid(),
+  news_id uuid not null references public.news (id) on delete cascade,
+  -- SET NULL: removing someone from the roster keeps their name on the record.
+  member_id uuid references public.members (id) on delete set null,
+  name text not null constraint news_members_name_present check (btrim(name) <> ''),
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index news_members_news_idx on public.news_members (news_id, sort_order);
+create index news_members_member_idx on public.news_members (member_id);
+create unique index news_members_unique_member on public.news_members (news_id, member_id)
+  where member_id is not null;
+
+create trigger news_members_take_member_name before insert or update of member_id on public.news_members
+  for each row execute function public.people_take_member_name();
+
+alter table public.news_members enable row level security;
+create policy "Anyone can read news members" on public.news_members
+  for select to anon, authenticated using (true);
+grant select on public.news_members to anon, authenticated;
+revoke insert, update, delete, truncate on public.news_members from anon, authenticated;
+
+select public.admin_track('news_members');
+
+-- Renaming and removing a member reach this table as they do the other lists of people.
+do $do$
+declare
+  edits constant text[][] := array[
+    ['public.members_rename_people', '  return null;
+', '  update public.news_members set name = new.name where member_id = new.id;
+  return null;
+'],
+    ['ops.members_remove', '        ''aikuthon_awards'', (select', '        ''news'', (select count(*) from public.news_members n where n.member_id = m.id),
+        ''aikuthon_awards'', (select'],
+    ['ops.members_remove', '·AIKUTHON 기록은', '·소식·AIKUTHON 기록은']];
+  edit text[];
+  body text;
+begin
+  foreach edit slice 1 in array edits loop
+    body := pg_get_functiondef(edit[1]::regproc);
+    if position(edit[2] in body) = 0 then
+      raise exception '% no longer has: %', edit[1], edit[2];
+    end if;
+    execute replace(body, edit[2], edit[3]);
+  end loop;
+end
+$do$;
+
+create or replace function ops.news_json(p_id uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('id', n.id, 'kind', n.kind, 'published_on', n.published_on, 'title', n.title,
+    'venue', n.venue, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id)
+                  order by p.sort_order, p.name), '[]')
+                from public.news_members p where p.news_id = n.id))
+  from public.news n where n.id = p_id
+$$;
+
+-- `kind` as typed in a command, or null when it is not given.
+create function ops.news_kind(p_args jsonb)
+returns text language plpgsql immutable set search_path = '' as $$
+declare
+  v text := lower(ops.arg_text(p_args, 'kind'));
+begin
+  if v is not null and v not in ('paper', 'award', 'notice') then
+    perform ops.fail('OPS_INVALID_ARGS', 'kind는 paper, award, notice 중 하나로 넣어 주세요.');
+  end if;
+  return v;
+end;
+$$;
+
+-- The people of a news item become exactly these roster members, in this order.
+create function ops.news_people_set(p_news uuid, p_people jsonb)
+returns void language plpgsql set search_path = '' as $$
+begin
+  delete from public.news_members n
+  where n.news_id = p_news and (n.member_id is null
+    or n.member_id <> all (array(select (p ->> 'member_id')::uuid from jsonb_array_elements(p_people) p)));
+  insert into public.news_members as n (news_id, member_id, name, sort_order)
+  select p_news, (p.value ->> 'member_id')::uuid, p.value ->> 'name', p.ord - 1
+  from jsonb_array_elements(p_people) with ordinality as p(value, ord)
+  on conflict (news_id, member_id) where member_id is not null
+    do update set sort_order = excluded.sort_order where n.sort_order <> excluded.sort_order;
+end;
+$$;
+
+-- The roster members named in `members`; two members of one name are both kept.
+create function ops.news_people(p_args jsonb)
+returns jsonb language plpgsql stable set search_path = '' as $$
+declare
+  ref text;
+  v_id uuid;
+  ids uuid[] := '{}';
+begin
+  foreach ref in array coalesce(ops.arg_list(p_args, 'members'), '{}') loop
+    v_id := ops.resolve_member_ref(ref, null);
+    if v_id <> all (ids) then
+      ids := array_append(ids, v_id);
+    end if;
+  end loop;
+  return (select coalesce(jsonb_agg(jsonb_build_object('member_id', m.id, 'name', m.name) order by u.o), '[]')
+          from unnest(ids) with ordinality as u(id, o) join public.members m on m.id = u.id);
+end;
+$$;
+
+revoke all on function ops.news_kind(jsonb), ops.news_people(jsonb), ops.news_people_set(uuid, jsonb) from public;
+
+create or replace function ops.news_list(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  args jsonb;
+  max_rows integer;
+  v_kind text;
+  v_member uuid;
+  ids uuid[];
+begin
+  perform ops.require(p_actor, 'news:read');
+  args := ops.args(p_args, 'kind', 'member', 'limit');
+  max_rows := coalesce(ops.arg_int(args, 'limit'), 20);
+  if max_rows not between 1 and 100 then
+    perform ops.fail('OPS_INVALID_ARGS', 'limit은 1에서 100 사이로 넣어 주세요.');
+  end if;
+  v_kind := ops.news_kind(args);
+  if ops.arg_text(args, 'member') is not null then
+    v_member := ops.resolve_member_ref(ops.arg_text(args, 'member'), null);
+  end if;
+  select array_agg(n.id order by n.published_on desc nulls last, n.sort_order, n.created_at desc) into ids
+  from public.news n
+  where (v_kind is null or n.kind = v_kind)
+    and (v_member is null
+      or exists (select 1 from public.news_members p where p.news_id = n.id and p.member_id = v_member));
+  return jsonb_build_object(
+    'count', coalesce(cardinality(ids), 0),
+    'news', (select coalesce(jsonb_agg(ops.news_json(u.id) order by u.o), '[]')
+             from unnest(ids[1:max_rows]) with ordinality as u(id, o)));
+end;
+$$;
+
+create or replace function ops.news_add(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  args jsonb;
+  v jsonb;
+  people jsonb;
+  v_id uuid;
+begin
+  perform ops.require(p_actor, 'news:write');
+  args := ops.args(p_args, 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
+    'members', 'dry_run');
+  v := ops.news_values(args);
+  if not v ? 'title' then
+    perform ops.fail('OPS_INVALID_ARGS', 'title(제목)을 주세요.');
+  end if;
+  if not args ? 'published_on' then
+    v := v || jsonb_build_object('published_on', ops.today());
+  end if;
+  people := ops.news_people(args);
+  perform ops.begin_write(p_actor, format('news.add: %s', v ->> 'title'));
+  v_id := ops.insert_values('public.news', v);
+  perform ops.news_people_set(v_id, people);
+  return ops.finish_write(args, jsonb_build_object('news', ops.news_json(v_id)));
+end;
+$$;
+
+create or replace function ops.news_update(p_actor uuid, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  args jsonb;
+  v_id uuid;
+  v jsonb;
+  people jsonb;
+  before jsonb;
+  after jsonb;
+begin
+  perform ops.require(p_actor, 'news:write');
+  args := ops.args(p_args, 'news', 'kind', 'title', 'venue', 'summary', 'published_on', 'link_url', 'link_label',
+    'members', 'dry_run');
+  select n.id into v_id from public.news n where n.id = ops.arg_uuid(args, 'news');
+  if v_id is null then
+    perform ops.fail('OPS_NOT_FOUND', 'news에 소식의 id를 주세요. news_list에서 얻습니다.');
+  end if;
+  v := ops.news_values(args);
+  if v = '{}'::jsonb and not args ? 'members' then
+    perform ops.fail('OPS_INVALID_ARGS',
+      '바꿀 값을 하나 이상 주세요: kind, title, venue, summary, published_on, link_url, link_label, members.');
+  end if;
+  people := ops.news_people(args);
+  before := ops.news_json(v_id);
+  perform ops.begin_write(p_actor, format('news.update: %s', before ->> 'title'));
+  if v <> '{}'::jsonb then
+    perform ops.update_values('public.news', v_id, v);
+  end if;
+  if args ? 'members' then
+    perform ops.news_people_set(v_id, people);
+  end if;
+  after := ops.news_json(v_id);
+  return ops.finish_write(args, jsonb_build_object(
+    'news', after,
+    'changed', (select coalesce(jsonb_agg(k order by k), '[]') from jsonb_object_keys(after) k
+                where after -> k is distinct from before -> k)));
+end;
+$$;
+
+create or replace function ops.news_values(p_args jsonb)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare
+  v jsonb := '{}'::jsonb;
+begin
+  if ops.news_kind(p_args) is not null then
+    v := v || jsonb_build_object('kind', ops.news_kind(p_args));
+  end if;
+  if p_args ? 'title' then
+    if ops.arg_text(p_args, 'title') is null then
+      perform ops.fail('OPS_INVALID_ARGS', 'title(제목)은 비울 수 없습니다.');
+    end if;
+    v := v || jsonb_build_object('title', ops.arg_text(p_args, 'title'));
+  end if;
+  if p_args ? 'venue' then
+    v := v || jsonb_build_object('venue', coalesce(ops.arg_text(p_args, 'venue'), ''));
+  end if;
+  if p_args ? 'summary' then
+    v := v || jsonb_build_object('summary', coalesce(ops.arg_text(p_args, 'summary'), ''));
+  end if;
+  if p_args ? 'published_on' then
+    v := v || jsonb_build_object('published_on', ops.arg_date(p_args, 'published_on'));
+  end if;
+  if p_args ? 'link_url' then
+    v := v || jsonb_build_object('link_url', ops.arg_url(p_args, 'link_url', true));
+  end if;
+  -- An empty label keeps the one stored (or the table's default).
+  if ops.arg_text(p_args, 'link_label') is not null then
+    v := v || jsonb_build_object('link_label', ops.arg_text(p_args, 'link_label'));
+  end if;
+  return v;
+end;
+$$;

@@ -9,7 +9,7 @@ export const footerLinkClassName =
   "text-small font-medium text-muted transition-colors hover:text-ink";
 
 /**
- * Members and Contact at the head of the footer's links, for a member signed
+ * Members, News and Contact at the head of the footer's links, for a member signed
  * in to the Dashboard: their header menu leaves these out (`studioNavItems`)
  * to make room for the programs. Visitors keep them in the header, so they
  * are not here.

@@ -812,6 +812,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          kind: string
           link_label: string
           link_url: string | null
           published_on: string | null
@@ -819,10 +820,12 @@ export type Database = {
           summary: string
           title: string
           updated_at: string
+          venue: string
         }
         Insert: {
           created_at?: string
           id?: string
+          kind?: string
           link_label?: string
           link_url?: string | null
           published_on?: string | null
@@ -830,10 +833,12 @@ export type Database = {
           summary?: string
           title: string
           updated_at?: string
+          venue?: string
         }
         Update: {
           created_at?: string
           id?: string
+          kind?: string
           link_label?: string
           link_url?: string | null
           published_on?: string | null
@@ -841,8 +846,51 @@ export type Database = {
           summary?: string
           title?: string
           updated_at?: string
+          venue?: string
         }
         Relationships: []
+      }
+      news_members: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string | null
+          name: string
+          news_id: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name: string
+          news_id: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name?: string
+          news_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "news_members_news_id_fkey"
+            columns: ["news_id"]
+            isOneToOne: false
+            referencedRelation: "news"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       point_event_members: {
         Row: {

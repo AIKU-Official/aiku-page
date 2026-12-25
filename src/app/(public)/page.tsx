@@ -4,9 +4,12 @@ import clsx from "clsx";
 
 import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
-import { NewsList } from "@/components/home/NewsList";
+import { NewsList } from "@/components/news/NewsList";
 import { Section, SectionHead } from "@/components/layout/Section";
+import { SiteNavLink } from "@/components/navigation/SiteNavLink";
 import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
+import { EmptyNotice } from "@/components/ui/EmptyNotice";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { getNews, getRecruitment } from "@/lib/data/public";
 import { contactChannels, siteDescription, siteName, siteOrigin } from "@/lib/site";
 
@@ -65,8 +68,11 @@ const homeLinks = [
   },
 ];
 
+/** How many of the latest news the home page shows; /news has them all. */
+const HOME_NEWS = 5;
+
 export default async function HomePage() {
-  const [news, recruitment] = await Promise.all([getNews(), getRecruitment()]);
+  const [news, recruitment] = await Promise.all([getNews(HOME_NEWS), getRecruitment()]);
 
   return (
     <>
@@ -105,7 +111,20 @@ export default async function HomePage() {
       <Section soft>
         <div className="site-container">
           <SectionHead eyebrow="News" title="최근 소식" />
-          <NewsList items={news} />
+          {news.length ? (
+            <div className="grid reveal gap-5 max-sm:gap-4">
+              <NewsList items={news} />
+              <SiteNavLink
+                href="/news"
+                className="group inline-flex w-fit items-center gap-1.5 justify-self-end text-small font-semibold text-green-800"
+              >
+                News 전체 보기
+                <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </SiteNavLink>
+            </div>
+          ) : (
+            <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>
+          )}
         </div>
       </Section>
     </>

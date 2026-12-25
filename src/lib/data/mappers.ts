@@ -11,6 +11,7 @@ import {
   type ProjectPersonMember,
   type Season,
 } from "@/lib/types";
+import { isNewsKind } from "@/lib/news/kinds";
 import { type Rank, isRank, toRank } from "@/lib/ranks";
 
 export const mapSeason = (row: Pick<Tables<"seasons">, "id" | "name">): Season => ({
@@ -94,13 +95,18 @@ export const mapProject = (
     })),
 });
 
-export const mapNews = (row: Tables<"news">): NewsItem => ({
+export const mapNews = (
+  row: Tables<"news"> & { news_members: EventPersonRow[] },
+): NewsItem => ({
   id: row.id,
   date: row.published_on,
+  kind: isNewsKind(row.kind) ? row.kind : "notice",
   title: row.title,
+  venue: row.venue,
   summary: row.summary,
   linkUrl: row.link_url,
   linkLabel: row.link_label,
+  people: eventPeople(row.news_members),
 });
 
 type PublicProfile = Pick<Tables<"member_profiles">, "is_public" | "avatar_path">;
@@ -140,13 +146,13 @@ type AikuthonRow = Tables<"aikuthons"> & {
   aikuthon_organizers: EventPersonRow[];
 };
 
-/** A person on an AIKUTHON (a winner or an organizer), with the roster member when linked. */
+/** A person on an AIKUTHON (a winner or an organizer) or in the news, with the roster member when linked. */
 type EventPersonRow = { name: string; sort_order: number; members: PersonMemberRow | null };
 
 const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
-/** Winners or organizers on the roster, in their stored order. */
+/** Those of them on the roster, in their stored order. */
 const eventPeople = (rows: EventPersonRow[]) =>
   onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
