@@ -1,0 +1,88 @@
+import "server-only";
+
+import { unwrap } from "@/lib/actions/admin-action";
+import type { SessionKind } from "@/lib/activity/calendar";
+import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS } from "@/lib/studio/programs";
+import type { createAdminClient } from "@/lib/supabase/admin-client";
+
+export type StudioEvent = {
+  /** The row it comes from (a session or an AIKUTHON). */
+  id: string;
+  /** ISO date. */
+  date: string;
+  /** Last day, for an entry over several days; null for one day. */
+  until: string | null;
+  /** "12회" for a numbered program session (the database keeps that form), else its name. */
+  title: string;
+  /** A remark on the session ("뒤풀이"), or null. */
+  note: string | null;
+  kind: SessionKind | "aikuthon";
+  /** The kind's name (session_kinds.label). */
+  kindLabel: string;
+  /**
+   * The season it belongs to: a program session's run season ("26-2" for a
+   * July Seminar), else the season of its date. For links to its season.
+   */
+  season: string;
+};
+
+/**
+ * Everything on a member's calendar between two days, in date order: what the
+ * Dashboard's timeline shows and what their calendar app is given. A junior or
+ * a senior does not have the other grade's Momentum.
+ */
+export async function loadStudioEvents(
+  db: ReturnType<typeof createAdminClient>,
+  grade: string,
+  from: string,
+  until: string,
+): Promise<StudioEvent[]> {
+  const programs = dashboardPrograms(grade);
+  const hidden = new Set<string>(
+    PROGRAM_SLUGS.filter((slug) => !programs.includes(slug)).map((slug) => PROGRAMS[slug].kind),
+  );
+  const [sessionRows, aikuthonRows] = await Promise.all([
+    // Everything that starts, or is still running, from the first day on.
+    db
+      .from("activity_sessions")
+      .select(
+        "id, title, note, kind, held_on, ends_on, seasons(name), session_kinds(label), program_runs(seasons(name))",
+      )
+      .or(`held_on.gte.${from},ends_on.gte.${from}`)
+      .lte("held_on", until),
+    db
+      .from("aikuthons")
+      .select("id, name, starts_on, ends_on, seasons(name)")
+      .or(`starts_on.gte.${from},ends_on.gte.${from}`)
+      .lte("starts_on", until),
+  ]);
+  // After-parties belong to the Seminar before them; they are not their own event.
+  const sessions = (unwrap(sessionRows) ?? []).filter(
+    (row) => row.kind !== "afterparty" && !hidden.has(row.kind),
+  );
+  return [
+    ...sessions.map((row) => ({
+      id: row.id,
+      date: row.held_on,
+      until: row.ends_on,
+      title: row.title,
+      note: row.note,
+      kind: row.kind as SessionKind,
+      kindLabel: row.session_kinds.label,
+      season: row.program_runs?.seasons.name ?? row.seasons.name,
+    })),
+    // An AIKUTHON that attendance was taken for is already a session that day.
+    ...(unwrap(aikuthonRows) ?? [])
+      .filter((row) => !sessions.some((s) => s.kind === "event" && s.held_on === row.starts_on))
+      .map((row) => ({
+        id: row.id,
+        date: row.starts_on,
+        until: row.ends_on && row.ends_on > row.starts_on ? row.ends_on : null,
+        title: row.name,
+        note: null,
+        kind: "aikuthon" as const,
+        kindLabel: "AIKUTHON",
+        season: row.seasons.name,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko"));
+}

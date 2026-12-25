@@ -12,9 +12,10 @@ import { todayInKorea } from "@/lib/studio/timeline";
 
 import { StudioGate } from "./StudioGate";
 import { StudioTimeline } from "./StudioTimeline";
+import { TodoList } from "./TodoList";
 
 /**
- * The first page of AIKU Studio: what is coming up, and a card to each
+ * The first page of AIKU Studio: what the member has to do, what is coming up, and a card to each
  * program and to Projects. Only 주니어, 시니어 and 활동 OB get past the notices.
  */
 export function StudioHome() {
@@ -63,6 +64,7 @@ function Dashboard({ data }: { data: StudioHomeData }) {
 
   return (
     <div className="grid gap-12 max-sm:gap-9">
+      <TodoList initial={data.todos} programs={programs} today={today} />
       <StudioTimeline events={events} programs={programs} today={today} />
 
       <section className="grid gap-4" aria-labelledby="studio-shortcuts">

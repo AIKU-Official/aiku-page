@@ -10,8 +10,9 @@ import {
   type MouseEvent,
 } from "react";
 
-import type { StudioEvent } from "@/actions/studio";
+import type { StudioEvent } from "@/lib/studio/load-events";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
+import { CalendarSubscribe } from "@/components/studio/CalendarSubscribe";
 import { EventPill } from "@/components/studio/EventPill";
 import { RoundButton } from "@/components/studio/RoundButton";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
@@ -19,7 +20,14 @@ import { StepButton } from "@/components/ui/StepButton";
 import { formatDay } from "@/lib/activity/calendar";
 import { dashboardLabel, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
-import { addDays, monthEnd, sessionAnchor, timelineDays, weekStart } from "@/lib/studio/timeline";
+import {
+  addDays,
+  dayDistance,
+  monthEnd,
+  sessionAnchor,
+  timelineDays,
+  weekStart,
+} from "@/lib/studio/timeline";
 
 type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
 
@@ -76,13 +84,6 @@ function hrefOf(event: StudioEvent) {
   if (program) return `${programHref(program, event.season)}#${sessionAnchor(event.date)}`;
   if (event.kind === "aikuthon") return "/aikuthon";
   return null;
-}
-
-/** "지난 일정", "오늘", "6일 남음". */
-function when(event: StudioEvent, today: string) {
-  if ((event.until ?? event.date) < today) return "지난 일정";
-  if (event.date <= today) return "오늘";
-  return `${Math.round((Date.parse(event.date) - Date.parse(today)) / DAY_MS)}일 남음`;
 }
 
 /**
@@ -172,6 +173,7 @@ export function StudioTimeline({
           일정
         </h2>
         <div className="flex items-center gap-1">
+          <CalendarSubscribe />
           <StepButton to="previous" label="이전 주" onClick={() => scrollWeeks(-1)} />
           <RoundButton onClick={() => showToday()}>오늘</RoundButton>
           <StepButton to="next" label="다음 주" onClick={() => scrollWeeks(1)} />
@@ -355,7 +357,7 @@ export function StudioTimeline({
             {hovered.until ? ` – ${formatDay(hovered.until)}` : ""}
           </span>
           <span className="text-label text-muted">
-            {when(hovered, today)}
+            {dayDistance(hovered.date, today, hovered.until)}
             {hrefOf(hovered) ? " · 눌러서 보기" : ""}
           </span>
         </CursorTip>

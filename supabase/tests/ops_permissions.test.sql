@@ -54,7 +54,7 @@ select set_eq($$
   where p.pronamespace = 'ops'::regnamespace
     and has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
 $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_organizers_set',
-          'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set',
+          'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set', 'calendar_link', 'calendar_renew',
           'generations_add', 'history_clear', 'history_list', 'history_undo', 'members_add', 'members_find',
           'members_get', 'members_remove', 'members_roster', 'members_update', 'news_add',
           'news_list', 'news_remove', 'news_update', 'publications_add', 'publications_list',
@@ -66,7 +66,7 @@ $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_
           'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
           'sessions_update', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
           'talks_add', 'talks_files_add', 'talks_files_remove', 'talks_list', 'talks_move', 'talks_remove',
-          'talks_update', 'actor_allowed'],
+          'talks_update', 'todo_list', 'actor_allowed'],
   'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed');
 
 select is_empty($$

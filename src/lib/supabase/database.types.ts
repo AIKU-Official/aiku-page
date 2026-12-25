@@ -1538,8 +1538,12 @@ export type Database = {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] }
         Returns: undefined
       }
+      calendar_feed_key: { Args: { p_member: string }; Returns: string }
+      calendar_feed_member: { Args: { p_key: string }; Returns: string }
+      calendar_feed_renew: { Args: { p_member: string }; Returns: string }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
       member_access_level: { Args: { p_member: string }; Returns: string }
+      member_todos: { Args: { p_member: string }; Returns: Json }
       oauth_client: {
         Args: { p_client_id: string }
         Returns: {
@@ -1642,6 +1646,7 @@ export type Database = {
           resource: string
         }[]
       }
+      other_grade_kind: { Args: { p_grade: string }; Returns: string }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string
