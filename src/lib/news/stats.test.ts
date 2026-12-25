@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { chosenFromHash, chosenNames, hashForChosen, toggleChosen } from "./filter";
-import { seriesOf, venuesOf, yearsOf } from "./stats";
+import { openYearFrom, seriesOf, venuesOf, yearsOf } from "./stats";
 
 const paper = (venueName: string | null, date: string | null) => ({ venueName, date });
 const papers = [
@@ -32,6 +32,14 @@ describe("papers a year", () => {
       "대한전자공학회논문지 1",
       "ACL 1",
     ]);
+  });
+});
+
+describe("openYearFrom", () => {
+  it("closes a year in December, when its conferences are over", () => {
+    expect(openYearFrom("2026-11-30")).toBe(2026);
+    expect(openYearFrom("2026-12-26")).toBe(2027);
+    expect(openYearFrom("2027-01-01")).toBe(2027);
   });
 });
 

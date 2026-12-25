@@ -163,7 +163,7 @@ select is((select string_agg(coalesce(ops.news_add('00000000-0000-4000-8000-0000
                          (2, 'paper', 'TCONF 2098', '2098-06', '[]'), (3, 'paper', '테스트논문지', '2098', '[]'),
                          (4, 'paper', 'TTCONF 2098', '', '[]'), (5, 'award', '2098 TCONF', '2098', '[]'))
               as t(o, k, v, d, m)),
-  'TCONF, TCONF, 테스트논문지, TTCONF, -', 'a paper''s venue_name is its venue without year and track; other kinds have none');
+  'TCONF, TCONF, -, TTCONF, -', 'a paper''s venue_name is its conference without year and track; journals and other kinds have none');
 select is(ops.news_stats('00000000-0000-4000-8000-0000000000b2', '{}'),
   '{"kind":"paper","count":4,"years":[{"year":2096,"count":1},{"year":2097,"count":0},{"year":2098,"count":2}],
     "venues":[{"venue_name":"TCONF","count":2,"years":[{"year":2096,"count":1},{"year":2098,"count":1}]},

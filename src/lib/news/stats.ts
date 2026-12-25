@@ -23,7 +23,7 @@ export const seriesOf = (
   ),
 });
 
-/** The conferences and journals the papers appeared at, the one with most first. */
+/** The conferences the papers appeared at, the one with most first; those in journals are left out. */
 export function venuesOf(
   items: readonly { venueName: string | null }[],
 ): { value: string; count: number }[] {
@@ -34,4 +34,14 @@ export function venuesOf(
   return [...counts]
     .map(([value, count]) => ({ value, count }))
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ko"));
+}
+
+/**
+ * The first year still being counted on this day (YYYY-MM-DD). A year is
+ * complete from December: its conferences are over by then, and new papers
+ * are the next year's.
+ */
+export function openYearFrom(today: string): number {
+  const [year, month] = today.split("-").map(Number);
+  return month === 12 ? year + 1 : year;
 }

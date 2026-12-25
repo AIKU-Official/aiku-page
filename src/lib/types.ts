@@ -60,7 +60,7 @@ export type NewsItem = {
   title: string;
   /** The conference or journal of a paper, the host of an award; "" when not given. */
   venue: string;
-  /** The conference or journal alone ("CVPR" of "CVPR 2026 Highlight"); null but for papers. */
+  /** The conference alone ("CVPR" of "CVPR 2026 Highlight"); null for journals and all but papers. */
   venueName: string | null;
   summary: string;
   linkUrl: string | null;

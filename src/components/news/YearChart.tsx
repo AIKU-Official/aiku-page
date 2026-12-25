@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useState, type FocusEvent, type MouseEvent } from "react";
 
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
-import type { YearSeries } from "@/lib/news/stats";
+import { openYearFrom, type YearSeries } from "@/lib/news/stats";
 import { useToday } from "@/lib/studio/use-today";
 import { countTicks, smoothPath } from "@/lib/ui/curve";
 
@@ -34,7 +34,7 @@ const LineKey = ({ tone }: { tone: string }) => (
 /**
  * How many a year, as smooth lines: one with its numbers on it, or several with
  * their names above. Pointing at a year, tapping it or moving to it with the
- * keyboard shows every line's number there. The years not over yet are dashed,
+ * keyboard shows every line's number there. The way to a year still counted is dashed,
  * as more may come. Drawn in per cent of its box, so it fits any width at once.
  */
 export function YearChart({
@@ -51,14 +51,14 @@ export function YearChart({
 }) {
   const { point, follow, hide } = useCursorPoint();
   const [at, setAt] = useState<number | null>(null);
-  const thisYear = Number(useToday().slice(0, 4));
+  const openFrom = openYearFrom(useToday());
 
   const ticks = countTicks(Math.max(...lines.flatMap((line) => line.perYear)));
   const top = ticks[ticks.length - 1];
   const x = (index: number) => ((index + 0.5) / years.length) * 100;
   const y = (count: number) => 100 - (count / top) * 100;
-  // The last year that is over: the line is solid up to it and dashed after.
-  const over = years.filter((year) => year < thisYear).length - 1;
+  // The last complete year: the line is solid up to it and dashed after.
+  const over = years.filter((year) => year < openFrom).length - 1;
   const last = years.length - 1;
   const single = lines.length === 1;
 
@@ -214,14 +214,15 @@ export function YearChart({
       </div>
       {over < last ? (
         <p className="mt-3 text-right text-label font-medium text-muted">
-          점선은 아직 집계 중인 해입니다.
+          {years[over + 1]}
+          {over + 1 === last ? "년은" : "년부터는"} 아직 집계 중이라 점선으로 표시합니다.
         </p>
       ) : null}
 
       {point && at !== null ? (
         <CursorTip point={point} className="grid gap-1.5 text-small">
           <p className="font-semibold text-ink">
-            {years[at]}년{years[at] >= thisYear ? " (집계 중)" : ""}
+            {years[at]}년{years[at] >= openFrom ? " (집계 중)" : ""}
           </p>
           {[...lines]
             .sort((a, b) => b.perYear[at] - a.perYear[at])

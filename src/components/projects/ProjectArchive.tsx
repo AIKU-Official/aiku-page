@@ -17,6 +17,7 @@ import {
 } from "@/lib/projects/filter";
 import { RANK_TONES, RANKS, rankLabel } from "@/components/ui/ranks";
 import { filterChipClassName } from "@/components/ui/filter-chip";
+import { FilterStatus } from "@/components/ui/FilterStatus";
 import type { Rank } from "@/lib/ranks";
 
 export type ArchiveEntry = {
@@ -192,23 +193,16 @@ export function ProjectArchive({
                   </button>
                 ))}
               </div>
-              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
-                <span aria-live="polite">
-                  {filterStatusText(filter, visibleCount, entries.length, narrowed)}
-                </span>
-                {narrowed ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRanks([]);
-                      setTags([]);
-                    }}
-                    className="cursor-pointer font-semibold text-green-800 underline-offset-4 hover:underline"
-                  >
-                    조건 초기화
-                  </button>
-                ) : null}
-              </p>
+              <FilterStatus
+                active={narrowed}
+                resetLabel="조건 초기화"
+                onReset={() => {
+                  setRanks([]);
+                  setTags([]);
+                }}
+              >
+                {filterStatusText(filter, visibleCount, entries.length, narrowed)}
+              </FilterStatus>
             </>
           ) : null}
         </div>

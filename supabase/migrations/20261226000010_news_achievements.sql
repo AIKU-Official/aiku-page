@@ -8,7 +8,7 @@
 -- `published_precision` says so; commands and the site then give 2024-10 or 2024.
 -- `venue` is the conference, journal or host, and of a paper `venue_name` is the
 -- conference alone ("CVPR 2026 Highlight" gives "CVPR"), which /publications
--- filters and counts by. The people are roster members: one
+-- filters and counts by; a journal is not a conference and has none. The people are roster members: one
 -- renamed takes the new name here too (members_rename_people), and one removed
 -- from the roster stays as a plain name, which the site does not show.
 -- `people_count` is everyone on the paper or the team, members or not: the site
@@ -43,14 +43,18 @@ comment on column public.news.people_count is
   'Everyone on the paper or the winning team, on the roster or not; null when not known.';
 comment on column public.news.venue is 'Where a paper appears or who gave an award, as shown: "EMNLP 2026".';
 comment on column public.news.venue_name is
-  'The conference or journal of a paper without its year and track: "EMNLP". Null for other kinds. Kept by news_derive.';
+  'The conference of a paper without its year and track: "EMNLP". Null for journals and other kinds. Kept by news_derive.';
 
 -- A trigger and not a generated column, which an undo could not write back.
 create function public.news_derive()
 returns trigger language plpgsql set search_path = '' as $$
+declare
+  v_name text := nullif(btrim(regexp_replace(new.venue, '\s*\m(19|20)[0-9]{2}\M.*$', '')), '');
 begin
+  -- Journals are told by their name, those known by initials one by one.
   new.venue_name := case when new.kind = 'paper'
-    then nullif(btrim(regexp_replace(new.venue, '\s*\m(19|20)[0-9]{2}\M.*$', '')), '') end;
+    and v_name !~* '논문지|학회지|저널|journal|transactions|letters|^(IEEE )?(TPAMI|TIP|TNNLS|TASLP|RA-L|IJCV|JMLR|TMLR|TACL)$'
+    then v_name end;
   return new;
 end;
 $$;

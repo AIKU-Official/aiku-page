@@ -10,6 +10,7 @@ import { ProfileModal } from "@/components/profile/ProfileModal";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { SearchIcon } from "@/components/ui/icons";
 import { filterChipClassName } from "@/components/ui/filter-chip";
+import { FilterStatus } from "@/components/ui/FilterStatus";
 import { useMemberAccount } from "@/lib/auth/member";
 import {
   ALL,
@@ -189,24 +190,16 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
             </div>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-small text-muted" aria-live="polite">
-              {directoryStatusText(filter, visibleCount, allMembers.length)}
-            </p>
-            {isFiltered ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setGrade(ALL);
-                  selectGeneration(ALL);
-                }}
-                className="text-small font-semibold text-green-800 underline-offset-4 hover:underline"
-              >
-                필터 초기화
-              </button>
-            ) : null}
-          </div>
+          <FilterStatus
+            active={isFiltered}
+            onReset={() => {
+              setQuery("");
+              setGrade(ALL);
+              selectGeneration(ALL);
+            }}
+          >
+            {directoryStatusText(filter, visibleCount, allMembers.length)}
+          </FilterStatus>
         </div>
       </Section>
 

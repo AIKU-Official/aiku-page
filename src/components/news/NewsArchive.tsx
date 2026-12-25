@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
+import { FilterStatus } from "@/components/ui/FilterStatus";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import {
   chosenFromHash,
@@ -27,13 +28,17 @@ const kindsOf = (items: NewsItem[]) =>
 /** What a page's news can be narrowed by: a paper's conference on /publications, the kind on /news. */
 const FILTERS = {
   venue: {
-    label: "학회 · 학술지",
+    label: "학회",
+    unit: "논문",
+    counter: "편",
     options: venuesOf,
     valueOf: (item: NewsItem) => item.venueName,
     nameOf: (value: string) => value,
   },
   kind: {
     label: "종류",
+    unit: "소식",
+    counter: "건",
     options: kindsOf,
     valueOf: (item: NewsItem) => item.kind,
     nameOf: (value: string) => NEWS_KINDS[value as NewsKind],
@@ -114,6 +119,11 @@ export function NewsArchive({
               );
             })}
           </div>
+          <FilterStatus active={names.length > 0} onReset={() => choose([])}>
+            {names.length
+              ? `${names.length > 3 ? `선택한 ${filter.label} ${names.length}개의` : names.map(filter.nameOf).join(", ")} ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`
+              : `전체 ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`}
+          </FilterStatus>
         </div>
       ) : null}
       {by === "venue" ? <PaperChart items={items} shown={shown} chosen={chosen} /> : null}
