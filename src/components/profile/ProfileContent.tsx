@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/icons";
 import { AchievementList } from "@/components/profile/AchievementList";
 import { LectureList } from "@/components/profile/LectureList";
+import { ProjectList } from "@/components/profile/ProjectList";
 import { MyActivity } from "@/components/profile/MyActivity";
 import type {
   MemberProfile,
@@ -239,34 +240,7 @@ export function ProfileContent({
 
         {projects.length ? (
           <MainSection title="Projects">
-            <ul className="divide-y divide-soft-line border-y border-soft-line">
-              {projects.map((project) => (
-                <li key={project.id}>
-                  <Link
-                    href={`/projects/${project.id}`}
-                    className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-4"
-                  >
-                    <span className="w-16 shrink-0 text-small text-muted tabular-nums">
-                      {project.season}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-ink underline-offset-4 group-hover:underline">
-                        {project.title}
-                      </span>
-                      {project.oneLine ? (
-                        <span className="mt-0.5 block text-small text-muted">
-                          {project.oneLine}
-                        </span>
-                      ) : null}
-                    </span>
-                    {project.awardRank ? <RankPill rank={project.awardRank} /> : null}
-                    {project.role === "leader" ? (
-                      <span className={clsx(pillClassName, "bg-surface-soft text-body")}>팀장</span>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <ProjectList projects={projects} />
           </MainSection>
         ) : null}
 

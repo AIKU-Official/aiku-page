@@ -1,0 +1,60 @@
+import "server-only";
+
+import { mapProject, mapSeason } from "@/lib/data/mappers";
+import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
+import type { createAdminClient } from "@/lib/supabase/admin-client";
+import type { Project, Season } from "@/lib/types";
+
+// Projects are for AIKU's members: read with the server's client, only after
+// the caller has checked who is asking (src/actions/projects.ts).
+
+type Db = ReturnType<typeof createAdminClient>;
+
+export type ProjectArchive = {
+  seasons: Season[];
+  /** Ordered by season, then by the admin-defined order within each season. */
+  projects: Project[];
+};
+
+const PROJECT_SELECT =
+  `*, seasons(name), project_tags(sort_order, tags(name)), project_members(name, role, sort_order, ${PERSON_MEMBER_SELECT})` as const;
+
+/** One project with its season name, or null when there is none with this id. */
+export async function loadProject(db: Db, id: string): Promise<Project | null> {
+  const { data, error } = await db
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapProject(data, data.seasons?.name ?? "") : null;
+}
+
+export async function loadProjectArchive(db: Db): Promise<ProjectArchive> {
+  const [seasonResult, projectResult] = await Promise.all([
+    db.from("seasons").select("id, name").order("sort_order").order("created_at"),
+    db
+      .from("projects")
+      .select(PROJECT_SELECT)
+      .order("sort_order")
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (seasonResult.error) throw new Error(seasonResult.error.message);
+  if (projectResult.error) throw new Error(projectResult.error.message);
+
+  const seasons = (seasonResult.data ?? []).map(mapSeason);
+  const seasonRank = new Map(seasons.map((season, index) => [season.id, index]));
+  const seasonName = new Map(seasons.map((season) => [season.id, season.name]));
+
+  const projects = (projectResult.data ?? [])
+    .map((row) => mapProject(row, seasonName.get(row.season_id) ?? ""))
+    // By season; within one, prize winners first in rank order, then the admin order.
+    .sort(
+      (a, b) =>
+        (seasonRank.get(a.seasonId) ?? 0) - (seasonRank.get(b.seasonId) ?? 0) ||
+        (a.awardRank ?? 9) - (b.awardRank ?? 9),
+    );
+
+  return { seasons, projects };
+}

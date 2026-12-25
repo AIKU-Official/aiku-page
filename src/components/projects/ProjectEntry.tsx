@@ -2,33 +2,20 @@
 
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
-import type { ProjectPerson } from "@/lib/types";
+import type { Project, ProjectPerson } from "@/lib/types";
 
 import { PersonNames } from "./PersonName";
+import { ProjectBody } from "./ProjectBody";
+import { ProjectResources } from "./ProjectResources";
 import { RANK_TONES, RankPill } from "@/components/ui/ranks";
 import { isPhone } from "@/lib/ui/viewport";
-import type { Rank } from "@/lib/ranks";
 
-type ProjectEntryProps = {
-  id: string;
-  period: string;
-  title: string;
-  tags: string[];
-  oneLine: string;
-  awardRank: Rank | null;
-  people: ProjectPerson[];
-  /** Server-rendered resource links. */
-  resources: ReactNode;
-  /** Server-rendered markdown body, shown when the card is opened. */
-  body: ReactNode;
-};
-
-function Heading({ period, awardRank }: Pick<ProjectEntryProps, "period" | "awardRank">) {
+function Heading({ period, awardRank }: Pick<Project, "period" | "awardRank">) {
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:min-h-9">
       <Eyebrow spacing="none">{period || "AIKU"}</Eyebrow>
@@ -63,16 +50,8 @@ const cardPadding = "p-8 max-sm:p-5";
  * What a project shows at a glance. The card and the top of the opened panel
  * both render this, at the same padding, so one can turn into the other.
  */
-export function ProjectFace({
-  period,
-  title,
-  tags,
-  oneLine,
-  awardRank,
-  people,
-  resources,
-  onOpen,
-}: Omit<ProjectEntryProps, "id" | "body"> & { onOpen?: () => void }) {
+export function ProjectFace({ project, onOpen }: { project: Project; onOpen?: () => void }) {
+  const { period, title, tags, oneLine, awardRank, people } = project;
   return (
     <>
       <div className="flex items-start justify-between gap-8 max-lg:flex-col max-lg:gap-5 max-sm:gap-4">
@@ -102,7 +81,7 @@ export function ProjectFace({
             onOpen && "max-sm:absolute max-sm:top-4 max-sm:right-4",
           )}
         >
-          {resources}
+          <ProjectResources project={project} />
         </div>
       </div>
       {/* Spans the card, so the sentence wraps as little as possible. */}
@@ -112,8 +91,8 @@ export function ProjectFace({
 }
 
 /** A project card. Clicking it unfolds the card into the full write-up. */
-export function ProjectEntry({ id, body, ...face }: ProjectEntryProps) {
-  const { title, awardRank } = face;
+export function ProjectEntry({ project }: { project: Project }) {
+  const { id, title, awardRank } = project;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const card = useRef<HTMLElement>(null);
@@ -146,7 +125,7 @@ export function ProjectEntry({ id, body, ...face }: ProjectEntryProps) {
           open && "invisible",
         )}
       >
-        <ProjectFace {...face} onOpen={openPanel} />
+        <ProjectFace project={project} onOpen={openPanel} />
       </article>
 
       {open ? (
@@ -169,11 +148,9 @@ export function ProjectEntry({ id, body, ...face }: ProjectEntryProps) {
               )}
             />
           ) : null}
-          <ProjectFace {...face} />
+          <ProjectFace project={project} />
           {/* Here the write-up uses the panel's full width, and its pictures share one height. */}
-          <div className="peek-body mt-7 border-t border-soft-line max-sm:mt-5 [&_.markdown-body]:max-w-none">
-            {body}
-          </div>
+          <ProjectBody project={project} />
         </CenterPeek>
       ) : null}
     </>

@@ -14,23 +14,36 @@ export async function currentAccessToken(): Promise<string> {
 export type SignedInData<T> =
   { status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string };
 
+/** What useSignedInData keeps for the next visit, by member and name. */
+const kept = new Map<string, unknown>();
+
 /**
  * Loads data that only the signed-in member may see, through a Server Action
  * that takes their access token and works out the member itself. Starts once
  * `memberId` is known and reloads if it changes; nothing runs while it is
  * null (signed out, or not this member's page).
+ *
+ * With `keepAs`, a name for the data, what was loaded is kept while the tab
+ * lives and shown at once on the next visit, then refreshed, so going back
+ * finds the page as long as it was and its place on it.
  */
 export function useSignedInData<T>(
   memberId: string | null | undefined,
   load: (accessToken: string) => Promise<ActionResult<T>>,
+  keepAs?: string,
 ) {
-  const [state, setState] = useState<SignedInData<T>>({ status: "loading" });
+  // Under the member's own id: another account in the same tab starts empty.
+  const key = keepAs && memberId ? `${memberId} ${keepAs}` : null;
+  const [state, setState] = useState<SignedInData<T>>(() =>
+    key && kept.has(key) ? { status: "ready", data: kept.get(key) as T } : { status: "loading" },
+  );
 
   useEffect(() => {
     if (!memberId) return;
     let cancelled = false;
     void (async () => {
       const result = await load(await currentAccessToken());
+      if (key && result.ok) kept.set(key, result.data);
       if (cancelled) return;
       setState(
         result.ok

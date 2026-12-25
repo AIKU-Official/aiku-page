@@ -12,7 +12,7 @@ import { NavMenu } from "@/components/layout/NavMenu";
 import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
 import { useMemberAccount } from "@/lib/auth/member";
 import { startTrail } from "@/lib/navigation/trail";
-import { isNavGroup, navItems, studioNavItems, type NavEntry } from "@/lib/site";
+import { isNavGroup, memberNavItems, navItems, studioNavItems, type NavEntry } from "@/lib/site";
 import { DASHBOARD_HREF } from "@/lib/studio/programs";
 
 const toggleBar =
@@ -118,9 +118,10 @@ export function SiteHeader() {
           isOpen ? "max-lg:flex max-lg:motion-safe:animate-menu" : "max-lg:hidden",
         )}
       >
-        {(account?.member?.studio ? studioNavItems : navItems.filter((item) => !item.utility)).map(
-          renderLink,
-        )}
+        {(account?.member?.studio
+          ? studioNavItems
+          : (account?.member ? memberNavItems : navItems).filter((item) => !item.utility)
+        ).map(renderLink)}
         <span
           aria-hidden="true"
           className="mx-2 h-4 w-px bg-line max-lg:mx-0 max-lg:my-2 max-lg:h-px max-lg:w-full"

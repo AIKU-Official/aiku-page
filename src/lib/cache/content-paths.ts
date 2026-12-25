@@ -17,8 +17,9 @@ const AFFECTED: Record<ContentKind, Target[]> = {
   // Papers are on /publications, the rest on /news, all of them on the home page
   // and on the profiles of the members concerned.
   news: [{ path: "/" }, { path: "/news" }, { path: "/publications" }, PROFILE],
-  // Profiles list a member's projects and their summaries.
-  projects: [{ path: "/projects" }, { path: "/projects/[id]", type: "page" }, PROFILE],
+  // Profiles list a member's projects and their summaries; the projects' own
+  // pages are for members and read them afresh on every visit.
+  projects: [PROFILE],
   members: [{ path: "/members" }, PROFILE],
   // Profiles list the AIKUTHONs a member placed at or ran.
   aikuthons: [{ path: "/aikuthon" }, PROFILE],

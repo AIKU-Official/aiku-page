@@ -37,40 +37,15 @@ for (const { path, heading } of pages) {
   });
 }
 
-test("project filter follows the URL hash and expands cards", async ({ page }) => {
+test("projects are for members: a visitor is asked to sign in and sent back", async ({ page }) => {
   await page.goto("/projects");
-  const status = page.locator("p[aria-live=polite]");
-  // The seed has no projects; this only runs once some were added through /admin.
-  test.skip(
-    (await status.innerText()).includes("아직 공개된 프로젝트가 없습니다"),
-    "No projects in the database.",
+  const notice = page.getByText("프로젝트는 로그인한 학회원만 볼 수 있습니다.");
+  await expect(notice).toBeVisible();
+  await expect(page.locator("nav#site-nav a[href='/projects']")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "로그인하러 가기" })).toHaveAttribute(
+    "href",
+    "/login?next=%2Fprojects",
   );
-  await expect(status).toHaveText(/^전체 프로젝트 \d+개를 보고 있습니다\.$/);
-
-  const seasonButtons = page.getByRole("group", { name: "프로젝트 시즌 필터" }).getByRole("button");
-  const season = (await seasonButtons.nth(1).innerText()).trim();
-  await seasonButtons.nth(1).click();
-  await expect(page).toHaveURL(new RegExp(`#period-${encodeURIComponent(season)}$`));
-  await expect(status).toContainText(`${season} 프로젝트`);
-
-  await page.goto(`/projects#period-${encodeURIComponent(season)}`);
-  await expect(page.getByRole("button", { name: season, exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-
-  const toggle = page.getByRole("button", { name: "자세히 보기" }).first();
-  const bodyId = await toggle.getAttribute("aria-controls");
-  await expect(page.locator(`#${bodyId}`)).toBeHidden();
-  await toggle.click();
-  await expect(page.locator(`#${bodyId}`)).toBeVisible();
-  await expect(page.locator(`[aria-controls="${bodyId}"]`)).toHaveText("접기");
-
-  // Expanded markdown (tables have a min width) must not widen the page.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("legacy .html URLs redirect to the new routes", async ({ page }) => {

@@ -65,10 +65,12 @@ const programItem = (slug: ProgramSlug): NavItem => ({
   accent: PROGRAMS[slug].tone.scope,
 });
 
+/** For members only, so in their menus and not in a visitor's. */
+const PROJECTS: NavItem = { href: "/projects", label: "Projects", prefetch: false };
+
 export const navItems: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/activities", label: "Activity" },
-  { href: "/projects", label: "Projects" },
   { href: "/aikuthon", label: "AIKUTHON" },
   { href: "/members", label: "Members" },
   { href: "/news", label: "News" },
@@ -76,6 +78,11 @@ export const navItems: NavItem[] = [
   { href: "/contact", label: "Contact" },
   { href: "/login", label: "Login", prefetch: false, utility: true, alsoActiveOn: ["/admin"] },
 ];
+
+/** A visitor's menu with Projects, for a member who does not use the Dashboard (OB). */
+export const memberNavItems: NavItem[] = navItems.flatMap((item) =>
+  item.href === "/aikuthon" ? [PROJECTS, item] : [item],
+);
 
 /**
  * The menu for a member who may use the Dashboard (주니어, 시니어, 활동 OB): the
@@ -95,7 +102,7 @@ export const studioNavItems: NavEntry[] = [
     })),
   },
   programItem("seminar"),
-  { href: "/projects", label: "Projects" },
+  PROJECTS,
   { href: "/aikuthon", label: "AIKUTHON" },
 ];
 

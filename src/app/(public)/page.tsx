@@ -49,12 +49,6 @@ const homeLinks = [
     description: "역대 대회의 문제와 수상팀을 살펴봅니다.",
   },
   {
-    href: "/projects",
-    label: "Projects",
-    title: "시즌별 프로젝트",
-    description: "문제의식, 접근 방식, 발표자료, GitHub 링크를 함께 살펴봅니다.",
-  },
-  {
     href: "/members",
     label: "Members",
     title: "기수별 학회원 네트워크",
@@ -82,25 +76,15 @@ export default async function HomePage() {
 
       <Section>
         {/* While a recruiting round is announced, its card first, across the row.
-            Then five panels: three across, then two wider ones on desktop; on
-            tablets the last panel spans both columns. */}
-        <div className="site-container grid grid-cols-6 gap-5 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-3">
+            Then four panels, two by two, one below another on phones. */}
+        <div className="site-container grid grid-cols-2 gap-5 max-sm:grid-cols-1 max-sm:gap-3">
           <RecruitmentCard
             notice={recruitment}
             announcedOnly
-            className="col-span-6 reveal max-lg:col-span-2 max-sm:col-span-1"
+            className="col-span-2 reveal max-sm:col-span-1"
           />
-          {homeLinks.map((link, index) => (
-            <LinkPanel
-              key={link.href}
-              {...link}
-              className={clsx(
-                index < 3 ? "col-span-2" : "col-span-3",
-                index === homeLinks.length - 1
-                  ? "max-lg:col-span-2 max-sm:col-span-1"
-                  : "max-lg:col-span-1",
-              )}
-            />
+          {homeLinks.map((link) => (
+            <LinkPanel key={link.href} {...link} />
           ))}
         </div>
       </Section>

@@ -5,9 +5,9 @@ import type { NewsKind } from "@/lib/news/kinds";
 import type { RecruitmentNotice } from "@/lib/recruitment/phase";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import type { Aikuthon, Generation, NewsItem, Project, Season } from "@/lib/types";
+import type { Aikuthon, Generation, NewsItem } from "@/lib/types";
 
-import { mapAikuthon, mapMember, mapNews, mapProject, mapSeason } from "./mappers";
+import { mapAikuthon, mapMember, mapNews } from "./mappers";
 
 // Loaders for the public pages. They throw on failure: at build time that
 // fails the deploy, and during ISR revalidation Next.js keeps serving the last
@@ -77,57 +77,6 @@ export async function getRecruitment(): Promise<RecruitmentNotice> {
       : null,
     checkedAt,
   };
-}
-
-export type ProjectArchive = {
-  seasons: Season[];
-  /** Ordered by season, then by the admin-defined order within each season. */
-  projects: Project[];
-};
-
-const PROJECT_SELECT =
-  `*, seasons(name), project_tags(sort_order, tags(name)), project_members(name, role, sort_order, ${PERSON_MEMBER_SELECT})` as const;
-
-/** One project with its season name, or null when there is none with this id. */
-export async function getProject(id: string): Promise<Project | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { data, error } = await createPublicClient()
-    .from("projects")
-    .select(PROJECT_SELECT)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) fail("프로젝트", error.message);
-  return data ? mapProject(data, data.seasons?.name ?? "") : null;
-}
-
-export async function getProjectArchive(): Promise<ProjectArchive> {
-  const supabase = createPublicClient();
-  const [seasonResult, projectResult] = await Promise.all([
-    supabase.from("seasons").select("id, name").order("sort_order").order("created_at"),
-    supabase
-      .from("projects")
-      .select(PROJECT_SELECT)
-      .order("sort_order")
-      .order("created_at", { ascending: false }),
-  ]);
-
-  if (seasonResult.error) fail("시즌", seasonResult.error.message);
-  if (projectResult.error) fail("프로젝트", projectResult.error.message);
-
-  const seasons = (seasonResult.data ?? []).map(mapSeason);
-  const seasonRank = new Map(seasons.map((season, index) => [season.id, index]));
-  const seasonName = new Map(seasons.map((season) => [season.id, season.name]));
-
-  const projects = (projectResult.data ?? [])
-    .map((row) => mapProject(row, seasonName.get(row.season_id) ?? ""))
-    // By season; within one, prize winners first in rank order, then the admin order.
-    .sort(
-      (a, b) =>
-        (seasonRank.get(a.seasonId) ?? 0) - (seasonRank.get(b.seasonId) ?? 0) ||
-        (a.awardRank ?? 9) - (b.awardRank ?? 9),
-    );
-
-  return { seasons, projects };
 }
 
 export async function getGenerations(): Promise<Generation[]> {

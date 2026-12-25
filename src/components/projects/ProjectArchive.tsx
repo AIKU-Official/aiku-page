@@ -1,8 +1,9 @@
 "use client";
 
 import clsx from "clsx";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { getProjects } from "@/actions/projects";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Section, SectionHead } from "@/components/layout/Section";
 import { buttonClassName } from "@/components/ui/Button";
@@ -13,21 +14,18 @@ import {
   emptyFilterText,
   filterFromHash,
   filterStatusText,
+  getProjectSeasonList,
   hashForFilter,
 } from "@/lib/projects/filter";
 import { RANK_TONES, RANKS, rankLabel } from "@/components/ui/ranks";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
-import type { Rank } from "@/lib/ranks";
+import type { ProjectArchive as Archive } from "@/lib/projects/load";
+import type { Project } from "@/lib/types";
 
-export type ArchiveEntry = {
-  id: string;
-  period: string;
-  /** Server-rendered project card. */
-  awardRank: Rank | null;
-  tags: string[];
-  node: ReactNode;
-};
+import { preloadProjectBody } from "./ProjectBody";
+import { ProjectEntry } from "./ProjectEntry";
+import { ProjectGate } from "./ProjectGate";
 
 /** Seasons listed at first in the full view, and added by each "더보기". */
 const SEASONS_PER_STEP = 2;
@@ -42,13 +40,25 @@ const subscribeToHash = (onChange: () => void) => {
   return () => window.removeEventListener("hashchange", onChange);
 };
 
-export function ProjectArchive({
-  seasons,
-  entries,
-}: {
-  seasons: string[];
-  entries: ArchiveEntry[];
-}) {
+/** Every project, with its filters, for a signed-in member. */
+export function ProjectArchive() {
+  return (
+    <ProjectGate
+      load={getProjects}
+      keepAs="projects"
+      frame={(inPlace) => (
+        <Section>
+          <div className="site-container">{inPlace}</div>
+        </Section>
+      )}
+    >
+      {(archive) => <ProjectList {...archive} />}
+    </ProjectGate>
+  );
+}
+
+function ProjectList({ seasons: allSeasons, projects }: Archive) {
+  const seasons = getProjectSeasonList(allSeasons, projects);
   const hash = useSyncExternalStore(
     subscribeToHash,
     () => window.location.hash,
@@ -73,30 +83,41 @@ export function ProjectArchive({
   const narrowed = ranks.length > 0 || tags.length > 0;
 
   const tagCounts = new Map<string, number>();
-  for (const entry of entries) {
-    for (const tag of entry.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  for (const project of projects) {
+    for (const tag of project.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
   }
   const allTags = [...tagCounts.entries()].sort(
     (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"),
   );
 
-  const matches = (entry: ArchiveEntry) =>
-    (filter === ALL_PROJECTS || entry.period === filter) &&
-    (!ranks.length || (entry.awardRank !== null && ranks.includes(entry.awardRank))) &&
-    (!tags.length || entry.tags.some((tag) => tags.includes(tag)));
-  const matching = entries.filter(matches);
+  const matches = (project: Project) =>
+    (filter === ALL_PROJECTS || project.period === filter) &&
+    (!ranks.length || (project.awardRank !== null && ranks.includes(project.awardRank))) &&
+    (!tags.length || project.tags.some((tag) => tags.includes(tag)));
+  const matching = projects.filter(matches);
 
   // The full list is long, so it opens two seasons at a time. A chosen season
   // or a prize / tag filter is already short and is listed whole.
-  const [seasonSteps, setSeasonSteps] = useState(1);
+  // Coming back to one project (#project-<id>) opens the list down to it.
+  const periods = [...new Set(projects.map((project) => project.period))];
+  const [seasonSteps, setSeasonSteps] = useState(() => {
+    const at = projects.find((project) => `#project-${project.id}` === window.location.hash);
+    return at ? Math.floor(periods.indexOf(at.period) / SEASONS_PER_STEP) + 1 : 1;
+  });
+  useEffect(() => {
+    preloadProjectBody();
+    // The browser looked for the hash before the projects were here.
+    const { hash } = window.location;
+    if (hash.startsWith("#project-"))
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, []);
   const paged = filter === ALL_PROJECTS && !narrowed;
-  const periods = [...new Set(entries.map((entry) => entry.period))];
   const openPeriods = new Set(periods.slice(0, seasonSteps * SEASONS_PER_STEP));
   const hiddenSeasons = paged ? Math.max(0, periods.length - openPeriods.size) : 0;
 
-  const isVisible = (entry: ArchiveEntry) =>
-    matches(entry) && (!paged || openPeriods.has(entry.period));
-  const visible = entries.filter(isVisible);
+  const isVisible = (project: Project) =>
+    matches(project) && (!paged || openPeriods.has(project.period));
+  const visible = projects.filter(isVisible);
   const visibleCount = matching.length;
 
   const selectFilter = (next: string) => {
@@ -116,8 +137,8 @@ export function ProjectArchive({
               발표자료, GitHub 링크를 확인해보세요.
             </p>
           </SectionHead>
-          {entries.length > 0 ? <p className={groupLabelClassName}>시즌</p> : null}
-          {entries.length > 0 ? (
+          {projects.length > 0 ? <p className={groupLabelClassName}>시즌</p> : null}
+          {projects.length > 0 ? (
             <div className="flex flex-wrap gap-2" role="group" aria-label="프로젝트 시즌 필터">
               {[ALL_PROJECTS, ...seasons].map((option) => (
                 <button
@@ -132,7 +153,7 @@ export function ProjectArchive({
               ))}
             </div>
           ) : null}
-          {entries.length ? (
+          {projects.length ? (
             <>
               {/* A hairline and its own label set these apart from the season row. */}
               <p className={clsx(groupLabelClassName, "mt-5 border-t border-soft-line pt-5")}>
@@ -201,7 +222,7 @@ export function ProjectArchive({
                   setTags([]);
                 }}
               >
-                {filterStatusText(filter, visibleCount, entries.length, narrowed)}
+                {filterStatusText(filter, visibleCount, projects.length, narrowed)}
               </FilterStatus>
             </>
           ) : null}
@@ -213,24 +234,24 @@ export function ProjectArchive({
           ref={listRef}
           className="site-container grid scroll-mt-[calc(var(--header-height)+24px)] gap-5 max-sm:gap-3"
         >
-          {entries.map((entry, index) => {
+          {projects.map((project, index) => {
             // When every season is listed, each one starts under its own heading.
-            const inSeason = visible.filter((other) => other.period === entry.period).length;
+            const inSeason = visible.filter((other) => other.period === project.period).length;
             const startsSeason =
               filter === ALL_PROJECTS &&
               inSeason > 0 &&
-              entry.period !== entries[index - 1]?.period;
+              project.period !== projects[index - 1]?.period;
             return (
-              <Fragment key={entry.id}>
+              <Fragment key={project.id}>
                 {startsSeason ? (
                   <GroupHeading
-                    title={entry.period}
+                    title={project.period}
                     count={`${inSeason}개 프로젝트`}
                     className="not-first:mt-10 max-sm:not-first:mt-7"
                   />
                 ) : null}
-                <div hidden={!isVisible(entry)} className="min-w-0 motion-safe:animate-fade">
-                  {entry.node}
+                <div hidden={!isVisible(project)} className="min-w-0 motion-safe:animate-fade">
+                  <ProjectEntry project={project} />
                 </div>
               </Fragment>
             );
