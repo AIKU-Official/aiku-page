@@ -27,7 +27,9 @@ export async function getNews({
 }: { kinds?: readonly NewsKind[]; limit?: number } = {}): Promise<NewsItem[]> {
   const query = createPublicClient()
     .from("news")
-    .select(`*, news_members(name, sort_order, author_position, ${PERSON_MEMBER_SELECT})`);
+    .select(
+      `*, news_members(name, sort_order, author_position, author_equal, ${PERSON_MEMBER_SELECT})`,
+    );
   const { data, error } = await (kinds ? query.in("kind", kinds) : query)
     .order("published_on", { ascending: false, nullsFirst: false })
     .order("sort_order")

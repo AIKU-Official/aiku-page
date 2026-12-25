@@ -37,8 +37,8 @@ export type ProjectPerson = {
   role: "leader" | "member";
   /** The roster member this person is, when matched. */
   member: ProjectPersonMember | null;
-  /** Their place in a paper's author list, shown beside the name; only on papers. */
-  authorPosition?: number | null;
+  /** Which author of a paper they are, shown beside the name; only on papers. */
+  author?: { position: number; equal: boolean } | null;
 };
 
 /** What a name card needs to show about a participant. */

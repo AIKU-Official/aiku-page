@@ -1,7 +1,7 @@
 -- News holds members' papers, listed on /publications, and awards, listed on /news.
 --
 --   news (kind: paper, award, notice; venue; published_precision; people_count)
---     ──< news_members (author_position) >── members
+--     ──< news_members (author_position, author_equal) >── members
 --
 -- `published_on` is the day a paper was presented or an award was won. Where
 -- only the month or the year is known it holds the first day of it, and
@@ -11,8 +11,10 @@
 -- from the roster stays as a plain name, which the site does not show.
 -- `people_count` is everyone on the paper or the team, members or not: the site
 -- names the members and says how many others there were, so that one member among
--- five authors does not look like the only one. `author_position` is a member's
--- place in a paper's printed author list, shown beside the name.
+-- five authors does not look like the only one. `author_position` is which
+-- author of a paper a member is, shown beside the name: the place printed, except
+-- that those who contributed equally share one (`author_equal`), so every co-first
+-- author is 1. Commands write the two together, as 1* or 3.
 -- The site and news.list read the newest first.
 --
 -- Who may read and write: anyone may read. The server writes from the admin
@@ -44,11 +46,15 @@ create table public.news_members (
   member_id uuid references public.members (id) on delete set null,
   name text not null constraint news_members_name_present check (btrim(name) <> ''),
   author_position integer constraint news_members_author_position_positive check (author_position > 0),
+  author_equal boolean not null default false
+    constraint news_members_author_equal_placed check (not author_equal or author_position is not null),
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
 comment on column public.news_members.author_position is
-  'Their place in the printed author list of a paper, from 1; null when not known or not a paper.';
+  'Which author of the paper they are, from 1; null when not known or not a paper.';
+comment on column public.news_members.author_equal is
+  'They share that place with others who contributed equally: with 1, a co-first author.';
 
 create index news_members_news_idx on public.news_members (news_id, sort_order);
 create index news_members_member_idx on public.news_members (member_id);
@@ -98,7 +104,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'venue', n.venue, 'summary', n.summary, 'link_url', n.link_url, 'link_label', n.link_label,
     'people_count', n.people_count,
     'members', (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'member_id', p.member_id,
-                    'author_position', p.author_position)
+                    'author_position', p.author_position || case when p.author_equal then '*' else '' end)
                   order by p.sort_order, p.name), '[]')
                 from public.news_members p where p.news_id = n.id))
   from public.news n where n.id = p_id
@@ -146,26 +152,31 @@ begin
   if p_people is not null then
     with wanted as (
       select p.ord, (p.value ->> 'member_id')::uuid as member_id, p.value ->> 'name' as name,
-        case when p.value ? 'author_position' then nullif((p.value ->> 'author_position')::integer, 0)
-          else (select o.author_position from public.news_members o
-                where o.news_id = p_news and o.member_id = (p.value ->> 'member_id')::uuid) end as author_position
+        case when p.value ? 'author_position' then nullif(rtrim(p.value ->> 'author_position', '*')::integer, 0)
+          else o.author_position end as author_position,
+        case when p.value ? 'author_position' then p.value ->> 'author_position' like '%*'
+          else coalesce(o.author_equal, false) end as author_equal
       from jsonb_array_elements(p_people) with ordinality as p(value, ord)
+      left join public.news_members o on o.news_id = p_news and o.member_id = (p.value ->> 'member_id')::uuid
     ), gone as (
       delete from public.news_members n
       where n.news_id = p_news and (n.member_id is null
         or n.member_id not in (select w.member_id from wanted w))
     )
-    insert into public.news_members as n (news_id, member_id, name, author_position, sort_order)
-    select p_news, w.member_id, w.name, w.author_position,
+    insert into public.news_members as n (news_id, member_id, name, author_position, author_equal, sort_order)
+    select p_news, w.member_id, w.name, w.author_position, w.author_equal,
       row_number() over (order by w.author_position nulls last, w.ord) - 1
     from wanted w
     on conflict (news_id, member_id) where member_id is not null
-      do update set sort_order = excluded.sort_order, author_position = excluded.author_position
-      where (n.sort_order, n.author_position) is distinct from (excluded.sort_order, excluded.author_position);
+      do update set sort_order = excluded.sort_order, author_position = excluded.author_position,
+        author_equal = excluded.author_equal
+      where (n.sort_order, n.author_position, n.author_equal)
+        is distinct from (excluded.sort_order, excluded.author_position, excluded.author_equal);
   end if;
   if exists (select 1 from public.news_members n where n.news_id = p_news and n.author_position is not null
-             group by n.author_position having count(*) > 1) then
-    perform ops.fail('OPS_INVALID_ARGS', 'author_positions에 같은 순서를 두 번 넣을 수 없습니다.');
+             group by n.author_position having count(*) > 1 and not bool_and(n.author_equal)) then
+    perform ops.fail('OPS_INVALID_ARGS',
+      'author_positions에 같은 순서를 두 번 넣을 수 없습니다. 공동 1저자라면 모두 1*로 넣어 주세요.');
   end if;
   if v_count < (select greatest(count(*), max(n.author_position)) from public.news_members n where n.news_id = p_news) then
     perform ops.fail('OPS_INVALID_ARGS',
@@ -190,12 +201,12 @@ begin
       ids := array_append(ids, v_id);
     end if;
   end loop;
-  if cardinality(positions) <> cardinality(ids) or array_to_string(positions, ' ') !~ '^[0-9]{1,4}( [0-9]{1,4})*$' then
+  if cardinality(positions) <> cardinality(ids) or array_to_string(positions, ' ') !~ '^(0|[1-9][0-9]{0,3}\*?)( (0|[1-9][0-9]{0,3}\*?))*$' then
     perform ops.fail('OPS_INVALID_ARGS',
-      'author_positions에는 members와 같은 순서로 한 명씩 몇 번째 저자인지 넣어 주세요. 모르면 0입니다.');
+      'author_positions에는 members와 같은 순서로 한 명씩 몇 저자인지 넣어 주세요. 공동 1저자는 1*, 모르면 0입니다.');
   end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('member_id', m.id, 'name', m.name)
-              || case when positions is null then '{}' else jsonb_build_object('author_position', positions[u.o]::integer) end
+              || case when positions is null then '{}' else jsonb_build_object('author_position', positions[u.o]) end
               order by u.o), '[]')
           from unnest(ids) with ordinality as u(id, o) join public.members m on m.id = u.id);
 end;

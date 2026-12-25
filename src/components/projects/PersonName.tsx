@@ -93,27 +93,30 @@ export function PersonName({ person }: { person: ProjectPerson }) {
   );
 }
 
+/** Which author of the paper, as a superscript: 3, or 1* for one of several who contributed equally. */
+function AuthorMark({ position, equal }: { position: number; equal: boolean }) {
+  const label = `${equal ? "공동 " : ""}${position}저자`;
+  return (
+    <>
+      <span className="sr-only"> ({label})</span>
+      <sup aria-hidden="true" title={label} className="ml-px tabular-nums">
+        {position}
+        {equal ? "*" : null}
+      </sup>
+    </>
+  );
+}
+
 /**
  * Names separated by commas, each a PersonName (projects' people, AIKUTHON
- * winners and organizers, a paper's authors with their place in its author list).
+ * winners and organizers, a paper's authors with which author each is).
  */
 export function PersonNames({ people }: { people: ProjectPerson[] }) {
   return people.map((person, index) => (
     <Fragment key={person.name}>
       {index ? ", " : null}
       <PersonName person={person} />
-      {person.authorPosition ? (
-        <>
-          <span className="sr-only"> ({person.authorPosition}저자)</span>
-          <sup
-            aria-hidden="true"
-            title={`${person.authorPosition}저자`}
-            className="ml-px tabular-nums"
-          >
-            {person.authorPosition}
-          </sup>
-        </>
-      ) : null}
+      {person.author ? <AuthorMark {...person.author} /> : null}
     </Fragment>
   ));
 }

@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(100);
+select plan(102);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -128,16 +128,23 @@ select is((select string_agg(p ->> 'member_id' || ' ' || (p ->> 'author_position
                'author_positions', '[4, 1]'::jsonb)) -> 'news' -> 'members') p),
   '00000000-0000-4000-8000-0000000000b5 1, 00000000-0000-4000-8000-0000000000b4 4',
   'author_positions follow members, who are kept in author order');
+select is((select string_agg(p ->> 'member_id' || ' ' || (p ->> 'author_position'), ', ')
+           from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
+             jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트동명(99)","테스트동명(98)"]'::jsonb,
+               'author_positions', '["1*", "1*"]'::jsonb)) -> 'news' -> 'members') p),
+  '00000000-0000-4000-8000-0000000000b4 1*, 00000000-0000-4000-8000-0000000000b5 1*',
+  'co-first authors share the first place, in the order listed');
 select is((select string_agg(coalesce(p ->> 'author_position', '-'), ', ')
            from jsonb_array_elements(ops.news_update('00000000-0000-4000-8000-0000000000b1',
              jsonb_build_object('news', current_setting('test.paper'), 'members', '["테스트회원","테스트동명(99)"]'::jsonb))
-             -> 'news' -> 'members') p), '4, -', 'a member who stays keeps their place');
+             -> 'news' -> 'members') p), '1*, -', 'a member who stays keeps their place');
 select throws_ok(format($$ select ops.news_update('00000000-0000-4000-8000-0000000000b1', %L::jsonb) $$,
                     jsonb_build_object('news', current_setting('test.paper')) || args), '22023', 'OPS_INVALID_ARGS', why)
 from (values
   ('{"author_positions":[1]}'::jsonb, 'author_positions without members is refused'),
   ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[1]}', 'a place for each member, or none'),
   ('{"members":["테스트회원","테스트동명(99)"],"author_positions":[2,2]}', 'one place cannot be two members'''),
+  ('{"members":["테스트회원","테스트동명(99)"],"author_positions":["1*",1]}', 'a sole first author beside a co-first one is refused'),
   ('{"members":["테스트회원"],"author_positions":[6]}', 'a place past people_count is refused')) t(args, why);
 select is(ops.news_update('00000000-0000-4000-8000-0000000000b1',
             jsonb_build_object('news', current_setting('test.paper'), 'people_count', 0)) -> 'news' -> 'people_count', 'null'::jsonb,

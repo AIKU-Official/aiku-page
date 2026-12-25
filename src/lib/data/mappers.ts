@@ -98,11 +98,16 @@ export const mapProject = (
 });
 
 export const mapNews = (
-  row: Tables<"news"> & { news_members: (EventPersonRow & { author_position: number | null })[] },
+  row: Tables<"news"> & {
+    news_members: (EventPersonRow & { author_position: number | null; author_equal: boolean })[];
+  },
 ): NewsItem => {
   const kind = isNewsKind(row.kind) ? row.kind : "notice";
   const people = eventPeople(row.news_members, (person) => ({
-    authorPosition: kind === "paper" ? person.author_position : null,
+    author:
+      kind === "paper" && person.author_position
+        ? { position: person.author_position, equal: person.author_equal }
+        : null,
   }));
   return {
     id: row.id,
@@ -167,7 +172,7 @@ const partnerRole = (role: string): AikuthonPartnerRole =>
 /** Those of them on the roster, in their stored order, with what else `extra` reads from a row. */
 const eventPeople = <Row extends EventPersonRow>(
   rows: Row[],
-  extra?: (row: Row) => Pick<ProjectPerson, "authorPosition">,
+  extra?: (row: Row) => Pick<ProjectPerson, "author">,
 ) =>
   onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
