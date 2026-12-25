@@ -68,11 +68,11 @@ const homeLinks = [
   },
 ];
 
-/** How many of the latest news the home page shows; /news has them all. */
+/** How many of the latest news the home page shows, papers among them; /news and /publications have them all. */
 const HOME_NEWS = 5;
 
 export default async function HomePage() {
-  const [news, recruitment] = await Promise.all([getNews(HOME_NEWS), getRecruitment()]);
+  const [news, recruitment] = await Promise.all([getNews({ limit: HOME_NEWS }), getRecruitment()]);
 
   return (
     <>
@@ -114,13 +114,21 @@ export default async function HomePage() {
           {news.length ? (
             <div className="grid reveal gap-5 max-sm:gap-4">
               <NewsList items={news} />
-              <SiteNavLink
-                href="/news"
-                className="group inline-flex w-fit items-center gap-1.5 justify-self-end text-small font-semibold text-green-800"
-              >
-                News 전체 보기
-                <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </SiteNavLink>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 justify-self-end">
+                {[
+                  { href: "/news", label: "News" },
+                  { href: "/publications", label: "Publications" },
+                ].map((page) => (
+                  <SiteNavLink
+                    key={page.href}
+                    href={page.href}
+                    className="group inline-flex w-fit items-center gap-1.5 text-small font-semibold text-green-800"
+                  >
+                    {page.label} 전체 보기
+                    <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                  </SiteNavLink>
+                ))}
+              </div>
             </div>
           ) : (
             <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>

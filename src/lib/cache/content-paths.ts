@@ -14,8 +14,8 @@ type Target = { path: string; type?: "page" };
 const PROFILE: Target = { path: "/members/[id]", type: "page" };
 
 const AFFECTED: Record<ContentKind, Target[]> = {
-  // The home page shows the latest of what /news lists.
-  news: [{ path: "/" }, { path: "/news" }],
+  // Papers are on /publications, the rest on /news, the latest of all on the home page.
+  news: [{ path: "/" }, { path: "/news" }, { path: "/publications" }],
   // Profiles list a member's projects and their summaries.
   projects: [{ path: "/projects" }, { path: "/projects/[id]", type: "page" }, PROFILE],
   members: [{ path: "/members" }, PROFILE],

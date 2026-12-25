@@ -4,6 +4,12 @@ import type { NewsItem } from "@/lib/types";
 export const NEWS_KINDS = { paper: "논문", award: "수상", notice: "소식" } as const;
 export type NewsKind = keyof typeof NEWS_KINDS;
 
+/** Which page lists which kinds. The home page shows the latest of them all. */
+export const NEWS_PAGE_KINDS = {
+  news: ["award", "notice"],
+  publications: ["paper"],
+} as const satisfies Record<string, readonly NewsKind[]>;
+
 export const isNewsKind = (value: string): value is NewsKind => Object.hasOwn(NEWS_KINDS, value);
 
 /** The items by the year of their date, in the order given; those without a date under a null year. */

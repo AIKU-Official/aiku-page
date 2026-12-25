@@ -6,6 +6,8 @@ const pages = [
   { path: "/activities", heading: "AIKU의 학술 활동과 교류 행사" },
   { path: "/projects", heading: "시즌별 프로젝트" },
   { path: "/members", heading: "AIKU Members" },
+  { path: "/news", heading: "AIKU News" },
+  { path: "/publications", heading: "AIKU Publications" },
   { path: "/contact", heading: "AIKU Contact" },
 ];
 

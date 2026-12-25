@@ -11,12 +11,20 @@ import type { NewsItem } from "@/lib/types";
 import { NewsList } from "./NewsList";
 
 /**
- * All news by year, newest first, narrowed to papers or awards by the chips.
+ * A page's news by year, newest first, narrowed to one kind by the chips.
  * A kind with nothing in it has no chip, and one kind alone needs none.
  */
-export function NewsArchive({ items }: { items: NewsItem[] }) {
+export function NewsArchive({
+  items,
+  empty,
+  showKind,
+}: {
+  items: NewsItem[];
+  empty: string;
+  showKind?: boolean;
+}) {
   const [kind, setKind] = useState<NewsKind | null>(null);
-  if (!items.length) return <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>;
+  if (!items.length) return <EmptyNotice>{empty}</EmptyNotice>;
 
   const kinds = (Object.keys(NEWS_KINDS) as NewsKind[])
     .map((value) => ({ value, count: items.filter((item) => item.kind === value).length }))
@@ -52,7 +60,7 @@ export function NewsArchive({ items }: { items: NewsItem[] }) {
             title={group.year ?? "날짜 미상"}
             count={`${group.items.length}건`}
           />
-          <NewsList items={group.items} />
+          <NewsList items={group.items} showKind={showKind} />
         </section>
       ))}
     </div>

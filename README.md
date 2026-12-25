@@ -29,7 +29,8 @@
 | **프로젝트 아카이브** | 2023년 이후의 프로젝트를 시즌별로 제공합니다. 시즌, 수상(1·2·3등), 태그 필터와 본문 보기, 발표자료(PDF) 다운로드를 지원합니다. |
 | **AIKUTHON** | 역대 대회의 과제, 평가 방식, 주최·주관·후원, 운영진, 수상 팀을 제공합니다. 공동 수상은 `\|`로 구분하여 표시합니다. |
 | **Members** | 0기부터 현재까지의 회원 명단입니다. 이름·학과·직책 검색(초성 검색 포함)과 등급(주니어·시니어·OB)·기수 필터를 지원합니다. |
-| **News** | 학회원의 논문과 수상 실적, 학회 소식을 연도별로 제공합니다. 종류별 필터를 지원하며, 홈에는 최근 5건을 표시합니다. |
+| **News** | 학회원의 수상 실적과 학회 소식을 연도별로 제공합니다. 홈에는 논문을 포함한 최근 5건을 종류 구분 없이 최신순으로 표시합니다. |
+| **Publications** | 학회원이 발표한 논문을 연도별로 제공합니다. |
 | **Dashboard** | 인증된 학회원 전용 페이지(`/dashboard`)입니다. 시즌 일정, DeepIntoDeep·Seminar·Momentum(주니어·시니어) 세션, 발표자료 업로드, 본인의 출석과 활동 점수 조회를 제공합니다. |
 | **회원 로그인과 프로필** | AIKU 아이디, Google, GitHub로 로그인하며, 최초 로그인 시 이름·기수·학번으로 본인을 확인합니다. 하나의 회원에 여러 로그인 방법을 연결할 수 있습니다. 프로필의 내용과 공개 여부는 본인이 설정하고, 참여한 프로젝트와 AIKUTHON은 자동으로 표시됩니다. |
 | **관리자 페이지** | 회장단이 전체 테이블을 단일 화면에서 관리합니다(`/admin`). 모든 변경은 행 단위로 기록되며 배치 단위로 롤백할 수 있습니다. |
@@ -98,7 +99,7 @@ pnpm dev                      # http://localhost:3000
 
 ```text
 src/
-  app/(public)/        공개 페이지 (about, activities, projects, aikuthon, members, news, contact, privacy)
+  app/(public)/        공개 페이지 (about, activities, projects, aikuthon, members, news, publications, contact, privacy)
                        와 로그인한 회원의 페이지 (dashboard, profile)
   app/(admin)/         로그인, 관리자 페이지, aiku 명령 연결(/cli), MCP 로그인 동의(/oauth)
   app/api/             ops 게이트웨이, OAuth 토큰, 페이지 재생성, keepalive cron
@@ -134,7 +135,7 @@ members ├── member_profiles      본인이 쓰는 프로필 (공개 여부
         └── member_positions     기수별 직책 (회장, 부회장, 기술학술부장 …)
 
 recruitments                     모집 공고
-news ──< news_members >── members   논문, 수상, 소식과 해당 학회원 (/news, 홈의 최근 소식)
+news ──< news_members >── members   논문, 수상, 소식과 해당 학회원 (/news, /publications, 홈의 최근 소식)
 admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 모든 저장 기록 (롤백용)
 ```
 

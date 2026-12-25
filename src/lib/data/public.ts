@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PERSON_MEMBER_SELECT, POSITION_SELECT } from "@/lib/members/positions";
+import type { NewsKind } from "@/lib/news/kinds";
 import type { RecruitmentNotice } from "@/lib/recruitment/phase";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createPublicClient } from "@/lib/supabase/public-client";
@@ -16,11 +17,18 @@ const fail = (what: string, message: string): never => {
   throw new Error(`${what}을(를) 불러오지 못했습니다: ${message}`);
 };
 
-/** News, newest first and the undated last (as `aiku news list`); only the first `limit` when given. */
-export async function getNews(limit = 1000): Promise<NewsItem[]> {
-  const { data, error } = await createPublicClient()
+/**
+ * News, newest first and the undated last (as `aiku news list`): of these kinds
+ * (every kind when none are given), and only the first `limit` when given.
+ */
+export async function getNews({
+  kinds,
+  limit = 1000,
+}: { kinds?: readonly NewsKind[]; limit?: number } = {}): Promise<NewsItem[]> {
+  const query = createPublicClient()
     .from("news")
-    .select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`)
+    .select(`*, news_members(name, sort_order, ${PERSON_MEMBER_SELECT})`);
+  const { data, error } = await (kinds ? query.in("kind", kinds) : query)
     .order("published_on", { ascending: false, nullsFirst: false })
     .order("sort_order")
     .order("created_at", { ascending: false })

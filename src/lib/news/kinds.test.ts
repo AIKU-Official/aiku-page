@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { NewsItem } from "@/lib/types";
 
-import { newsByYear } from "./kinds";
+import { NEWS_KINDS, NEWS_PAGE_KINDS, newsByYear } from "./kinds";
 
 const item = (id: string, date: string | null): NewsItem => ({
   id,
@@ -14,6 +14,12 @@ const item = (id: string, date: string | null): NewsItem => ({
   linkUrl: null,
   linkLabel: "보기",
   people: [],
+});
+
+describe("NEWS_PAGE_KINDS", () => {
+  it("lists every kind on exactly one page", () => {
+    expect(Object.values(NEWS_PAGE_KINDS).flat().sort()).toEqual(Object.keys(NEWS_KINDS).sort());
+  });
 });
 
 describe("newsByYear", () => {

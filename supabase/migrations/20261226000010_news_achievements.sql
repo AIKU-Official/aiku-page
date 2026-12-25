@@ -1,4 +1,4 @@
--- News holds members' papers and awards, listed on /news.
+-- News holds members' papers, listed on /publications, and awards, listed on /news.
 --
 --   news (kind: paper, award, notice; venue; published_precision) ──< news_members >── members
 --

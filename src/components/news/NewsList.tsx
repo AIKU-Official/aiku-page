@@ -12,11 +12,12 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
 };
 
 /**
- * News in one card, a row each, the same on the home page and on /news: the
+ * News in one card, a row each, the same on the home page, /news and
+ * /publications: the
  * date, what it is, its title, where it appeared, the members concerned, and
- * its link.
+ * its link. A page of one kind only leaves the kind out.
  */
-export function NewsList({ items }: { items: NewsItem[] }) {
+export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
   return (
     <ul className="divide-y divide-soft-line card">
       {items.map((item) => {
@@ -36,9 +37,20 @@ export function NewsList({ items }: { items: NewsItem[] }) {
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                <Pill tone={kindToneClassName[item.kind]}>{NEWS_KINDS[item.kind]}</Pill>
+                {showKind ? (
+                  <Pill tone={kindToneClassName[item.kind]}>{NEWS_KINDS[item.kind]}</Pill>
+                ) : null}
                 {item.venue ? (
-                  <span className="text-small font-semibold text-body">{item.venue}</span>
+                  <span
+                    className={
+                      // An award's title is only its rank, so its contest reads as large.
+                      item.kind === "award"
+                        ? "text-subheading break-words text-ink"
+                        : "text-small font-semibold text-body"
+                    }
+                  >
+                    {item.venue}
+                  </span>
                 ) : null}
               </div>
               <h3 className="mt-2 break-words">{item.title}</h3>

@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/aikuthon",
     "/members",
     "/news",
+    "/publications",
     "/contact",
   ];
   const { projects } = await getProjectArchive();
