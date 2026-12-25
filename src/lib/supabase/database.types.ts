@@ -1352,67 +1352,6 @@ export type Database = {
         }
         Relationships: []
       }
-      session_reviews: {
-        Row: {
-          body: string
-          created_at: string
-          id: string
-          member_id: string | null
-          name: string
-          revision: number
-          session_id: string
-          source_key: string | null
-          talk_id: string | null
-          updated_at: string
-        }
-        Insert: {
-          body?: string
-          created_at?: string
-          id?: string
-          member_id?: string | null
-          name: string
-          revision?: number
-          session_id: string
-          source_key?: string | null
-          talk_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          body?: string
-          created_at?: string
-          id?: string
-          member_id?: string | null
-          name?: string
-          revision?: number
-          session_id?: string
-          source_key?: string | null
-          talk_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "session_reviews_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "members"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "session_reviews_session_id_fkey"
-            columns: ["session_id"]
-            isOneToOne: false
-            referencedRelation: "activity_sessions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "session_reviews_talk_id_fkey"
-            columns: ["talk_id"]
-            isOneToOne: false
-            referencedRelation: "session_talks"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       session_talk_files: {
         Row: {
           bytes: number | null

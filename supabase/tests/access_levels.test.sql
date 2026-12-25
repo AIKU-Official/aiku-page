@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(40);
+select plan(39);
 
 insert into public.generations (name) values ('98기'), ('99기');
 
@@ -86,7 +86,7 @@ select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'sessions:write'
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'projects:write'), 'tech may change projects');
 select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000b4', a || ':read'),
   'tech may not read ' || a)
-from unnest(array['points', 'attendance', 'reviews', 'profiles', 'accounts', 'history']) a;
+from unnest(array['points', 'attendance', 'profiles', 'accounts', 'history']) a;
 select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000b4', 'attendance:write'),
   'tech may not change attendance');
 select ok(ops.actor_can('00000000-0000-4000-8000-0000000000b2', 'attendance:read'),

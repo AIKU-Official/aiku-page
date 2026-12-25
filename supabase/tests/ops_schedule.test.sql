@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(48);
+select plan(47);
 
 select set_eq($$
   select p.proname::text from pg_proc p
@@ -162,15 +162,6 @@ select lives_ok($$ select ops.history_undo('00000000-0000-4000-8000-0000000000a1
       '{"limit":20}') -> 'batches') b where b ->> 'summary' like 'talks.move:%맞바꿈' limit 1))) $$,
   'history.undo: takes back the swap');
 select is(pg_temp.line('98-2', '세미나', 1), '2098-09-04 ["테스트발표", "테스트임원"]', 'history.undo: as before the swap');
-
--- A talk with a review has been given.
-reset role;
-insert into public.session_reviews (session_id, talk_id, member_id, name, body)
-select t.session_id, t.id, '00000000-0000-4000-8000-0000000000a4', '테스트동명', '좋았습니다.'
-from public.session_talks t where t.id = (select id from filled);
-set local role aiku_agent;
-select throws_ok($$ select pg_temp.move('{"season":"98-2","kind":"세미나","speaker":"테스트회원","to":1}') $$,
-  '22023', 'OPS_INVALID_ARGS', 'talks.move: a reviewed talk stays');
 
 -- ---------------------------------------------------------------------------
 -- Momentum: tracks and presenters together.

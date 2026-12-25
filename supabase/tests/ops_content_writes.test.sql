@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(74);
+select plan(72);
 
 -- ---------------------------------------------------------------------------
 -- Privileges.
@@ -71,11 +71,11 @@ select s.run_id, t.id, row_number() over (order by t.name)
 from public.activity_sessions s, public.tags t
 where s.kind = 'momentum' and s.held_on = '2098-07-10' and t.name in ('테스트CV', '테스트NLP', '테스트RL');
 
--- Seminar 2회 already has two talks: one with slides, one with a review.
+-- Seminar 2회 already has two talks: one with slides, one without.
 insert into public.session_talks (id, session_id, title, sort_order)
 select x.id::uuid, s.id, x.title, x.sort_order
 from (values ('00000000-0000-4000-8000-0000000000b1', '슬라이드 있는 발표', 0),
-             ('00000000-0000-4000-8000-0000000000b2', '리뷰 있는 발표', 1)) as x (id, title, sort_order)
+             ('00000000-0000-4000-8000-0000000000b2', '슬라이드 없는 발표', 1)) as x (id, title, sort_order)
 cross join public.activity_sessions s
 where s.kind = 'seminar' and s.held_on = '2098-09-15';
 insert into public.session_talk_speakers (talk_id, member_id, name) values
@@ -84,9 +84,6 @@ insert into public.session_talk_speakers (talk_id, member_id, name) values
 insert into public.session_talk_files (talk_id, path, name) values
   ('00000000-0000-4000-8000-0000000000b1',
    'talks/00000000-0000-4000-8000-0000000000b1/slides.pdf', 'slides.pdf');
-insert into public.session_reviews (session_id, talk_id, member_id, name, body)
-select t.session_id, t.id, '00000000-0000-4000-8000-0000000000a2', '테스트회원', '좋았습니다.'
-from public.session_talks t where t.id = '00000000-0000-4000-8000-0000000000b2';
 
 -- ---------------------------------------------------------------------------
 -- As aiku_agent.
@@ -160,12 +157,6 @@ select is(ops.talks_list('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-2","kind":"세미나"}') #>> '{sessions,0,talks,2,speakers,0,name}', '테스트기술',
   'talks.list: the talks come in session order, the added ones after the others');
 select is(ops.talks_list('00000000-0000-4000-8000-0000000000a1',
-    '{"season":"98-2","kind":"세미나","number":2}') #>> '{sessions,0,talks,1,reviews}', '1',
-  'talks.list: an officer who may read reviews sees how many a talk has');
-select ok(not (ops.talks_list('00000000-0000-4000-8000-0000000000a3',
-    '{"season":"98-2","kind":"세미나","number":2}') #> '{sessions,0,talks,1}' ? 'reviews'),
-  'talks.list: tech does not see review counts');
-select is(ops.talks_list('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-여름","kind":"시니어 모멘텀","number":1}') #> '{sessions,0,tracks}',
   '["테스트CV","테스트NLP","테스트RL"]'::jsonb, 'talks.list: a session shows its run''s tracks');
 
@@ -210,8 +201,8 @@ select throws_ok($$ select ops.talks_remove('00000000-0000-4000-8000-0000000000a
   '{"talks":["00000000-0000-4000-8000-0000000000b1"]}') $$,
   '22023', 'OPS_INVALID_ARGS', 'talks.remove: a talk with slides is refused without force');
 select throws_ok($$ select ops.talks_remove('00000000-0000-4000-8000-0000000000a3',
-  '{"talks":["00000000-0000-4000-8000-0000000000b2"],"force":true}') $$,
-  '42501', 'OPS_FORBIDDEN', 'talks.remove: tech may not remove a talk that has reviews, even with force');
+  '{"talks":["00000000-0000-4000-8000-0000000000b2"],"dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'talks.remove: a talk without slides needs no force, and tech may remove it');
 select throws_ok($$ select ops.talks_remove('00000000-0000-4000-8000-0000000000a1',
   '{"talks":["00000000-0000-4000-8000-0000000000b1"],"force":true,"dry_run":true}') $$,
   'AK001', 'OPS_DRY_RUN', 'talks.remove: a dry run answers with the plan');
@@ -227,7 +218,7 @@ select is((ops.history_undo('00000000-0000-4000-8000-0000000000a1', jsonb_build_
       '{"limit":100}') -> 'batches') b where b ->> 'summary' = 'talks.remove: 발표 1개'))) ->> 'undone')::int, 3,
   'history.undo: takes back the talk, its speaker and its file row');
 select is((ops.talks_list('00000000-0000-4000-8000-0000000000a1',
-    '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks,0}') - 'speakers' - 'keywords' - 'track' - 'reviews'
+    '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks,0}') - 'speakers' - 'keywords' - 'track'
     #- '{files,0,id}',
   '{"id":"00000000-0000-4000-8000-0000000000b1","title":"슬라이드 있는 발표","files":[{"name":"slides.pdf","bytes":null}]}'::jsonb,
   'history.undo: the talk is back where it was, with its file');
