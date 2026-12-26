@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
+import { renewFilePass } from "@/lib/auth/session";
 import { canUseStudio } from "@/lib/members/studio";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 
@@ -10,6 +11,9 @@ type Db = ReturnType<typeof createAdminClient>;
  * The roster member behind an access token. Server Actions are public
  * endpoints, so this lookup is what stops one member from reading or changing
  * another's private records: the member id never comes from the request.
+ *
+ * The answer also carries the member's file pass, so the pictures and slides it
+ * names open at once.
  */
 export async function signedInMember(db: Db, accessToken: string): Promise<string | null> {
   const { data } = await db.auth.getUser(accessToken);
@@ -17,7 +21,9 @@ export async function signedInMember(db: Db, accessToken: string): Promise<strin
   const link = unwrap(
     await db.from("member_accounts").select("member_id").eq("user_id", data.user.id).maybeSingle(),
   );
-  return link?.member_id ?? null;
+  if (!link) return null;
+  await renewFilePass(link.member_id);
+  return link.member_id;
 }
 
 /**

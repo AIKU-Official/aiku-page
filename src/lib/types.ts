@@ -3,7 +3,7 @@ import type { Rank } from "@/lib/ranks";
 
 // App-facing content types (camelCase). Rows from Supabase are converted in
 // lib/data/mappers.ts. File fields hold Storage object paths inside the
-// aiku-uploads bucket; build URLs with lib/storage/public-url.ts.
+// aiku-uploads bucket; build URLs with lib/storage/file-url.ts.
 
 export type Season = {
   id: string;

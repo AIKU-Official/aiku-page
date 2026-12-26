@@ -12,7 +12,7 @@ import { IconNote } from "@/components/ui/IconNote";
 import { Pill } from "@/components/ui/Pill";
 import { DownloadIcon, WarningIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
-import { storageDownloadUrl } from "@/lib/storage/public-url";
+import { storageDownloadUrl } from "@/lib/storage/file-url";
 import type { ProgramSession, ProgramTalk, ProgramTrack } from "@/lib/studio/load-sessions";
 import { presentersWrite } from "@/lib/studio/session-page";
 import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";

@@ -1,7 +1,7 @@
 import { SignJWT } from "jose";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { signSessionToken, verifySessionToken } from "./token";
+import { signFilePass, signSessionToken, verifyFilePass, verifySessionToken } from "./token";
 
 const secret = "x".repeat(48);
 
@@ -38,5 +38,25 @@ describe("session token", () => {
 
     expect(await verifySessionToken(expired, secret)).toBeNull();
     expect(await verifySessionToken(otherAudience, secret)).toBeNull();
+  });
+});
+
+describe("file pass", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it("names the member, and is not an admin session nor the other way round", async () => {
+    const pass = await signFilePass("member-1", secret);
+    expect(await verifyFilePass(pass, secret)).toEqual({ memberId: "member-1", stale: false });
+    expect(await verifySessionToken(pass, secret)).toBeNull();
+    expect(await verifyFilePass(await signSessionToken("member-1", secret), secret)).toBeNull();
+  });
+
+  it("is due for renewal after a day and ends after a week", async () => {
+    vi.useFakeTimers({ now: new Date("2027-03-01T00:00:00Z") });
+    const pass = await signFilePass("member-1", secret);
+    vi.setSystemTime(new Date("2027-03-02T01:00:00Z"));
+    expect(await verifyFilePass(pass, secret)).toEqual({ memberId: "member-1", stale: true });
+    vi.setSystemTime(new Date("2027-03-08T01:00:00Z"));
+    expect(await verifyFilePass(pass, secret)).toBeNull();
   });
 });

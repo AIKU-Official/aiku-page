@@ -9,9 +9,13 @@ import { isSiteAdmin } from "@/lib/members/officers";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import {
+  FILE_PASS_COOKIE,
+  FILE_PASS_MAX_AGE_SECONDS,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
+  signFilePass,
   signSessionToken,
+  verifyFilePass,
   verifySessionToken,
 } from "./token";
 
@@ -38,21 +42,45 @@ export async function requireAdmin(): Promise<AdminSession> {
   return session;
 }
 
+const cookieOptions = (maxAge: number) => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  // Secure whenever the site is served over HTTPS (production, previews).
+  secure: publicEnv.siteUrl.startsWith("https://"),
+  path: "/",
+  maxAge,
+});
+
 export async function startAdminSession(memberId: string): Promise<void> {
-  (await cookies()).set(
-    SESSION_COOKIE,
-    await signSessionToken(memberId, serverEnv().SESSION_SECRET),
-    {
-      httpOnly: true,
-      sameSite: "lax",
-      // Secure whenever the site is served over HTTPS (production, previews).
-      secure: publicEnv.siteUrl.startsWith("https://"),
-      path: "/",
-      maxAge: SESSION_MAX_AGE_SECONDS,
-    },
-  );
+  const token = await signSessionToken(memberId, serverEnv().SESSION_SECRET);
+  (await cookies()).set(SESSION_COOKIE, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
 }
 
 export async function endAdminSession(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
+}
+
+/**
+ * Members sign in with a token the browser keeps to itself, which a picture or a
+ * download link cannot send. So the server also leaves a cookie that names the
+ * member, the file pass; it opens files only (lib/storage/access.ts).
+ */
+export async function filePassMember(): Promise<string | null> {
+  const token = (await cookies()).get(FILE_PASS_COOKIE)?.value;
+  return (await verifyFilePass(token, serverEnv().SESSION_SECRET))?.memberId ?? null;
+}
+
+/** Gives the browser a file pass for this member, unless it has one that is not old yet. */
+export async function renewFilePass(memberId: string): Promise<void> {
+  const secret = serverEnv().SESSION_SECRET;
+  const jar = await cookies();
+  const pass = await verifyFilePass(jar.get(FILE_PASS_COOKIE)?.value, secret);
+  if (pass?.memberId === memberId && !pass.stale) return;
+  const token = await signFilePass(memberId, secret);
+  jar.set(FILE_PASS_COOKIE, token, cookieOptions(FILE_PASS_MAX_AGE_SECONDS));
+}
+
+export async function endFilePass(): Promise<void> {
+  const jar = await cookies();
+  if (jar.has(FILE_PASS_COOKIE)) jar.delete(FILE_PASS_COOKIE);
 }

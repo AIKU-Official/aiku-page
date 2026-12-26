@@ -21,7 +21,7 @@ import { formatDay } from "@/lib/activity/calendar";
 import type { ActionResult } from "@/lib/actions/result";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { fileExtension, MAX_PRESENTATION_BYTES, putUpload } from "@/lib/storage/keys";
-import { storageDownloadUrl } from "@/lib/storage/public-url";
+import { storageDownloadUrl } from "@/lib/storage/file-url";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { ONE_TALK_FILE, TALK_LIMITS } from "@/lib/studio/session-page";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";

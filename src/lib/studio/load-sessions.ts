@@ -113,21 +113,3 @@ export async function loadProgramSessions(
     };
   });
 }
-
-/**
- * "26-2 Seminar 15회", the name of a program's session for its page title;
- * null when there is no such session. Says nothing but the name and season.
- */
-export async function sessionLabel(slug: ProgramSlug, id: string): Promise<string | null> {
-  const row = unwrap(
-    await createAdminClient()
-      .from("activity_sessions")
-      .select("title, program_runs(seasons(name))")
-      .eq("id", id)
-      .eq("kind", PROGRAMS[slug].kind)
-      .maybeSingle(),
-  );
-  if (!row) return null;
-  const season = row.program_runs?.seasons.name;
-  return [season, PROGRAMS[slug].label, row.title].filter(Boolean).join(" ");
-}

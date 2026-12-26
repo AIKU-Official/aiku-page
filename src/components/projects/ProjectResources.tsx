@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { DownloadIcon, GitHubIcon } from "@/components/ui/icons";
-import { storageDownloadUrl } from "@/lib/storage/public-url";
+import { storageDownloadUrl } from "@/lib/storage/file-url";
 import type { Project } from "@/lib/types";
 
 // The outline every resource link wears: a project's slides and GitHub, a talk's slides.

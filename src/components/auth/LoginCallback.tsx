@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { linkAccount } from "@/actions/membership";
 import { loadMembership, watchMemberAccount } from "@/lib/auth/member";
-import { takeReturnPath } from "@/lib/auth/return-to";
+import { returnTo, takeReturnPath } from "@/lib/auth/return-to";
 import { getAuthClient, takeLinkToken } from "@/lib/supabase/auth-client";
 
 /**
@@ -55,7 +55,7 @@ export function LoginCallback() {
 
         const { member } = await loadMembership();
         // Accounts not yet linked to a roster member go through sign-up first.
-        router.replace(member ? (back ?? "/") : "/login/register");
+        returnTo(router, member ? (back ?? "/") : "/login/register");
       }, 0);
     });
     return () => data.subscription.unsubscribe();

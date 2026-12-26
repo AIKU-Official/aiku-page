@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { MemberTags } from "@/components/members/MemberTags";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
-import { storagePublicUrl } from "@/lib/storage/public-url";
+import { storageFileUrl } from "@/lib/storage/file-url";
 import type { ProjectPerson } from "@/lib/types";
 import { isPhone } from "@/lib/ui/viewport";
 import { useMemberAccount } from "@/lib/auth/member";
@@ -67,7 +67,7 @@ export function PersonName({ person }: { person: ProjectPerson }) {
         <CursorTip point={point} className="flex w-[270px] items-center gap-3">
           <Avatar
             name={member.name}
-            src={member.avatarPath ? storagePublicUrl(member.avatarPath) : null}
+            src={member.avatarPath ? storageFileUrl(member.avatarPath) : null}
             className="size-12"
           />
           <div className="grid min-w-0 gap-1.5">

@@ -50,7 +50,7 @@
 | --- | --- |
 | 웹 | Next.js 16 (App Router, TypeScript), React 19, Tailwind CSS v4 |
 | 데이터 | Supabase (Postgres, Auth). 공개 페이지는 1시간 주기로, 콘텐츠 저장 시에는 즉시 재생성합니다(ISR). |
-| 파일 | Cloudflare R2 (`files.aiku.kr`). 이미지와 발표자료는 R2에, 파일 키는 DB에 저장합니다. |
+| 파일 | 비공개 Cloudflare R2 버킷. 이미지와 발표자료는 R2에, 파일 키는 DB에 저장하고, 사이트(`/files`, `/download`)가 열람 권한을 확인한 뒤 전달합니다. |
 | 운영 도구 | `tools/aiku-cli` (`@aiku/core` 연산 카탈로그, Rust로 만든 `aiku` 명령), `tools/aiku-mcp` (MCP 서버, `mcp.aiku.kr`) |
 | 배포 | Vercel (`main`에 푸시하면 자동 배포), GitHub Actions (CI, 매일 밤 파일 정리, 매주 백업) |
 | 테스트 | Vitest (단위), pgTAP (DB 함수), Playwright (E2E) |
@@ -217,8 +217,8 @@ aiku history undo --batch <id>           # 배치 롤백
 
 ### 2. Cloudflare R2
 
-1. 공식 계정의 Cloudflare에 버킷 `aiku-uploads`를 만들고, 커스텀 도메인 `files.aiku.kr`을 연결합니다.
-2. 그 버킷만 읽고 쓸 수 있는 R2 API 토큰을 만들어 `STORAGE_S3_*`에 넣고, `NEXT_PUBLIC_STORAGE_URL`은 `https://files.aiku.kr`로 둡니다.
+1. 공식 계정의 Cloudflare에 버킷 `aiku-uploads`를 만듭니다. 공개 주소(r2.dev, 커스텀 도메인)는 연결하지 않습니다.
+2. 그 버킷만 읽고 쓸 수 있는 R2 API 토큰을 만들어 `STORAGE_S3_*`에 넣습니다.
 
 ### 3. Vercel
 

@@ -4,43 +4,15 @@ import type { NextConfig } from "next";
 // so deep links like /activities.html#activity-seminar land on the same anchor.
 const legacyPages = ["about", "activities", "projects", "contact", "login", "admin"];
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
-  : null;
-// Uploaded images (project images, member photos) are served from the uploads
-// bucket's public URL: Cloudflare R2 in production, the local Supabase stack
-// otherwise (same rule as src/lib/storage/public-url.ts).
-const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
-  ? new URL(process.env.NEXT_PUBLIC_STORAGE_URL)
-  : supabaseUrl
-    ? new URL("/storage/v1/object/public/aiku-uploads", supabaseUrl)
-    : null;
 // Other hostnames this machine's dev server is opened from, e.g. its Tailscale
 // address when previewing on a phone: DEV_ALLOWED_ORIGINS=100.x.y.z (comma-separated).
 const devOrigins = (process.env.DEV_ALLOWED_ORIGINS ?? "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
-const isLocalSupabase =
-  supabaseUrl !== null && ["127.0.0.1", "localhost", ...devOrigins].includes(supabaseUrl.hostname);
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: devOrigins,
-  images: {
-    remotePatterns: storageUrl
-      ? [
-          {
-            protocol: storageUrl.protocol === "https:" ? "https" : "http",
-            hostname: storageUrl.hostname,
-            port: storageUrl.port,
-            pathname: `${storageUrl.pathname.replace(/\/+$/, "")}/**`,
-          },
-        ]
-      : [],
-    // Next.js refuses to optimize images from local IPs by default; allow it
-    // only when developing against the local Supabase stack.
-    dangerouslyAllowLocalIP: isLocalSupabase,
-  },
   poweredByHeader: false,
   async headers() {
     return [

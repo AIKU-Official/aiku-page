@@ -75,7 +75,7 @@ export function createObjectKey(
   scope: UploadScope,
   entityId: string,
   fileName: string,
-  // 64 random bits: the bucket is public, so a key must not be guessable.
+  // 64 random bits, so that no key can be guessed from another.
   random: string = crypto.randomUUID().replace(/-/g, "").slice(0, 16),
   now: number = Date.now(),
 ): string {

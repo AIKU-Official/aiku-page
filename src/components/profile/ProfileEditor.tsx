@@ -21,7 +21,7 @@ import { KeywordInput } from "@/components/ui/KeywordInput";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { MAX_AVATAR_BYTES, PROFILE_LIMITS, type MemberProfile } from "@/lib/members/profile";
 import { putUpload } from "@/lib/storage/keys";
-import { storagePublicUrl } from "@/lib/storage/public-url";
+import { storageFileUrl } from "@/lib/storage/file-url";
 import { startLinking, type MemberAuthProvider } from "@/lib/supabase/auth-client";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 
@@ -307,7 +307,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     router.push("/profile");
   };
 
-  const avatarSrc = preview ?? (draft.avatarPath ? storagePublicUrl(draft.avatarPath) : null);
+  const avatarSrc = preview ?? (draft.avatarPath ? storageFileUrl(draft.avatarPath) : null);
 
   return (
     <form onSubmit={onSubmit} className="mx-auto grid w-full max-w-[760px] gap-5">

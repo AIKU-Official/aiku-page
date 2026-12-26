@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
-import { storagePublicUrl } from "@/lib/storage/public-url";
+import { storageFileUrl } from "@/lib/storage/file-url";
 import type { Member } from "@/lib/types";
 
 import { MemberTags } from "./MemberTags";
@@ -33,7 +33,7 @@ export function MemberCard({
     >
       <Avatar
         name={member.name}
-        src={member.avatarPath ? storagePublicUrl(member.avatarPath) : null}
+        src={member.avatarPath ? storageFileUrl(member.avatarPath) : null}
         className="size-12 text-[1.0625rem] max-sm:size-10 max-sm:text-[0.9375rem]"
       />
       <div className="grid min-w-0 flex-1 gap-1.5">

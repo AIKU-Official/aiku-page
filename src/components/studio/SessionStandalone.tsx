@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { getProgramSession } from "@/actions/studio";
 import { BackLink } from "@/components/navigation/BackLink";
+import { usePageTitle } from "@/lib/navigation/use-page-title";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor } from "@/lib/studio/timeline";
@@ -31,6 +32,8 @@ export function SessionStandalone({ slug, sessionId }: { slug: ProgramSlug; sess
 function SessionPage({ slug, loaded }: { slug: ProgramSlug; loaded: ProgramSession }) {
   const [session, setSession] = useState(loaded);
   const today = useToday();
+  // "26-2 Seminar 15회 · AIKU Dashboard"
+  usePageTitle(`${session.season} ${PROGRAMS[slug].label} ${session.title} · AIKU Dashboard`);
   return (
     <>
       <BackLink

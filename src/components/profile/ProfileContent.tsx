@@ -22,7 +22,7 @@ import type {
   ProfileLecture,
   ProfileSubject,
 } from "@/lib/members/profile";
-import { storagePublicUrl } from "@/lib/storage/public-url";
+import { storageFileUrl } from "@/lib/storage/file-url";
 import type { NewsItem } from "@/lib/types";
 import { pillClassName } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
@@ -89,7 +89,7 @@ export function ProfileContent({
         <div className="grid gap-4">
           <Avatar
             name={subject.name}
-            src={profile.avatarPath ? storagePublicUrl(profile.avatarPath) : null}
+            src={profile.avatarPath ? storageFileUrl(profile.avatarPath) : null}
             className="size-40 text-[3.25rem] max-sm:size-28 max-sm:text-[2.25rem]"
           />
           <div className="grid gap-2">

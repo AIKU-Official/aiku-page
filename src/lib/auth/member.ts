@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { emailToLoginId } from "@/lib/auth/login-id";
 import { formatPositions, POSITION_SELECT } from "@/lib/members/positions";
 import { canUseStudio } from "@/lib/members/studio";
-import { storagePublicUrl } from "@/lib/storage/public-url";
+import { storageFileUrl } from "@/lib/storage/file-url";
 import type { MemberGrade } from "@/lib/types";
 import { hasStoredMemberSession } from "@/lib/supabase/auth-client";
 
@@ -97,7 +97,7 @@ const withMembership = (
   ...account,
   ...membership,
   name: membership.member?.name ?? account.name,
-  avatarUrl: membership.member?.avatarPath ? storagePublicUrl(membership.member.avatarPath) : null,
+  avatarUrl: membership.member?.avatarPath ? storageFileUrl(membership.member.avatarPath) : null,
 });
 
 type AccountState = MemberAccount | null | undefined;
@@ -129,9 +129,9 @@ export function watchMemberAccount() {
     getAuthClient().auth.onAuthStateChange((_event, session) => {
       const turn = ++latest;
       if (!session) {
-        // Signed out: the admin session goes with the member session.
-        if (state?.admin)
-          void import("@/actions/auth").then(({ clearAdminSession }) => clearAdminSession());
+        // Signed out: the admin session and the file pass go with the member session.
+        if (state?.member)
+          void import("@/actions/auth").then(({ clearSessions }) => clearSessions());
         publish(null);
         return;
       }
@@ -143,8 +143,8 @@ export function watchMemberAccount() {
         if (turn !== latest) return;
         const account = withMembership(base, membership);
         publish(account);
-        // Admins (roots, current 회장 and 부회장): the server checks and sets (or clears)
-        // the admin session, and the account learns the answer.
+        // The server renews the member's file pass and, for admins (roots, current 회장 and
+        // 부회장), sets or clears the admin session; the account learns whether it is one.
         if (account.member) {
           const { syncAdminSession } = await import("@/actions/auth");
           const admin = await syncAdminSession(session.access_token);

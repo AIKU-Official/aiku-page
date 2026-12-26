@@ -1,6 +1,8 @@
+import { isFileAddress } from "@/lib/storage/file-url";
+
 /**
  * Where to go back to after signing in, for pages that send a signed-out
- * visitor to /login and want them back (/cli, /oauth/authorize). Only a path on
+ * visitor to /login and want them back (/cli, /oauth/authorize, a file). Only a path on
  * this site is accepted, so the login page cannot be used to send anyone away.
  */
 
@@ -34,4 +36,13 @@ export function takeReturnPath(): string | null {
   const path = session()?.getItem(KEY) ?? null;
   session()?.removeItem(KEY);
   return safeReturnPath(path);
+}
+
+/**
+ * Goes to a path after signing in. A file is not a page the router can show, so
+ * the browser itself opens it.
+ */
+export function returnTo(router: { replace(href: string): void }, path: string) {
+  if (isFileAddress(path)) window.location.replace(path);
+  else router.replace(path);
 }

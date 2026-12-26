@@ -2,6 +2,8 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { isFileAddress } from "@/lib/storage/file-url";
+
 export type ButtonVariant = "primary" | "light" | "dark" | "secondary" | "danger";
 export type ButtonSize = "md" | "sm";
 
@@ -57,6 +59,9 @@ export function ButtonLink({
   if (/^(https?:|mailto:)/.test(href)) {
     return <a href={href} target="_blank" rel="noreferrer" className={classes} {...props} />;
   }
+
+  // An uploaded file is not a page the router can open.
+  if (isFileAddress(href)) return <a href={href} className={classes} {...props} />;
 
   return <Link href={href} className={classes} {...props} />;
 }

@@ -8,7 +8,7 @@ import { Checkbox, StatusMessage, TextField, type Status } from "@/components/ad
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { GitHubIcon, GoogleIcon } from "@/components/ui/icons";
 import { loginIdToEmail } from "@/lib/auth/login-id";
-import { rememberReturnPath } from "@/lib/auth/return-to";
+import { rememberReturnPath, returnTo } from "@/lib/auth/return-to";
 import { loadMembership, useMemberAccount } from "@/lib/auth/member";
 import {
   getAuthClient,
@@ -77,7 +77,7 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
     }
     // Accounts not yet linked to a roster member go through sign-up first.
     const { member } = await loadMembership();
-    router.replace(member ? (next ?? "/") : "/login/register");
+    returnTo(router, member ? (next ?? "/") : "/login/register");
   };
 
   const signOut = async () => {

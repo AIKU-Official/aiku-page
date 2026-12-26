@@ -31,6 +31,14 @@ describe("openBucket", () => {
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;content-type;host");
   });
 
+  it("signs a file to be shown, or saved under its own name", async () => {
+    const shown = new URL(await openBucket(env).signRead("talks/abc/1-x-deck.pdf"));
+    expect(shown.searchParams.get("X-Amz-Expires")).toBe("600");
+    expect(shown.searchParams.has("response-content-disposition")).toBe(false);
+    const saved = new URL(await openBucket(env).signRead("talks/abc/1-x-deck.pdf", "deck.pdf"));
+    expect(saved.searchParams.get("response-content-disposition")).toMatch(/^attachment/);
+  });
+
   describe("stat", () => {
     afterEach(() => vi.unstubAllGlobals());
 

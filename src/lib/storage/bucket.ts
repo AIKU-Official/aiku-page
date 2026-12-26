@@ -6,7 +6,8 @@ import { UPLOAD_BUCKET } from "./keys";
 // Uploaded files live in an S3-compatible bucket: Cloudflare R2 in production,
 // the local Supabase stack's S3 endpoint in development. The site reaches it
 // through server.ts and the maintenance scripts through openBucket(process.env);
-// pages only build public URLs (public-url.ts). Free of server-only imports.
+// pages only build the site's own addresses (file-url.ts). The bucket itself is
+// private: whoever reads a file goes through the site. Free of server-only imports.
 
 const bucketEnvSchema = z.object({
   STORAGE_S3_ENDPOINT: z.url("STORAGE_S3_ENDPOINT가 필요합니다."),
@@ -75,13 +76,23 @@ export function openBucket(env: Record<string, string | undefined>) {
       return signed.url;
     },
 
-    /** A short-lived URL that downloads the object saved as `fileName`. */
-    async signDownload(key: string, fileName: string): Promise<string> {
+    /** A short-lived URL of the object: shown in the browser, or saved as `fileName`. */
+    async signRead(key: string, fileName?: string): Promise<string> {
       const url = objectUrl(key);
       url.searchParams.set("X-Amz-Expires", String(SIGNED_URL_SECONDS));
-      url.searchParams.set("response-content-disposition", attachmentDisposition(fileName));
+      if (fileName) {
+        url.searchParams.set("response-content-disposition", attachmentDisposition(fileName));
+      }
       const signed = await client.sign(url, { method: "GET", aws: { signQuery: true } });
       return signed.url;
+    },
+
+    /** The object itself, or null when there is none. */
+    async read(key: string): Promise<ReadableStream | null> {
+      const response = await client.fetch(objectUrl(key));
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`get ${key} failed (${response.status})`);
+      return response.body;
     },
 
     /** The size of the object behind `key` (HEAD), or null when there is none. */

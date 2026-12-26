@@ -60,9 +60,9 @@ describe("Markdown", () => {
     );
   });
 
-  it("resolves uploaded Storage paths to public URLs", () => {
-    expect(render("![x](projects/abc/image1.png)")).toMatch(
-      /src="[^"]*\/storage\/v1\/object\/public\/aiku-uploads\/projects\/abc\/image1\.png"/,
+  it("resolves uploaded Storage paths to the site's file addresses", () => {
+    expect(render("![x](projects/abc/image1.png)")).toContain(
+      'src="/files/projects/abc/image1.png"',
     );
   });
 

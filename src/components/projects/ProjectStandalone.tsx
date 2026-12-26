@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-
 import { getProject } from "@/actions/projects";
 import { BackLink } from "@/components/navigation/BackLink";
-import { nameCurrentStep } from "@/lib/navigation/trail";
+import { usePageTitle } from "@/lib/navigation/use-page-title";
 import { siteName } from "@/lib/site";
 import type { Project } from "@/lib/types";
 
@@ -25,12 +23,7 @@ export function ProjectStandalone({ id }: { id: string }) {
 }
 
 function ProjectPage({ project }: { project: Project }) {
-  // The page is sent without the project's name; the tab and the next page's
-  // back link take it once the member has it.
-  useEffect(() => {
-    document.title = `${project.title} | ${siteName}`;
-    nameCurrentStep(window.location.pathname);
-  }, [project.title]);
+  usePageTitle(`${project.title} | ${siteName}`);
 
   return (
     <>
