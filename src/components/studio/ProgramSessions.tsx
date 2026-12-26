@@ -15,6 +15,7 @@ import { useCan } from "@/lib/ops/client";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
+import { editableSession } from "@/lib/studio/session-edits";
 import { addDays, sessionAnchor, sessionsSoFar } from "@/lib/studio/timeline";
 import { useToday } from "@/lib/studio/use-today";
 
@@ -82,8 +83,8 @@ function ProgramList({
     setChanged({});
   };
   const edits = useCan()("sessions:write");
-  // What those who run the program are editing: a season's schedule, or sessions to add.
-  const [editing, setEditing] = useState<"schedule" | "session" | null>(null);
+  // What those who run the program are editing: a session, a new one, or a season's schedule.
+  const [editing, setEditing] = useState<ProgramSession | "new" | "schedule" | null>(null);
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -138,7 +139,7 @@ function ProgramList({
     null,
   );
   const add = edits ? (
-    <ManageButton kind="add" label="회차 추가" onClick={() => setEditing("session")} />
+    <ManageButton kind="add" label="회차 추가" onClick={() => setEditing("new")} />
   ) : null;
   const editor =
     editing === "schedule" ? (
@@ -148,12 +149,13 @@ function ProgramList({
         onSaved={reload}
         onClose={() => setEditing(null)}
       />
-    ) : editing === "session" ? (
+    ) : editing ? (
       <SessionEditor
-        session={null}
+        session={editing === "new" ? null : editableSession(slug, editing)}
         start={{
           kind: PROGRAMS[slug].kind,
           label: PROGRAMS[slug].label,
+          season,
           number: last?.number ? last.number + 1 : undefined,
           date: last ? addDays(last.date, 7) : undefined,
         }}
@@ -206,7 +208,8 @@ function ProgramList({
             <GroupHeading
               title={season}
               count={`${rows.length}회`}
-              action={add}
+              // Beside the schedule's name where there is one, being the list of sessions.
+              action={rows.length && !PROGRAMS[slug].lecture ? null : add}
               marker={
                 <SeasonArrow
                   label={older ? `이전 시즌 ${older}` : "이전 시즌 없음"}
@@ -242,7 +245,15 @@ function ProgramList({
                   marked={marked}
                   onSeason={choose}
                   onUpload={openForm}
-                  onEdit={edits ? () => setEditing("schedule") : undefined}
+                  manage={
+                    edits
+                      ? {
+                          add: () => setEditing("new"),
+                          edit: setEditing,
+                          editAll: () => setEditing("schedule"),
+                        }
+                      : undefined
+                  }
                 />
                 <SeasonPart title="회차">{cards}</SeasonPart>
               </div>

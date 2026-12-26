@@ -37,7 +37,9 @@ type Column = {
  * nothing is kept twice, and a row opens nothing: the cards open the sessions.
  * On the viewer's own rows a button opens the form of their talk, so that they
  * can upload long before the session has a card; it stays in sight at the
- * right however many tracks there are.
+ * right however many tracks there are. Those who run the program have a pencil
+ * there on every row, which edits or deletes that one session, a "+" by the
+ * table's name that adds one, and 전체 수정 for the season at once.
  * DeepIntoDeep has none. The next session is in the program's colour, and the
  * ones the viewer presents at are tinted lighter with it, their name in it.
  * A season longer than SHOWN_ROWS scrolls within that height, blurred towards
@@ -57,7 +59,7 @@ export function ProgramSchedule({
   marked,
   onSeason,
   onUpload,
-  onEdit,
+  manage,
 }: {
   slug: ProgramSlug;
   season: string;
@@ -77,8 +79,8 @@ export function ProgramSchedule({
   onSeason: (season: string) => void;
   /** Opens the form of one of the viewer's own talks. */
   onUpload: (talkId: string) => void;
-  /** Opens the season's schedule to edit, for those who may. */
-  onEdit?: () => void;
+  /** For those who may edit: adding a session, editing one, or the whole season's schedule. */
+  manage?: { add: () => void; edit: (session: ProgramSession) => void; editAll: () => void };
 }) {
   const rows = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
   // The row the table opens on: the next session, or the last one once the season is over.
@@ -122,8 +124,18 @@ export function ProgramSchedule({
       }))
     : [{ key: "speakers", label: "발표자", cell: presenters((session) => session.talks) }];
 
-  // The viewer's upload buttons have a column of their own at the right, only in a season they present in.
-  const uploads = rows.some((session) => session.talks.some((talk) => talk.mine));
+  // The rows' buttons have a column of their own at the right: the viewer's uploads, only in a
+  // season they present in, and the pencils of those who edit.
+  const buttons =
+    Boolean(manage) || rows.some((session) => session.talks.some((talk) => talk.mine));
+  const pencil = (session: ProgramSession) =>
+    manage ? (
+      <ManageButton
+        kind="edit"
+        label={`${session.title} 수정`}
+        onClick={() => manage.edit(session)}
+      />
+    ) : null;
 
   const scrolls = Object.values(hidden).some(Boolean);
 
@@ -132,7 +144,12 @@ export function ProgramSchedule({
       title="일정표"
       action={
         <span className="flex items-center gap-1.5">
-          {onEdit ? <ManageButton kind="edit" label="일정표 수정" onClick={onEdit} /> : null}
+          {manage ? (
+            <>
+              <ManageButton kind="add" label="회차 추가" onClick={manage.add} />
+              <RoundButton onClick={manage.editAll}>전체 수정</RoundButton>
+            </>
+          ) : null}
           <RoundButton
             onClick={() => (target.season === season ? showFocus() : onSeason(target.season))}
           >
@@ -171,9 +188,9 @@ export function ProgramSchedule({
                     <span title={column.title}>{column.label}</span>
                   </Heading>
                 ))}
-                {uploads ? (
-                  <Heading className={clsx(UPLOAD_CELL, "z-3 [--row:var(--color-surface-soft)]")}>
-                    <span className="sr-only">내 발표</span>
+                {buttons ? (
+                  <Heading className={clsx(BUTTON_CELL, "z-3 [--row:var(--color-surface-soft)]")}>
+                    <span className="sr-only">{manage ? "수정" : "내 발표"}</span>
                   </Heading>
                 ) : null}
               </tr>
@@ -225,6 +242,7 @@ export function ProgramSchedule({
                           </Pill>
                         </span>
                       ) : null}
+                      {manage ? <span className="-my-2 sm:hidden">{pencil(session)}</span> : null}
                     </span>
                     {/* On phones here, under the day, where it takes no room from the names. */}
                     <OwnTalks
@@ -243,13 +261,12 @@ export function ProgramSchedule({
                       {column.cell(session)}
                     </td>
                   ))}
-                  {uploads ? (
-                    <td className={clsx(CELL, UPLOAD_CELL, "z-1 bg-(--row) align-middle")}>
-                      <OwnTalks
-                        session={session}
-                        onUpload={onUpload}
-                        className="-my-1 flex justify-end"
-                      />
+                  {buttons ? (
+                    <td className={clsx(CELL, BUTTON_CELL, "z-1 bg-(--row) align-middle")}>
+                      <span className="-my-1 flex items-center justify-end gap-1.5">
+                        <OwnTalks session={session} onUpload={onUpload} className="flex" />
+                        {pencil(session)}
+                      </span>
                     </td>
                   ) : null}
                 </tr>
@@ -261,8 +278,8 @@ export function ProgramSchedule({
           <>
             <Fade edge="top" style={{ top: frame.head }} shown={hidden.above} />
             <Fade edge="bottom" style={{ bottom: 0 }} shown={hidden.below} />
-            {/* Beside the upload column, that column's own fade does this. */}
-            <div className={clsx("contents", uploads && "sm:hidden")}>
+            {/* Beside the buttons' column, that column's own fade does this. */}
+            <div className={clsx("contents", buttons && "sm:hidden")}>
               <Fade edge="right" style={{ right: 0 }} head={frame.head} shown={hidden.right} />
             </div>
           </>
@@ -454,11 +471,11 @@ const PINNED_FADE =
   "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-(--row) after:to-transparent after:mask-r-from-30% after:opacity-0 after:backdrop-blur-[2px] after:transition-opacity after:duration-200 group-data-left/table:after:opacity-100";
 
 /**
- * The column of the upload buttons: it stays at the right however many tracks
+ * The column of the rows' buttons: it stays at the right however many tracks
  * there are, and the names pass under it with PINNED_FADE's fade, mirrored. On
- * phones it is left out, the button being under the day there.
+ * phones it is left out, the buttons being by the day there.
  */
-const UPLOAD_CELL =
+const BUTTON_CELL =
   "sticky right-0 w-px whitespace-nowrap max-sm:hidden before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-(--row) before:to-transparent before:mask-l-from-30% before:opacity-0 before:backdrop-blur-[2px] before:transition-opacity before:duration-200 group-data-right/table:before:opacity-100";
 
 const CELL = "px-5 py-3 max-sm:px-2.5 max-sm:py-2.5 max-sm:first:pl-4 max-sm:last:pr-4";

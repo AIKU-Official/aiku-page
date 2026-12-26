@@ -1,5 +1,8 @@
 import { runOp } from "@/lib/ops/client";
 
+import type { ProgramSession } from "./load-sessions";
+import { PROGRAMS, type ProgramSlug } from "./programs";
+
 // What the Dashboard's editors ask of the operations, in one place: the same
 // sessions.*, talks.* and schedule.* the aiku command runs.
 
@@ -16,6 +19,18 @@ export type EditableSession = {
   /** Its run's season for a program session, else its date's. */
   season: string;
 };
+
+/** A session of a program's page, as its editor takes it. */
+export const editableSession = (slug: ProgramSlug, session: ProgramSession): EditableSession => ({
+  id: session.id,
+  kind: PROGRAMS[slug].kind,
+  title: session.title,
+  number: session.number,
+  date: session.date,
+  until: session.until,
+  note: session.note,
+  season: session.season,
+});
 
 export type KindRow = {
   code: string;

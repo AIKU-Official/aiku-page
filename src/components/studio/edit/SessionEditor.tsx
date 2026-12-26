@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 
 import { Checkbox, SelectField, TextField } from "@/components/admin/ui";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
+import { PeopleInput } from "@/components/edit/PeopleInput";
 import { formatDay } from "@/lib/activity/calendar";
+import type { Person } from "@/lib/members/people";
 import { runOp } from "@/lib/ops/client";
+import { programOfKind, PROGRAMS } from "@/lib/studio/programs";
+import { changedRows, draftRows, NO_TRACK, type DraftRow } from "@/lib/studio/schedule-draft";
 import { objectParticle } from "@/lib/ui/korean";
 import {
   getSchedule,
@@ -14,18 +18,27 @@ import {
   sessionsRemoval,
   type EditableSession,
   type KindRow,
+  type Schedule,
 } from "@/lib/studio/session-edits";
 
 const DAY_MS = 86_400_000;
 
-/** What a new entry starts from: on a program's page its kind and the next number and day. */
-export type NewSession = { kind?: string; label?: string; number?: number; date?: string };
+/** What a new entry starts from: on a program's page its kind, the season shown and the next number and day. */
+export type NewSession = {
+  kind?: string;
+  label?: string;
+  season?: string;
+  number?: number;
+  date?: string;
+};
 
 /**
- * The one form for an entry of the calendar, new or not, whatever its kind: a
- * program session has a number and may be added for several weeks at once; every
- * other entry has a name and may last several days. Saves through sessions.add,
- * sessions.update and sessions.remove.
+ * The one form for one entry of the calendar, new or not, whatever its kind: a
+ * program session has a number, and its presenters where the program has a
+ * schedule (by track where the run has tracks); every other entry has a name
+ * and may last several days. Several weekly sessions are added at once only
+ * when asked for. Saves through sessions.add, sessions.update and
+ * sessions.remove, and through schedule.set where presenters change.
  */
 export function SessionEditor({
   session,
@@ -46,7 +59,11 @@ export function SessionEditor({
   const [number, setNumber] = useState(String(session?.number ?? start.number ?? ""));
   const [date, setDate] = useState(session?.date ?? start.date ?? "");
   const [until, setUntil] = useState(session?.until ?? "");
-  const [weeks, setWeeks] = useState("1");
+  // How many weekly sessions to add at once; null for the one session.
+  const [weeks, setWeeks] = useState<string | null>(null);
+  // The season's schedule, which knows everyone presenting, guests too, and the run's tracks.
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [people, setPeople] = useState<DraftRow["people"]>({});
   const [note, setNote] = useState(session?.note ?? "");
   const [following, setFollowing] = useState(false);
 
@@ -61,6 +78,33 @@ export function SessionEditor({
     };
   }, []);
 
+  const program = programOfKind(session?.kind ?? start.kind ?? "");
+  const scheduled = program !== null && !PROGRAMS[program].lecture;
+  const season = session?.season ?? start.season;
+  const programKind = program && PROGRAMS[program].kind;
+  const stored = session?.number;
+  useEffect(() => {
+    if (!scheduled || !programKind || !season) return;
+    let cancelled = false;
+    void getSchedule(programKind, season).then((result) => {
+      if (cancelled || !result.ok) return;
+      setSchedule(result.data);
+      const row = draftRows(result.data).find((one) => one.number === stored);
+      if (row) setPeople(row.people);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduled, programKind, season, stored]);
+  const tracks = schedule?.tracks ?? [];
+  // The presenters of one session, once it is known who they are.
+  const places =
+    !scheduled || weeks !== null || (season && !schedule)
+      ? []
+      : tracks.length
+        ? tracks
+        : [NO_TRACK];
+
   const chosen = kinds.find((row) => row.code === kind);
   // On a program's page the kind is known before the list of kinds is.
   const numbered = session ? session.number !== null : (chosen?.numbered ?? start.kind === kind);
@@ -68,21 +112,53 @@ export function SessionEditor({
   const moved =
     session && date ? Math.round((Date.parse(date) - Date.parse(session.date)) / DAY_MS) : 0;
 
+  /** What schedule.set is given for this session's presenters, when they changed. */
+  const presenterRows = (own: number, day: string) => {
+    const row = (one: number, who: Record<string, Person[]>): DraftRow => ({
+      number: one,
+      date: day,
+      note: "",
+      people: who,
+      gone: false,
+    });
+    const before = schedule && draftRows(schedule).find((one) => one.number === stored);
+    return places.length
+      ? changedRows([row(own, before?.people ?? {})], [row(own, people)], tracks)
+      : [];
+  };
+
   const add = async (): Promise<EditOutcome> => {
-    const first = numbered ? Number(number) || (await nextNumber(kind, date)) : null;
+    const first = numbered ? Number(number) || (await nextNumber(kind, date)) : 0;
+    const args = {
+      kind,
+      ...(numbered
+        ? { from: date, weeks: Number(weeks ?? 1), start_number: first }
+        : { dates: [date], title: title.trim() }),
+      ...(!numbered && until ? { ends_on: until } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    };
+    const presenters = numbered ? presenterRows(first, date) : [];
+    // With presenters the session and its talks are one step of schedule.set, in the season
+    // the calendar gives the day, which a dry run says (and refuses a number already there).
     const result = await runOp<{ sessions: { run_season: string | null; season: string }[] }>(
       "sessions.add",
-      {
-        kind,
-        ...(numbered ? { from: date, weeks: Number(weeks) || 1, start_number: first } : {}),
-        ...(numbered ? {} : { dates: [date], title: title.trim() }),
-        ...(!numbered && until ? { ends_on: until } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
-      },
+      { ...args, ...(presenters.length ? { dry_run: true } : {}) },
     );
     if (!result.ok) return result.message;
     const made = result.data.sessions[0];
-    await onSaved({ season: made?.run_season ?? made?.season });
+    const into = made?.run_season ?? made?.season;
+    if (presenters.length) {
+      const saved = await runOp("schedule.set", {
+        season: into,
+        kind,
+        rows: [
+          { number: first, date, ...(note.trim() ? { note: note.trim() } : {}) },
+          ...presenters,
+        ],
+      });
+      if (!saved.ok) return saved.message;
+    }
+    await onSaved({ season: into });
     return null;
   };
 
@@ -95,12 +171,21 @@ export function SessionEditor({
       ...(!numbered && until !== (current.until ?? "") ? { ends_on: until } : {}),
       ...(moved && !following ? { date } : {}),
     };
+    const presenters = current.number ? presenterRows(current.number, current.date) : [];
+    if (presenters.length) {
+      const result = await runOp("schedule.set", {
+        season: current.season,
+        kind: current.kind,
+        rows: presenters,
+      });
+      if (!result.ok) return result.message;
+    }
     if (moved && following) {
       // This one and those after it, by the same number of days, in one step.
-      const schedule = await getSchedule(current.kind, current.season);
-      if (!schedule.ok) return schedule.message;
+      const whole = await getSchedule(current.kind, current.season);
+      if (!whole.ok) return whole.message;
       const numbers = new Set(
-        schedule.data.rows.map((row) => row.number).filter((n) => n >= current.number!),
+        whole.data.rows.map((row) => row.number).filter((n) => n >= current.number!),
       );
       const result = await runOp("sessions.update", {
         season: current.season,
@@ -123,6 +208,7 @@ export function SessionEditor({
     if (!numbered && !title.trim()) return "이름을 적어 주세요.";
     if (!date) return "날짜를 골라 주세요.";
     if (numbered && session && !(Number(number) >= 1)) return "회차를 1 이상으로 적어 주세요.";
+    if (weeks !== null && !(Number(weeks) >= 2)) return "추가할 회차 수를 2 이상으로 적어 주세요.";
     if (!numbered && until && until <= date) {
       return "종료일은 시작일보다 뒤여야 합니다. 하루 일정이면 비워 주세요.";
     }
@@ -186,7 +272,7 @@ export function SessionEditor({
       {numbered ? (
         <div className="grid grid-cols-2 gap-4 max-sm:gap-3">
           <TextField
-            label={session ? "회차" : "시작 회차"}
+            label={weeks === null ? "회차" : "시작 회차"}
             type="number"
             min={1}
             inputMode="numeric"
@@ -195,7 +281,7 @@ export function SessionEditor({
             onChange={(event) => setNumber(event.target.value)}
           />
           <TextField
-            label={session ? "날짜" : "첫 날짜"}
+            label={weeks === null ? "날짜" : "첫 날짜"}
             type="date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
@@ -227,17 +313,15 @@ export function SessionEditor({
           </div>
         </>
       ) : null}
-      {numbered && !session ? (
-        <TextField
-          label="매주 반복 (회)"
-          type="number"
-          min={1}
-          max={52}
-          inputMode="numeric"
-          value={weeks}
-          onChange={(event) => setWeeks(event.target.value)}
+      {places.map((place) => (
+        <PeopleInput
+          key={place}
+          label={place ? `${place} 발표자` : "발표자"}
+          guests
+          value={people[place] ?? []}
+          onChange={(next) => setPeople((all) => ({ ...all, [place]: next }))}
         />
-      ) : null}
+      ))}
       {kind ? (
         <TextField
           label="비고 (선택)"
@@ -246,6 +330,28 @@ export function SessionEditor({
           placeholder="예: 뒤풀이"
           onChange={(event) => setNote(event.target.value)}
         />
+      ) : null}
+      {numbered && !session ? (
+        <div className="grid gap-4">
+          <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">
+            <Checkbox
+              checked={weeks !== null}
+              onChange={(event) => setWeeks(event.target.checked ? "2" : null)}
+            />
+            매주 여러 회차를 한 번에 추가
+          </label>
+          {weeks !== null ? (
+            <TextField
+              label="추가할 회차 수"
+              type="number"
+              min={2}
+              max={52}
+              inputMode="numeric"
+              value={weeks}
+              onChange={(event) => setWeeks(event.target.value)}
+            />
+          ) : null}
+        </div>
       ) : null}
       {numbered && moved ? (
         <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">

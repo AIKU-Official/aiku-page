@@ -128,7 +128,7 @@ export function ScheduleEditor({
 
   return (
     <EditorPeek
-      title="일정표 수정"
+      title="일정표 전체 수정"
       about={`${season} ${label}`}
       width="max-w-[1240px]"
       onSave={save}

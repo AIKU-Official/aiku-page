@@ -14,6 +14,7 @@ import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { useCan } from "@/lib/ops/client";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { editableSession } from "@/lib/studio/session-edits";
 import { presentersWrite, talksOpen } from "@/lib/studio/session-page";
 
 import { SessionFace } from "./SessionFace";
@@ -114,16 +115,7 @@ export function OpenedSession({
       {form}
       {editing === "session" ? (
         <SessionEditor
-          session={{
-            id: session.id,
-            kind: PROGRAMS[slug].kind,
-            title: session.title,
-            number: session.number,
-            date: session.date,
-            until: session.until,
-            note: session.note,
-            season: session.season,
-          }}
+          session={editableSession(slug, session)}
           onSaved={({ removed = false }) => onEdited(removed)}
           onClose={() => setEditing(null)}
         />
