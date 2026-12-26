@@ -22,10 +22,12 @@ type OpenedProps = {
   now: string;
   /** The session as it stands after the member changed their talk. */
   onChange: (session: ProgramSession) => void;
+  /** Opened over the list of sessions rather than on its own page. */
+  peek?: boolean;
 };
 
 /**
- * A session on its own page, the one template of every program's sessions
+ * A session opened, over its list or on its own page, the one template of every program's sessions
  * (PROGRAMS.sessionPage). Where the run has tracks (Momentum), a choice of
  * track at the top narrows the page to that track's talks and where a talk
  * is added. Where members write the page (session_kinds
@@ -34,7 +36,7 @@ type OpenedProps = {
  * talks is the button to add one, while talks are taken.
  */
 export function OpenedSession(props: OpenedProps) {
-  const [track, chooseTrack] = useSessionTrack(props.slug, props.session);
+  const [track, chooseTrack] = useSessionTrack(props.slug, props.session, !props.peek);
   const picker = <TrackPicker session={props.session} track={track} onChoose={chooseTrack} />;
   if (!presentersWrite(props.session)) {
     const { slug, session, now } = props;

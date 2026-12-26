@@ -24,7 +24,7 @@ import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/prog
  * (Momentum) puts each track in its own column on a card, in the run's order,
  * so it grows sideways rather than down. The card and the session's own page
  * both render this; with `onOpen` the number is a button whose click layer
- * covers the whole card. `opened` is the session's own page, where there is
+ * covers the whole card. `opened` is the session unfolded from its card or on its own page, where there is
  * room to read: its number, names and titles are larger there, with each
  * presenter's tags, and the talks of a run with tracks are those of `track`,
  * or all of them under a heading per track; `picker` goes between the number

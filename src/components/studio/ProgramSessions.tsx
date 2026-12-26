@@ -5,15 +5,18 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { getProgramSessions } from "@/actions/studio";
+import { CenterPeek } from "@/components/ui/CenterPeek";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { useCardPeek } from "@/components/ui/use-card-peek";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor, sessionsSoFar } from "@/lib/studio/timeline";
 import { useToday } from "@/lib/studio/use-today";
 
+import { OpenedSession } from "./OpenedSession";
 import { ProgramSchedule } from "./ProgramSchedule";
 import { SeasonPart } from "./SeasonPart";
 import { SessionFace } from "./SessionFace";
@@ -60,12 +63,12 @@ function ProgramList({
 }) {
   const router = useRouter();
   const now = useToday();
-  // The sessions as they stand after the member saved their own talk in the schedule.
+  // The sessions as they stand after the member saved their own talk, in the schedule or an opened card.
   const [changed, setChanged] = useState<Record<string, ProgramSession>>({});
   const sessions = loaded.map((session) => changed[session.id] ?? session);
-  const { openForm, form } = useTalkUpload(sessions, (session) =>
-    setChanged((all) => ({ ...all, [session.id]: session })),
-  );
+  const change = (session: ProgramSession) =>
+    setChanged((all) => ({ ...all, [session.id]: session }));
+  const { openForm, form } = useTalkUpload(sessions, change);
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -134,6 +137,7 @@ function ProgramList({
                 session={session}
                 now={now}
                 marked={marked === sessionAnchor(session.date)}
+                onChange={change}
               />
             ))}
           </ol>
@@ -192,45 +196,96 @@ function ProgramList({
   );
 }
 
+/** Padding of a session card, and of the card's face at the start of the panel, so one turns into the other. */
+const cardPadding = "p-5 max-sm:p-4";
+const cardGrid = "grid grid-cols-1 content-start gap-4";
+
 /**
- * One session as a card. Where the program's sessions have their own page
- * (PROGRAMS.sessionPage: Seminar, Momentum), the card opens it, on every
- * screen; DeepIntoDeep's cards open nothing for now.
+ * One session as a card. Where the program's sessions open (PROGRAMS
+ * .sessionPage: Seminar, Momentum), the card unfolds into the session, a panel
+ * wider than the site's others since its talks need the room; phones open the
+ * session's own page, as project and member cards do. DeepIntoDeep's cards
+ * open nothing for now.
  */
 function SessionCard({
   slug,
   session,
   now,
   marked,
+  onChange,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
   now: string;
   marked: boolean;
+  /** The session as it stands after the member changed their talk in the panel. */
+  onChange: (session: ProgramSession) => void;
 }) {
-  const router = useRouter();
   const opens = PROGRAMS[slug].sessionPage;
+  const href = sessionHref(slug, session.id);
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLLIElement>(href);
   return (
-    <li
-      id={sessionAnchor(session.date)}
-      className={clsx(
-        // One column at the card's own width, so a long title or keyword wraps or is cut short
-        // rather than pushing the date and the download buttons out of the card.
-        "relative grid grid-cols-1 content-start gap-4 rounded-card border bg-surface p-5 transition-[translate,box-shadow,background-color,border-color] duration-200 max-sm:p-4",
-        opens &&
-          "hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
-        marked
-          ? "border-green-400 bg-green-50 duration-700"
-          : clsx("border-line", opens && "hover:border-line-strong"),
-      )}
-    >
-      <SessionFace
-        slug={slug}
-        session={session}
-        now={now}
-        onOpen={opens ? () => router.push(sessionHref(slug, session.id)) : undefined}
-      />
-    </li>
+    <>
+      <li
+        ref={card}
+        id={sessionAnchor(session.date)}
+        className={clsx(
+          // One column at the card's own width, so a long title or keyword wraps or is cut short
+          // rather than pushing the date and the download buttons out of the card.
+          "relative rounded-card border bg-surface transition-[translate,box-shadow,background-color,border-color] duration-200",
+          cardGrid,
+          cardPadding,
+          opens &&
+            "hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
+          marked
+            ? "border-green-400 bg-green-50 duration-700"
+            : clsx("border-line", opens && "hover:border-line-strong"),
+          // While open, the panel is this card: the original steps out of view.
+          open && "invisible",
+        )}
+      >
+        <SessionFace
+          slug={slug}
+          session={session}
+          now={now}
+          onOpen={opens ? openCard : undefined}
+        />
+      </li>
+
+      {open ? (
+        <CenterPeek
+          label={`${session.season} ${PROGRAMS[slug].label} ${session.title}`}
+          onClose={close}
+          origin={origin}
+          expandHref={href}
+          width="max-w-[1240px]"
+          // At the end of <body> the panel is outside the page's accent scope, so it takes its own.
+          className={clsx(
+            PROGRAMS[slug].tone.scope,
+            "relative min-h-[min(60dvh,34rem)] border border-line p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+          )}
+        >
+          {/* The card as it was, there at the start so the panel begins as the card, then faded out. */}
+          {size ? (
+            <div
+              data-peek-origin-only
+              inert
+              style={size}
+              className={clsx(
+                "pointer-events-none absolute -top-px -left-px border border-transparent",
+                cardGrid,
+                cardPadding,
+              )}
+            >
+              <SessionFace slug={slug} session={session} now={now} />
+            </div>
+          ) : null}
+          <article data-peek-panel-only className={cardGrid}>
+            <OpenedSession slug={slug} session={session} now={now} onChange={onChange} peek />
+          </article>
+        </CenterPeek>
+      ) : null}
+    </>
   );
 }
 

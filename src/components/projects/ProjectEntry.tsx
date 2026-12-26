@@ -1,8 +1,6 @@
 "use client";
 
 import clsx from "clsx";
-import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
 
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -13,7 +11,7 @@ import { PersonNames } from "./PersonName";
 import { ProjectBody } from "./ProjectBody";
 import { ProjectResources } from "./ProjectResources";
 import { RANK_TONES, RankPill } from "@/components/ui/ranks";
-import { isPhone } from "@/lib/ui/viewport";
+import { useCardPeek } from "@/components/ui/use-card-peek";
 
 function Heading({ period, awardRank }: Pick<Project, "period" | "awardRank">) {
   return (
@@ -93,24 +91,8 @@ export function ProjectFace({ project, onOpen }: { project: Project; onOpen?: ()
 /** A project card. Clicking it unfolds the card into the full write-up. */
 export function ProjectEntry({ project }: { project: Project }) {
   const { id, title, awardRank } = project;
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const card = useRef<HTMLElement>(null);
-  const cardRect = useCallback(() => card.current?.getBoundingClientRect(), []);
-
-  // Size of the card when it was opened: the tint in the panel covers exactly that.
-  const [tintSize, setTintSize] = useState<{ width: number; height: number } | null>(null);
-  const router = useRouter();
-  const openPanel = () => {
-    // Phones get the project's own page: a panel over a small screen is just a page without an address.
-    if (isPhone()) {
-      router.push(`/projects/${id}`);
-      return;
-    }
-    const rect = card.current?.getBoundingClientRect();
-    setTintSize(rect ? { width: rect.width, height: rect.height } : null);
-    setOpen(true);
-  };
+  // `size` is the card's when it was opened: the tint in the panel covers exactly that.
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>(`/projects/${id}`);
 
   return (
     <>
@@ -125,23 +107,23 @@ export function ProjectEntry({ project }: { project: Project }) {
           open && "invisible",
         )}
       >
-        <ProjectFace project={project} onOpen={openPanel} />
+        <ProjectFace project={project} onOpen={openCard} />
       </article>
 
       {open ? (
         <CenterPeek
           label={title}
           onClose={close}
-          origin={cardRect}
+          origin={origin}
           expandHref={`/projects/${id}`}
           className={clsx("relative isolate border border-line", cardPadding)}
         >
           {/* A prize card's tint: there at the start so the panel matches the card, then faded out. */}
-          {awardRank && tintSize ? (
+          {awardRank && size ? (
             <div
               data-peek-origin-only
               aria-hidden="true"
-              style={tintSize}
+              style={size}
               className={clsx(
                 "pointer-events-none absolute top-0 left-0 -z-10 rounded-card",
                 RANK_TONES[awardRank].card,

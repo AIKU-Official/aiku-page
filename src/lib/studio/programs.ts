@@ -43,8 +43,8 @@ export const PROGRAMS: Record<
      */
     wide: boolean;
     /**
-     * Its sessions have their own page, which a card opens on every screen
-     * (Seminar, Momentum). It is one template for every program: the talks,
+     * Its sessions open (Seminar, Momentum): a card unfolds into a panel, with
+     * a page of its own behind it, which phones open instead. It is one template for every program: the talks,
      * a choice of track where the run has tracks (Momentum from 26-여름), and
      * where the kind's pages are written by members
      * (session_kinds.members_write) each presenter's own form.

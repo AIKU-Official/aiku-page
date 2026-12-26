@@ -36,40 +36,53 @@ type Lane = {
   accent: string;
 };
 
-/** The society's events, one lane each, shown when there is one in view. */
 const EVENT_TONE = {
   tone: "bg-violet-100 text-violet-800 border-violet-800/20",
   accent: "bg-violet-800/60",
 };
-const EVENT_LANES: Lane[] = [
-  { holds: (event) => event.program === "networkingday", label: "Networking Day", ...EVENT_TONE },
-  { holds: (event) => event.program === "aikuthon", label: "AIKUTHON", ...EVENT_TONE },
-  { holds: (event) => event.program === "conference", label: "Conference", ...EVENT_TONE },
-];
 
 // One lane per program the member's Dashboard shows, in the order a week runs,
-// then the rest of the calendar, named as on the Dashboard's cards.
-const lanesFor = (programs: readonly ProgramSlug[], events: StudioEvent[]): Lane[] => [
-  ...programs.map((slug) => ({
-    holds: (event: StudioEvent) => event.kind === PROGRAMS[slug].kind,
+// then Networking Day, Others for whatever has no lane of its own (AIKUTHON,
+// Conference), and the university's dates and notices. Networking Day and
+// Others are there only when they have an entry.
+const lanesFor = (programs: readonly ProgramSlug[], events: StudioEvent[]): Lane[] => {
+  const programLanes: Lane[] = programs.map((slug) => ({
+    holds: (event) => event.kind === PROGRAMS[slug].kind,
     label: dashboardLabel(slug, programs),
     tone: PROGRAMS[slug].tone.chip,
     accent: PROGRAMS[slug].tone.accent,
-  })),
-  ...EVENT_LANES.filter((lane) => events.some(lane.holds)),
-  {
-    holds: (event) => event.kind === "academic" || event.kind === "holiday",
-    label: "학사일정",
-    tone: "bg-danger-soft text-danger border-danger/20",
-    accent: "bg-danger/60",
-  },
-  {
-    holds: (event) => event.kind === "notice",
-    label: "공지",
-    tone: "bg-gray-100 text-gray-800 border-gray-800/20",
-    accent: "bg-gray-800/60",
-  },
-];
+  }));
+  const networking: Lane = {
+    holds: (event) => event.program === "networkingday",
+    label: "Networking Day",
+    ...EVENT_TONE,
+  };
+  const calendarLanes: Lane[] = [
+    {
+      holds: (event) => event.kind === "academic" || event.kind === "holiday",
+      label: "학사일정",
+      tone: "bg-danger-soft text-danger border-danger/20",
+      accent: "bg-danger/60",
+    },
+    {
+      holds: (event) => event.kind === "notice",
+      label: "공지",
+      tone: "bg-gray-100 text-gray-800 border-gray-800/20",
+      accent: "bg-gray-800/60",
+    },
+  ];
+  const named = [...programLanes, networking, ...calendarLanes];
+  const others: Lane = {
+    holds: (event) => !named.some((lane) => lane.holds(event)),
+    label: "Others",
+    ...EVENT_TONE,
+  };
+  return [
+    ...programLanes,
+    ...[networking, others].filter((lane) => events.some(lane.holds)),
+    ...calendarLanes,
+  ];
+};
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_WIDTH = 76; // px: room for "16회" or a short title on one day
 /** Room before today when the timeline opens on it, so its mark is not under the fade. */

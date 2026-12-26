@@ -102,7 +102,7 @@ export function AccountMenu({
             {label}
           </Link>
         ))}
-        <ThemeChoices className="my-1.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
+        <ThemeChoices className="my-0.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
         <button
           type="button"
           role="menuitem"
