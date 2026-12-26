@@ -38,10 +38,6 @@
 
 ## 화면
 
-| 프로젝트 목록 | 프로젝트 본문 |
-| --- | --- |
-| <img src="docs/screenshots/projects.png" alt="시즌·수상·태그 필터가 있는 프로젝트 목록" /> | <img src="docs/screenshots/project-detail.png" alt="카드에서 열린 프로젝트 본문" /> |
-
 | Members | 커리큘럼 |
 | --- | --- |
 | <img src="docs/screenshots/members.png" alt="등급과 기수로 걸러 보는 회원 명단" /> | <img src="docs/screenshots/curriculum.png" alt="2-Track 커리큘럼" /> |
