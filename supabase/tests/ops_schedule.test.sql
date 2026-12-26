@@ -131,7 +131,7 @@ select is((select t ->> 'title' from jsonb_array_elements(ops.talks_list('000000
 
 select lives_ok($$ select ops.history_undo('00000000-0000-4000-8000-0000000000a1', jsonb_build_object('batch',
   (select b ->> 'id' from jsonb_array_elements(ops.history_list('00000000-0000-4000-8000-0000000000a1',
-      '{"limit":5}') -> 'batches') b where b ->> 'summary' = 'schedule.set: 98-2 세미나 일정표 1회, 3회' limit 1))) $$,
+      '{"limit":5}') -> 'batches') b where b ->> 'summary' = 'schedule.set: 98-2 Seminar 일정표 1회, 3회' limit 1))) $$,
   'history.undo: takes back a reordered schedule whole');
 select is(pg_temp.line('98-2', '세미나', 1) || ' ' || pg_temp.line('98-2', '세미나', 3),
   '2098-09-04 ["테스트회원", "테스트발표"] 2098-09-25 [] ["외부발표자"]', 'history.undo: everyone is back in their place');

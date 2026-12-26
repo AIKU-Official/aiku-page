@@ -38,7 +38,7 @@ export default function ActivitiesPage() {
               label="Momentum"
               title="직급별로 진행하는 논문 리뷰"
             >
-              주니어 Momentum과 시니어 Momentum으로 나뉘어 매주 진행되는 논문 리뷰 세션입니다.
+              Junior Momentum과 Senior Momentum으로 나뉘어 매주 진행되는 논문 리뷰 세션입니다.
               딥러닝이 어떻게 쓰이는지 폭넓게 다루는 Seminar와 달리, 논문 내용 자체에 집중하는 보다
               학술적인 세션입니다. 주니어와 시니어 모두 돌아가며 발표를 맡습니다.
             </ActivityRow>
@@ -65,6 +65,17 @@ export default function ActivitiesPage() {
             </ActivityRow>
 
             <ActivityRow
+              id="activity-conference"
+              label="Conference"
+              title="한 학기의 활동을 공개하는 가장 큰 행사"
+            >
+              학기 말에 열리는 정기 Conference는 AIKU의 한 학기를 정리하는 자리로, 그동안의
+              정기·비정기 행사를 소개하고 주니어와 시니어 Project의 결과를 발표합니다. 지도
+              교수님들과 전 학회원들의 평가를 종합해 우수 프로젝트를 시상하며, 학회원뿐만 아니라
+              외부에도 공개되는 AIKU의 가장 큰 행사입니다.
+            </ActivityRow>
+
+            <ActivityRow
               id="activity-study"
               label="Study"
               title="관심 분야를 함께 공부하는 자율 학술 활동"
@@ -78,20 +89,18 @@ export default function ActivitiesPage() {
 
       <Section soft>
         <div className="site-container">
-          <SectionHead eyebrow="Events" title="Conference와 대회">
-            정기 Conference와 AIKUTHON에는 모든 학회원이, JUNIORTHON에는 모든 주니어가 참가합니다.
+          <SectionHead eyebrow="AIKUTHON" title="배운 딥러닝을 겨루는 대회">
+            AIKUTHON에는 모든 학회원이, JUNIORTHON에는 모든 주니어가 참가합니다.
           </SectionHead>
 
           <ActivityList>
             <ActivityRow
-              id="activity-conference"
-              label="Conference"
-              title="한 학기의 활동을 공개하는 가장 큰 행사"
+              id="activity-juniorthon"
+              label="JUNIORTHON"
+              title="주니어 학회원을 위한 대회"
             >
-              학기 말에 열리는 정기 Conference는 AIKU의 한 학기를 정리하는 자리로, 그동안의
-              정기·비정기 행사를 소개하고 주니어와 시니어 Project의 결과를 발표합니다. 지도
-              교수님들과 전 학회원들의 평가를 종합해 우수 프로젝트를 시상하며, 학회원뿐만 아니라
-              외부에도 공개되는 AIKU의 가장 큰 행사입니다.
+              주니어 학회원이 참가하는 대회로, AIKUTHON과 함께 반년마다 한 번씩 열립니다.
+              DeepIntoDeep과 Junior Momentum에서 배운 딥러닝을 팀으로 직접 적용해 봅니다.
             </ActivityRow>
 
             <ActivityRow
@@ -105,12 +114,12 @@ export default function ActivitiesPage() {
             </ActivityRow>
 
             <ActivityRow
-              id="activity-juniorthon"
-              label="JUNIORTHON"
-              title="주니어 학회원을 위한 대회"
+              id="activity-joint-contest"
+              label="협업 대회"
+              title="다른 학회와 함께 여는 데이터톤과 해커톤"
             >
-              주니어 학회원이 참가하는 대회로, AIKUTHON과 함께 반년마다 한 번씩 열립니다.
-              DeepIntoDeep과 주니어 Momentum에서 배운 딥러닝을 팀으로 직접 적용해 봅니다.
+              다른 대학의 딥러닝 학회와 함께 여는 연합 대회입니다. YBIGTA, KUBIG, brAIn, HAI 등과
+              함께 문제를 만들고, 여러 학회의 학회원이 한자리에서 실력을 겨룹니다.
             </ActivityRow>
           </ActivityList>
         </div>
@@ -120,8 +129,7 @@ export default function ActivitiesPage() {
         <div className="site-container">
           <SectionHead eyebrow="Networking Day" title="함께 어울리는 교류 행사">
             Networking Day는 학회원 사이의 친목을 다지고 학회 밖과 교류하는 행사로, 아래와 같은
-            행사가 있습니다. 이 가운데 OT, MT, HAYAKU, Invited Talk는 모든 학회원이 참석하는 필수
-            행사입니다.
+            행사가 있습니다. 이 가운데 OT, MT, HYSKAI, 연사 초청에는 모든 학회원이 참석합니다.
           </SectionHead>
 
           <ActivityList>
@@ -136,8 +144,8 @@ export default function ActivitiesPage() {
             </ActivityRow>
 
             <ActivityRow
-              id="activity-hayaku"
-              label="HAYAKU"
+              id="activity-hyskai"
+              label="HYSKAI (구 HAYAKU)"
               title="연세대학교 YAI, 한양대학교 HAI와 함께하는 연합 Conference"
             >
               AIKU는 연세대학교 YAI, 한양대학교 HAI와 교류관계를 맺고 있으며, 연합 Conference를
@@ -147,7 +155,7 @@ export default function ActivitiesPage() {
 
             <ActivityRow
               id="activity-invited-talk"
-              label="Invited Talk"
+              label="연사 초청"
               title="현업 연구원·개발자 초청 강연"
             >
               현업에서 일하는 연구원과 개발자를 초청해 강연을 듣고, 실무와 연구에 대한 질문을 나누는

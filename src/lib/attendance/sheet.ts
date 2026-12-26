@@ -1,7 +1,5 @@
-import { eventProgram } from "@/lib/activity/event-programs";
-import type { AttendanceKind, AttendanceStatus } from "@/lib/activity/calendar";
+import type { AttendanceStatus } from "@/lib/activity/calendar";
 import { parseSeasonName } from "@/lib/seasons/name";
-import { PROGRAMS, programOfKind } from "@/lib/studio/programs";
 
 // One session's attendance sheet, as the page shows and edits it. Pure, safe to
 // import from client code; who is on a sheet is the database's to say
@@ -42,11 +40,14 @@ export type SheetSession = {
   id: string;
   /** What the page is headed: "Seminar 12회", or an event's own name. */
   label: string;
-  /** Its program by its official name, as the picker lists it: "Seminar", "Networking Day". */
+  /** The activity it belongs to: "Momentum", "Networking Day". */
+  group: string;
+  /** What it is within that, as the picker lists it: "Junior Momentum", "OT". */
   program: string;
   /** What it is called within that: "12회", or an event's own name. */
   name: string;
-  kind: AttendanceKind;
+  /** session_kinds.code. */
+  kind: string;
   /** Where its kind stands among the others (session_kinds.sort_order). */
   order: number;
   date: string;
@@ -59,33 +60,29 @@ export type SheetSession = {
 /**
  * What a session is called on the page: a program's by its number ("Seminar 12회"),
  * an event by its own name, without a season in front ("26-2 OT"), which is chosen
- * beside it. Null for an event that is none of the society's own: it has no sheet.
+ * beside it.
  */
 export function sheetNames(
-  kind: string,
+  program: string,
+  number: number | null,
   title: string,
-): Pick<SheetSession, "label" | "program" | "name"> | null {
-  const slug = programOfKind(kind);
-  if (slug) {
-    const program = PROGRAMS[slug].label;
-    return { program, name: title, label: `${program} ${title}` };
-  }
-  const program = eventProgram(title);
-  if (!program) return null;
+): Pick<SheetSession, "label" | "name"> {
+  if (number) return { name: title, label: `${program} ${title}` };
   const [first, ...rest] = title.split(" ");
   const name = rest.length && parseSeasonName(first) ? rest.join(" ") : title;
-  return { program, name, label: name };
+  return { name, label: name };
 }
 
-/** The programs and kinds of event a season has sheets for, in the site's order. */
-export const programsIn = (sessions: SheetSession[], season: string): string[] => [
-  ...new Set(
-    sessions
-      .filter((session) => session.season === season)
-      .toSorted((a, b) => a.order - b.order)
-      .map((session) => session.program),
-  ),
-];
+/** What a season has sheets for, under the activity each belongs to, in the site's order. */
+export function programsIn(sessions: SheetSession[], season: string) {
+  const groups = new Map<string, Set<string>>();
+  for (const session of sessions
+    .filter((session) => session.season === season)
+    .toSorted((a, b) => a.order - b.order)) {
+    groups.set(session.group, (groups.get(session.group) ?? new Set()).add(session.program));
+  }
+  return [...groups].map(([group, programs]) => ({ group, programs: [...programs] }));
+}
 
 /** The latest session of a season, of the same program where the season has it. Newest first. */
 export const latestIn = (sessions: SheetSession[], season: string, program: string) => {

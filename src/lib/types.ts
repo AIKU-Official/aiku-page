@@ -120,7 +120,8 @@ export type Aikuthon = {
   id: string;
   /** Edition number; null for a joint datathon without one. */
   edition: number | null;
-  kind: "edition" | "joint";
+  /** A regular edition, one for 주니어 (JUNIORTHON), or one held with other societies. */
+  kind: "edition" | "juniorthon" | "joint";
   format: "datathon" | "hackathon";
   name: string;
   /** ISO dates. */

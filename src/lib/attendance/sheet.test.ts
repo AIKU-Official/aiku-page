@@ -117,51 +117,37 @@ describe("sessionToOpen", () => {
 
 describe("sheetNames", () => {
   it("names a program's session by the program and its number", () => {
-    expect(sheetNames("seminar", "17회")).toEqual({
-      program: "Seminar",
-      name: "17회",
-      label: "Seminar 17회",
-    });
-    expect(sheetNames("momentum", "3회")?.label).toBe("Senior Momentum 3회");
+    expect(sheetNames("Seminar", 17, "17회")).toEqual({ name: "17회", label: "Seminar 17회" });
   });
 
-  it("puts an event under its official name, its own without the season", () => {
-    expect(sheetNames("event", "26-2 OT")).toEqual({
-      program: "Networking Day",
-      name: "OT",
-      label: "OT",
-    });
-    expect(sheetNames("event", "9기 OT")?.label).toBe("9기 OT");
-    expect(sheetNames("event", "26-1 NETWORKING DAY (MT)")?.program).toBe("Networking Day");
-    expect(sheetNames("event", "제7회 HAYAKU")?.program).toBe("Networking Day");
-    expect(sheetNames("event", "제13회 AIKUTHON")?.program).toBe("AIKUTHON");
-    expect(sheetNames("event", "HAIKUTHON")?.program).toBe("AIKUTHON");
-  });
-
-  it("has no sheet for a date that is only noted", () => {
-    expect(sheetNames("event", "ICLR Submission Deadline")).toBeNull();
-    expect(sheetNames("event", "7기 리크루팅 서류 접수 마감")).toBeNull();
+  it("keeps an event's own name, without the season", () => {
+    expect(sheetNames("OT", null, "26-2 OT")).toEqual({ name: "OT", label: "OT" });
+    expect(sheetNames("OT", null, "9기 OT").label).toBe("9기 OT");
   });
 });
 
 describe("the picker's steps", () => {
-  const session = (id: string, season: string, program: string, order: number) =>
-    ({ id, season, program, order }) as SheetSession;
+  const session = (id: string, season: string, program: string, order: number, group = program) =>
+    ({ id, season, program, order, group }) as SheetSession;
   const sessions = [
-    session("ot", "26-2", "Networking Day", 5),
+    session("ot", "26-2", "OT", 5, "Networking Day"),
+    session("mt", "26-2", "MT", 6, "Networking Day"),
     session("s17", "26-2", "Seminar", 1),
     session("s16", "26-2", "Seminar", 1),
     session("m7", "26-여름", "Senior Momentum", 3),
     session("s7", "26-여름", "Seminar", 1),
   ];
 
-  it("lists a season's programs once each, in the site's order", () => {
-    expect(programsIn(sessions, "26-2")).toEqual(["Seminar", "Networking Day"]);
+  it("lists a season's programs under their activity, once each, in the site's order", () => {
+    expect(programsIn(sessions, "26-2")).toEqual([
+      { group: "Seminar", programs: ["Seminar"] },
+      { group: "Networking Day", programs: ["OT", "MT"] },
+    ]);
   });
 
   it("keeps the program in another season, else opens that season's latest", () => {
     expect(latestIn(sessions, "26-여름", "Seminar")?.id).toBe("s7");
-    expect(latestIn(sessions, "26-여름", "Networking Day")?.id).toBe("m7");
+    expect(latestIn(sessions, "26-여름", "OT")?.id).toBe("m7");
   });
 
   it("opens what has been before what is to come, unless nothing has", () => {

@@ -2,12 +2,11 @@
 
 import { unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
-import { type AttendanceStatus, type AttendanceKind } from "@/lib/activity/calendar";
+import { type AttendanceStatus, type SessionKind } from "@/lib/activity/calendar";
 import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
 import { isOb } from "@/lib/members/studio";
 import { pointsPeriod, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
-import { kindName } from "@/lib/studio/programs";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
@@ -15,7 +14,7 @@ export type ActivitySession = {
   /** ISO date. */
   date: string;
   title: string;
-  kind: AttendanceKind;
+  kind: SessionKind;
   /** The kind's name (session_kinds.label). */
   kindLabel: string;
   status: AttendanceStatus;
@@ -56,16 +55,6 @@ export type MyActivity = {
 };
 
 const RETAKE_THRESHOLD = -5;
-// Order within one day, as the sessions run: lectures, paper reviews, the
-// Seminar, then its after-party.
-const DAY_ORDER: Record<AttendanceKind, number> = {
-  deepintodeep: 0,
-  juniormomentum: 1,
-  momentum: 1,
-  event: 2,
-  seminar: 3,
-  afterparty: 4,
-};
 
 /**
  * A member's attendance and points, for that member or an admin only. The
@@ -97,7 +86,7 @@ export async function getActivity(
       db
         .from("attendance")
         .select(
-          "status, reason, activity_sessions(title, kind, held_on, season_id, session_kinds(label))",
+          "status, reason, activity_sessions(title, kind, held_on, season_id, session_kinds(label, sort_order))",
         )
         .eq("member_id", memberId),
       db
@@ -138,18 +127,21 @@ export async function getActivity(
             semesterOfSeason(mark.activity_sessions.season_id) === semester &&
             mark.activity_sessions.kind !== "afterparty",
         )
+        // Within one day in the order they run: lectures, paper reviews, the Seminar.
+        .sort(
+          (a, b) =>
+            a.activity_sessions.held_on.localeCompare(b.activity_sessions.held_on) ||
+            a.activity_sessions.session_kinds.sort_order -
+              b.activity_sessions.session_kinds.sort_order,
+        )
         .map((mark): ActivitySession => ({
           date: mark.activity_sessions.held_on,
           title: mark.activity_sessions.title,
-          kind: mark.activity_sessions.kind as AttendanceKind,
-          kindLabel: kindName(
-            mark.activity_sessions.kind,
-            mark.activity_sessions.session_kinds.label,
-          ),
+          kind: mark.activity_sessions.kind as SessionKind,
+          kindLabel: mark.activity_sessions.session_kinds.label,
           status: mark.status as AttendanceStatus,
           reason: mark.reason,
-        }))
-        .sort((a, b) => a.date.localeCompare(b.date) || DAY_ORDER[a.kind] - DAY_ORDER[b.kind]);
+        }));
       const entries = earned
         .filter((entry) => semesterOfSeason(entry.season_id) === semester)
         .map((entry) => ({

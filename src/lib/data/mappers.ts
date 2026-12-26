@@ -178,7 +178,7 @@ const eventPeople = (rows: EventPersonRow[]) =>
 export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
   id: row.id,
   edition: row.edition,
-  kind: row.kind === "joint" ? "joint" : "edition",
+  kind: row.kind === "joint" || row.kind === "juniorthon" ? row.kind : "edition",
   format: row.format === "hackathon" ? "hackathon" : "datathon",
   name: row.name,
   startsOn: row.starts_on,

@@ -123,6 +123,7 @@ seasons ──< projects ──< project_members >── members >── generat
         ├─< aikuthons ──< aikuthon_partners (주최·주관·후원), aikuthon_awards ──< aikuthon_award_members
         │              └─< aikuthon_organizers (운영진)
         └─< activity_sessions (학회 일정 전부) ──< attendance >── members
+                 ├── session_kinds >── activity_programs (프로그램 > 종류: Networking Day > OT, MT, HYSKAI …)
                  └─< session_talks ──< session_talk_speakers, session_talk_files (PDF)
 
 members ├── member_profiles      본인이 쓰는 프로필 (공개 여부 선택)
@@ -136,7 +137,7 @@ admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 �
 ```
 
 - **활동 점수·출석**은 본인과 관리자만 조회할 수 있으며, 다른 학회원과 공개 사이트에는 노출되지 않습니다.
-- **프로그램 세션**(DeepIntoDeep, Seminar, 주니어·시니어 Momentum)은 회차 번호가 필수이며 `12회` 형식으로 표기합니다. OT, 개강총회 등의 모임은 행사로 등록합니다.
+- **프로그램 세션**(DeepIntoDeep, Seminar, Junior·Senior Momentum)은 회차 번호가 필수이며 `12회` 형식으로 표기합니다. OT, MT 등 회차가 없는 행사는 Networking Day 아래의 종류로 등록합니다.
 - **가져오기 스크립트**(`scripts/`)는 키 기준으로 갱신하므로 재실행해도 중복이 발생하지 않습니다. 기본 동작은 dry run이며 `--apply`를 지정해야 반영합니다. 원본 데이터에는 개인정보가 포함되므로 `data/`에 보관하고 git에 커밋하지 않습니다.
 
 ```bash

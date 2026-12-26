@@ -34,6 +34,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_programs: {
+        Row: {
+          code: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          code: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          code?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       activity_sessions: {
         Row: {
           created_at: string
@@ -525,6 +543,7 @@ export type Database = {
           id: string
           name: string
           number: number
+          season_id: string | null
           sort_order: number
           updated_at: string
         }
@@ -533,6 +552,7 @@ export type Database = {
           id?: string
           name: string
           number: number
+          season_id?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -541,10 +561,19 @@ export type Database = {
           id?: string
           name?: string
           number?: number
+          season_id?: string | null
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "generations_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       login_attempts: {
         Row: {
@@ -1321,36 +1350,50 @@ export type Database = {
       }
       session_kinds: {
         Row: {
+          aliases: string[]
           code: string
           has_talks: boolean
           has_tracks: boolean
           label: string
           members_write: boolean
+          program: string | null
           runs_in: string | null
           sort_order: number
           takes_attendance: boolean
         }
         Insert: {
+          aliases?: string[]
           code: string
           has_talks?: boolean
           has_tracks?: boolean
           label: string
           members_write?: boolean
+          program?: string | null
           runs_in?: string | null
           sort_order?: number
           takes_attendance?: boolean
         }
         Update: {
+          aliases?: string[]
           code?: string
           has_talks?: boolean
           has_tracks?: boolean
           label?: string
           members_write?: boolean
+          program?: string | null
           runs_in?: string | null
           sort_order?: number
           takes_attendance?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "session_kinds_program_fkey"
+            columns: ["program"]
+            isOneToOne: false
+            referencedRelation: "activity_programs"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       session_talk_files: {
         Row: {
@@ -1542,6 +1585,13 @@ export type Database = {
       calendar_feed_member: { Args: { p_key: string }; Returns: string }
       calendar_feed_renew: { Args: { p_member: string }; Returns: string }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
+      grade_on: {
+        Args: {
+          p_day: string
+          p_member: Database["public"]["Tables"]["members"]["Row"]
+        }
+        Returns: string
+      }
       kind_asks: { Args: { p_grade: string; p_kind: string }; Returns: boolean }
       member_access_level: { Args: { p_member: string }; Returns: string }
       member_todos: { Args: { p_member: string }; Returns: Json }

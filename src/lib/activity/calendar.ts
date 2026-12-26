@@ -2,12 +2,32 @@
 // import from client code.
 
 export type AttendanceStatus = "present" | "excused_late" | "late" | "absent" | "excused_absent";
-/** Sessions attendance is taken for. */
-export type AttendanceKind =
-  "deepintodeep" | "juniormomentum" | "momentum" | "seminar" | "event" | "afterparty";
-/** Every kind of entry on AIKU's calendar: the sessions and the rest of the schedule. */
+/**
+ * Every kind of entry on AIKU's calendar (session_kinds), by the program it belongs
+ * to; their names and which take attendance are in the database.
+ */
 export type SessionKind =
-  AttendanceKind | "conference" | "exchange" | "academic" | "holiday" | "notice";
+  | "deepintodeep"
+  | "juniormomentum"
+  | "momentum"
+  | "seminar"
+  // Networking Day
+  | "networkingday"
+  | "ot"
+  | "mt"
+  | "hyskai"
+  | "invitedtalk"
+  | "homecoming"
+  // AIKUTHON
+  | "juniorthon"
+  | "aikuthon"
+  | "jointcontest"
+  | "conference"
+  // only on the calendar
+  | "afterparty"
+  | "academic"
+  | "holiday"
+  | "notice";
 
 export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
   present: "출석",

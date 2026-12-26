@@ -45,14 +45,10 @@ export async function saveAttendance(input: unknown): Promise<ActionResult<SaveA
   );
 }
 
-/** Takes every mark off the session, so its roll can be called anew. */
+/** Takes the mark off everyone on the sheet, so the roll can be called anew. */
 export async function clearAttendance(input: unknown): Promise<ActionResult<Sheet>> {
   return adminAction({ schema: idSchema, input }, async (session, _, admin) => {
-    await runOperation(admin.memberId, "attendance.clear", {
-      session,
-      all: true,
-      include_ob: true,
-    });
+    await runOperation(admin.memberId, "attendance.take", takeArgs(session, {}));
     revalidatePath("/attendance");
     return { message: "", data: await loadSheet(admin.memberId, session) };
   });

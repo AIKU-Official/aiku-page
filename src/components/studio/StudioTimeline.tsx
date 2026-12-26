@@ -29,31 +29,42 @@ import {
   weekStart,
 } from "@/lib/studio/timeline";
 
-type Lane = { kinds: StudioEvent["kind"][]; label: string; tone: string; accent: string };
+type Lane = {
+  holds: (event: StudioEvent) => boolean;
+  label: string;
+  tone: string;
+  accent: string;
+};
+
+/** The society's events, one lane each, shown when there is one in view. */
+const EVENT_TONE = {
+  tone: "bg-violet-100 text-violet-800 border-violet-800/20",
+  accent: "bg-violet-800/60",
+};
+const EVENT_LANES: Lane[] = [
+  { holds: (event) => event.program === "networkingday", label: "Networking Day", ...EVENT_TONE },
+  { holds: (event) => event.program === "aikuthon", label: "AIKUTHON", ...EVENT_TONE },
+  { holds: (event) => event.program === "conference", label: "Conference", ...EVENT_TONE },
+];
 
 // One lane per program the member's Dashboard shows, in the order a week runs,
 // then the rest of the calendar, named as on the Dashboard's cards.
-const lanesFor = (programs: readonly ProgramSlug[]): Lane[] => [
+const lanesFor = (programs: readonly ProgramSlug[], events: StudioEvent[]): Lane[] => [
   ...programs.map((slug) => ({
-    kinds: [PROGRAMS[slug].kind] as StudioEvent["kind"][],
+    holds: (event: StudioEvent) => event.kind === PROGRAMS[slug].kind,
     label: dashboardLabel(slug, programs),
     tone: PROGRAMS[slug].tone.chip,
     accent: PROGRAMS[slug].tone.accent,
   })),
+  ...EVENT_LANES.filter((lane) => events.some(lane.holds)),
   {
-    kinds: ["event", "conference", "exchange", "aikuthon"],
-    label: "행사",
-    tone: "bg-violet-100 text-violet-800 border-violet-800/20",
-    accent: "bg-violet-800/60",
-  },
-  {
-    kinds: ["academic", "holiday"],
+    holds: (event) => event.kind === "academic" || event.kind === "holiday",
     label: "학사일정",
     tone: "bg-danger-soft text-danger border-danger/20",
     accent: "bg-danger/60",
   },
   {
-    kinds: ["notice"],
+    holds: (event) => event.kind === "notice",
     label: "공지",
     tone: "bg-gray-100 text-gray-800 border-gray-800/20",
     accent: "bg-gray-800/60",
@@ -82,7 +93,7 @@ function hrefOf(event: StudioEvent) {
     (slug) => PROGRAMS[slug].kind === event.kind,
   );
   if (program) return `${programHref(program, event.season)}#${sessionAnchor(event.date)}`;
-  if (event.kind === "aikuthon") return "/aikuthon";
+  if (event.program === "aikuthon") return "/aikuthon";
   return null;
 }
 
@@ -102,7 +113,7 @@ export function StudioTimeline({
   programs: readonly ProgramSlug[];
   today: string;
 }) {
-  const lanes = useMemo(() => lanesFor(programs), [programs]);
+  const lanes = useMemo(() => lanesFor(programs, events), [programs, events]);
   const scroller = useRef<HTMLDivElement>(null);
   const { point, follow, hide } = useCursorPoint();
   const [hovered, setHovered] = useState<StudioEvent | null>(null);
@@ -321,7 +332,7 @@ export function StudioTimeline({
 
           {lanes.map((lane, row) =>
             events
-              .filter((event) => lane.kinds.includes(event.kind))
+              .filter((event) => lane.holds(event))
               .map((event) => (
                 <EventPill
                   key={`${event.kind}-${event.date}-${event.title}`}

@@ -23,8 +23,8 @@ insert into public.activity_sessions (id, kind, title, number, held_on) values
   ('00000000-0000-4000-8000-00000000f101', 'seminar', '901회', 901, ops.today() - 15),
   ('00000000-0000-4000-8000-00000000f102', 'seminar', '902회', 902, ops.today() - 3),
   ('00000000-0000-4000-8000-00000000f103', 'seminar', '903회', 903, ops.today() + 20),
-  ('00000000-0000-4000-8000-00000000f104', 'event', '테스트 총회', null, ops.today() + 6),
-  ('00000000-0000-4000-8000-00000000f105', 'event', '테스트 나중', null, ops.today() + 7),
+  ('00000000-0000-4000-8000-00000000f104', 'ot', '테스트 총회', null, ops.today() + 6),
+  ('00000000-0000-4000-8000-00000000f105', 'ot', '테스트 나중', null, ops.today() + 7),
   ('00000000-0000-4000-8000-00000000f106', 'juniormomentum', '901회', 901, ops.today() + 2),
   ('00000000-0000-4000-8000-00000000f107', 'notice', '테스트 공지', null, ops.today() + 1);
 insert into public.session_talks (id, session_id, title, sort_order) values
@@ -47,10 +47,10 @@ as $$
 $$;
 
 select is(pg_temp.todos('00000000-0000-4000-8000-0000000000f1'),
-  'slides seminar 903회 / session event 테스트 총회',
+  'slides seminar 903회 / session ot 테스트 총회',
   'a senior: slides of a coming talk and the week''s event; no past or Junior Momentum session');
 select is(pg_temp.todos('00000000-0000-4000-8000-0000000000f2'),
-  'session juniormomentum 901회 / session event 테스트 총회',
+  'session juniormomentum 901회 / session ot 테스트 총회',
   'a junior: their own Momentum and the week''s event');
 select is(pg_temp.todos('00000000-0000-4000-8000-0000000000f3'), 'slides seminar 903회',
   '활동 OB are asked only for the slides of their own talk');
@@ -59,7 +59,7 @@ select is(public.member_todos('00000000-0000-4000-8000-0000000000f4'), '[]'::jso
 -- Doing each takes it off.
 insert into public.session_talk_files (talk_id, path, name)
 values ('00000000-0000-4000-8000-00000000f204', 'talks/00000000-0000-4000-8000-00000000f204/test.pdf', 'test.pdf');
-select is(pg_temp.todos('00000000-0000-4000-8000-0000000000f1'), 'session event 테스트 총회',
+select is(pg_temp.todos('00000000-0000-4000-8000-0000000000f1'), 'session ot 테스트 총회',
   'slides that went up leave the list');
 
 -- The calendar's keys.

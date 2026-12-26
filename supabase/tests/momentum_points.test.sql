@@ -18,8 +18,8 @@ select results_eq(
 select results_eq(
   $$select label from public.point_rules
     where session_kind in ('juniormomentum', 'momentum') order by sort_order, code$$,
-  $$values ('주니어 모멘텀 무단결석'), ('주니어 모멘텀 무단지각'),
-           ('시니어 모멘텀 무단결석'), ('시니어 모멘텀 무단지각')$$,
+  $$values ('Junior Momentum 무단결석'), ('Junior Momentum 무단지각'),
+           ('Senior Momentum 무단결석'), ('Senior Momentum 무단지각')$$,
   'each rule names its Momentum, Junior first'
 );
 
@@ -36,7 +36,7 @@ values ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000
 select results_eq(
   $$select label, points from public.member_point_entries
     where member_id = '00000000-0000-4000-8000-0000000000f1'$$,
-  $$select '주니어 모멘텀 무단결석', points from public.point_rules where code = 'momentum_absent'$$,
+  $$select 'Junior Momentum 무단결석', points from public.point_rules where code = 'momentum_absent'$$,
   'missing a Junior Momentum session costs what missing a Senior one does'
 );
 

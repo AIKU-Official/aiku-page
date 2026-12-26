@@ -129,14 +129,14 @@ select is(
   '2098-04-23', 'one a week from the first date');
 select is(
   (select result -> 'sessions' -> 0 ->> 'label' from results where step = 'weekly'),
-  '98-1 세미나 1회', 'each session is named by season, program and number');
+  '98-1 Seminar 1회', 'each session is named by season, program and number');
 select ok((select (result ->> 'batch') is not null from results where step = 'weekly'),
   'the answer names the batch to undo it with');
 select is(
   pg_temp.dry_run($$ pg_temp.run('sessions_add',
     '{"kind":"세미나","dates":"2099-03-05","start_number":1,"dry_run":true}') $$)
     -> 'sessions' -> 0 ->> 'label',
-  '99-1 세미나 1회', 'a session in a season not stored yet makes the season and its run');
+  '99-1 Seminar 1회', 'a session in a season not stored yet makes the season and its run');
 
 select throws_ok($$ select pg_temp.run('sessions_add', '{"kind":"seminar","dates":["2098-05-07"]}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a program session without a number is refused');

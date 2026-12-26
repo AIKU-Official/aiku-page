@@ -75,6 +75,7 @@ export const TABLE_GROUPS: { label: string; tone: string; tables: Record<string,
     tone: "bg-violet-100 text-violet-800",
     tables: {
       activity_sessions: "일정",
+      activity_programs: "프로그램",
       session_kinds: "일정 종류",
       program_runs: "프로그램 시즌",
       program_run_tracks: "시즌 트랙",

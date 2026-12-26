@@ -55,9 +55,16 @@ export function SheetPicker({
         disabled={pending}
         onChange={(event) => open(latestIn(sessions, chosen.season, event.target.value)?.id)}
       >
-        {programsIn(sessions, chosen.season).map((program) => (
-          <option key={program}>{program}</option>
-        ))}
+        {programsIn(sessions, chosen.season).map(({ group, programs }) => {
+          const options = programs.map((program) => <option key={program}>{program}</option>);
+          return programs.length === 1 && programs[0] === group ? (
+            options
+          ) : (
+            <optgroup key={group} label={group}>
+              {options}
+            </optgroup>
+          );
+        })}
       </SelectField>
       <div className="relative max-sm:col-span-2">
         {upcoming ? (

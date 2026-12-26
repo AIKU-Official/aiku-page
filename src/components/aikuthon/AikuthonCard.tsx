@@ -53,7 +53,7 @@ export function formatDates(
 /**
  * One AIKUTHON. Every card has the same parts in the same order: date (and,
  * for a joint event held in an edition's place, which edition it replaced),
- * name, task and its field tags, the facts 진행 and 평가, 주최, 주관 and 후원
+ * name (after a sprout for a JUNIORTHON), task and its field tags, the facts 진행 and 평가, 주최, 주관 and 후원
  * when the event had them, 운영 (the people who ran it), then the prizes by
  * rank, the teams sharing a rank separated by "|". A fact that was not
  * recorded shows a dash rather than disappearing.
@@ -86,6 +86,11 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
             {replaces ? <Pill>제{event.edition}회 대체</Pill> : null}
           </div>
           <h3 className="mt-2 text-[1.5rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.1875rem]">
+            {event.kind === "juniorthon" ? (
+              <span role="img" aria-label="JUNIORTHON" title="JUNIORTHON">
+                🌱{" "}
+              </span>
+            ) : null}
             {event.name}
           </h3>
         </div>

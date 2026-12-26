@@ -49,9 +49,9 @@ select throws_ok(
   'a numbered session cannot lose its number'
 );
 
-insert into public.activity_sessions (kind, title, held_on) values ('event', 'OT', '2026-10-01');
+insert into public.activity_sessions (kind, title, held_on) values ('ot', 'OT', '2026-10-01');
 select is(
-  (select title from public.activity_sessions where kind = 'event' and held_on = '2026-10-01' and title = 'OT'),
+  (select title from public.activity_sessions where kind = 'ot' and held_on = '2026-10-01' and title = 'OT'),
   'OT',
   'other calendar entries keep their titles'
 );

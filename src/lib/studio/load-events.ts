@@ -2,7 +2,7 @@ import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
 import type { SessionKind } from "@/lib/activity/calendar";
-import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS, kindName } from "@/lib/studio/programs";
+import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS } from "@/lib/studio/programs";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 
 export type StudioEvent = {
@@ -16,14 +16,23 @@ export type StudioEvent = {
   title: string;
   /** A remark on the session ("뒤풀이"), or null. */
   note: string | null;
-  kind: SessionKind | "aikuthon";
-  /** The kind's name on the site (kindName). */
+  kind: SessionKind;
+  /** The kind's name: "Seminar", "OT", "JUNIORTHON". */
   kindLabel: string;
+  /** The program the kind belongs to (activity_programs.code), or null for the university's dates and notices. */
+  program: string | null;
   /**
    * The season it belongs to: a program session's run season ("26-2" for a
    * July Seminar), else the season of its date. For links to its season.
    */
   season: string;
+};
+
+/** What kind of session each kind of contest (aikuthons.kind) is. */
+const AIKUTHON_KINDS: Record<string, SessionKind> = {
+  edition: "aikuthon",
+  juniorthon: "juniorthon",
+  joint: "jointcontest",
 };
 
 /**
@@ -41,25 +50,27 @@ export async function loadStudioEvents(
   const hidden = new Set<string>(
     PROGRAM_SLUGS.filter((slug) => !programs.includes(slug)).map((slug) => PROGRAMS[slug].kind),
   );
-  const [sessionRows, aikuthonRows] = await Promise.all([
+  const [sessionRows, aikuthonRows, kindRows] = await Promise.all([
     // Everything that starts, or is still running, from the first day on.
     db
       .from("activity_sessions")
       .select(
-        "id, title, note, kind, held_on, ends_on, seasons(name), session_kinds(label), program_runs(seasons(name))",
+        "id, title, note, kind, held_on, ends_on, seasons(name), session_kinds(label, program), program_runs(seasons(name))",
       )
       .or(`held_on.gte.${from},ends_on.gte.${from}`)
       .lte("held_on", until),
     db
       .from("aikuthons")
-      .select("id, name, starts_on, ends_on, seasons(name)")
+      .select("id, kind, name, starts_on, ends_on, seasons(name)")
       .or(`starts_on.gte.${from},ends_on.gte.${from}`)
       .lte("starts_on", until),
+    db.from("session_kinds").select("code, label").eq("program", "aikuthon"),
   ]);
   // After-parties belong to the Seminar before them; they are not their own event.
   const sessions = (unwrap(sessionRows) ?? []).filter(
     (row) => row.kind !== "afterparty" && !hidden.has(row.kind),
   );
+  const names = new Map((unwrap(kindRows) ?? []).map((row) => [row.code, row.label]));
   return [
     ...sessions.map((row) => ({
       id: row.id,
@@ -68,21 +79,31 @@ export async function loadStudioEvents(
       title: row.title,
       note: row.note,
       kind: row.kind as SessionKind,
-      kindLabel: kindName(row.kind, row.session_kinds.label),
+      kindLabel: row.session_kinds.label,
+      program: row.session_kinds.program,
       season: row.program_runs?.seasons.name ?? row.seasons.name,
     })),
     // An AIKUTHON that attendance was taken for is already a session that day.
     ...(unwrap(aikuthonRows) ?? [])
-      .filter((row) => !sessions.some((s) => s.kind === "event" && s.held_on === row.starts_on))
-      .map((row) => ({
-        id: row.id,
-        date: row.starts_on,
-        until: row.ends_on && row.ends_on > row.starts_on ? row.ends_on : null,
-        title: row.name,
-        note: null,
-        kind: "aikuthon" as const,
-        kindLabel: "AIKUTHON",
-        season: row.seasons.name,
-      })),
+      .filter(
+        (row) =>
+          !sessions.some(
+            (s) => s.session_kinds.program === "aikuthon" && s.held_on === row.starts_on,
+          ),
+      )
+      .map((row) => {
+        const kind = AIKUTHON_KINDS[row.kind] ?? "aikuthon";
+        return {
+          id: row.id,
+          date: row.starts_on,
+          until: row.ends_on && row.ends_on > row.starts_on ? row.ends_on : null,
+          title: row.name,
+          note: null,
+          kind,
+          kindLabel: names.get(kind) ?? "AIKUTHON",
+          program: "aikuthon",
+          season: row.seasons.name,
+        };
+      }),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko"));
 }

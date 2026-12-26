@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { unwrap } from "@/lib/actions/admin-action";
-import type { AttendanceKind, AttendanceStatus } from "@/lib/activity/calendar";
+import type { AttendanceStatus } from "@/lib/activity/calendar";
 import { runOperation } from "@/lib/ops/agent";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { todayInKorea } from "@/lib/studio/timeline";
@@ -12,7 +12,7 @@ import { sheetNames, STATUSES, type Sheet, type SheetSession } from "./sheet";
 
 /**
  * Every session so far that has a sheet, and those of the next day that has one,
- * newest first. 뒤풀이 have none: they are not kept here, by the owner's choice.
+ * newest first. 뒤풀이 belong to no program and have none here, by the owner's choice.
  */
 export async function loadSheetSessions(): Promise<SheetSession[]> {
   const today = todayInKorea();
@@ -20,11 +20,10 @@ export async function loadSheetSessions(): Promise<SheetSession[]> {
     await createAdminClient()
       .from("activity_sessions")
       .select(
-        "id, title, kind, held_on, seasons(name), program_runs(seasons(name)), session_kinds!inner(takes_attendance, sort_order), attendance(count)",
+        "id, title, number, kind, held_on, seasons(name), program_runs(seasons(name)), session_kinds!inner(label, takes_attendance, sort_order, activity_programs!inner(name)), attendance(count)",
       )
       .eq("session_kinds.takes_attendance", true)
       .eq("attendance.status", "present")
-      .neq("kind", "afterparty")
       .order("held_on", { ascending: false }),
   );
   const sessions = (rows ?? [])
@@ -33,20 +32,18 @@ export async function loadSheetSessions(): Promise<SheetSession[]> {
         b.held_on.localeCompare(a.held_on) ||
         a.session_kinds.sort_order - b.session_kinds.sort_order,
     )
-    .flatMap((row) => {
-      const names = sheetNames(row.kind, row.title);
-      if (!names) return [];
-      return {
-        id: row.id,
-        ...names,
-        order: row.session_kinds.sort_order,
-        kind: row.kind as AttendanceKind,
-        date: row.held_on,
-        season: row.program_runs?.seasons.name ?? row.seasons.name,
-        taken: (row.attendance[0]?.count ?? 0) > 0,
-        ahead: row.held_on > today,
-      };
-    });
+    .map((row) => ({
+      id: row.id,
+      ...sheetNames(row.session_kinds.label, row.number, row.title),
+      group: row.session_kinds.activity_programs.name,
+      program: row.session_kinds.label,
+      order: row.session_kinds.sort_order,
+      kind: row.kind,
+      date: row.held_on,
+      season: row.program_runs?.seasons.name ?? row.seasons.name,
+      taken: (row.attendance[0]?.count ?? 0) > 0,
+      ahead: row.held_on > today,
+    }));
   const next = sessions.findLast((session) => session.ahead)?.date;
   return sessions.filter((session) => !session.ahead || session.date === next);
 }
@@ -54,15 +51,22 @@ export async function loadSheetSessions(): Promise<SheetSession[]> {
 const person = z.object({ id: z.string(), name: z.string(), generation_number: z.number() });
 const answer = z.object({
   taken: z.boolean(),
-  marks: z.array(person.extend({ status: z.enum(STATUSES), reason: z.string() })),
+  marks: z.array(
+    person.extend({ status: z.enum(STATUSES), reason: z.string(), asked: z.boolean() }),
+  ),
   unmarked: z.array(person),
 });
 
-/** One session's sheet, through attendance.get: the same answer the command and the MCP tool give. */
+/**
+ * One session's sheet, through attendance.get: the same answer the command and the MCP
+ * tool give, with only whom the session asks. Marks of anyone else (활동 OB who came)
+ * stay in the record and are not shown.
+ */
 export async function loadSheet(actor: string, session: string): Promise<Sheet> {
-  const { taken, marks, unmarked } = answer.parse(
+  const { taken, unmarked, ...all } = answer.parse(
     await runOperation(actor, "attendance.get", { session }),
   );
+  const marks = all.marks.filter((mark) => mark.asked);
   return {
     session,
     taken,
