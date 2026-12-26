@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin",
         "/attendance",
+        "/points",
         "/login",
         "/dashboard",
         "/profile",

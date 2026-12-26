@@ -17,8 +17,8 @@ import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
 
 /**
- * Signed-in replacement for the header's Login link: 프로필, 출석부 and 관리자 (for
- * admins), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
+ * Signed-in replacement for the header's Login link: 프로필, 출석부, 활동 점수 and 관리자
+ * (for admins), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
  * a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
@@ -39,6 +39,7 @@ export function AccountMenu({
     ...(account.admin
       ? [
           { href: "/attendance", label: "출석부" },
+          { href: "/points", label: "활동 점수" },
           { href: "/admin", label: "관리자" },
         ]
       : []),

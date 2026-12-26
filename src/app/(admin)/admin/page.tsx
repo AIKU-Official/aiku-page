@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 
 import { SchemaCanvas } from "@/components/admin/canvas/SchemaCanvas";
 import { ChangeHistory } from "@/components/admin/ChangeHistory";
+import { SeasonList } from "@/components/admin/SeasonList";
 import { PageHero } from "@/components/layout/PageHero";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { loadHistory } from "@/lib/admin/history.server";
 import { loadSchema } from "@/lib/admin/schema";
 import { requireAdmin } from "@/lib/auth/session";
+import { loadSeasons } from "@/lib/points/load";
+import { newestFirst } from "@/lib/seasons/name";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 export const metadata: Metadata = {
@@ -16,7 +19,11 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   await requireAdmin("/admin");
-  const [schema, history] = await Promise.all([loadSchema(), loadHistory(createAdminClient())]);
+  const [schema, history, seasons] = await Promise.all([
+    loadSchema(),
+    loadHistory(createAdminClient()),
+    loadSeasons(),
+  ]);
 
   return (
     <>
@@ -28,6 +35,7 @@ export default async function AdminPage() {
       {/* Computers only: below 981px or on a touch screen, the page is a note and nothing else. */}
       <div className="max-lg:hidden pointer-coarse:hidden">
         <SchemaCanvas schema={schema} />
+        <SeasonList seasons={seasons.sort(newestFirst)} />
         <ChangeHistory first={history} />
       </div>
       <section className="site-container hidden py-10 max-lg:block pointer-coarse:block">

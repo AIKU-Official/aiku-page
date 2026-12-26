@@ -1,0 +1,141 @@
+"use client";
+
+import { useState } from "react";
+
+import { SelectField, TextField } from "@/components/admin/ui";
+import { FieldPair } from "@/components/edit/EditFields";
+import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
+import { forgetRoster } from "@/components/edit/PeopleInput";
+import { filledArgs } from "@/components/edit/use-edit-form";
+import { KeywordInput } from "@/components/ui/KeywordInput";
+import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
+import { runOp } from "@/lib/ops/client";
+import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
+
+const NAMES = { max: 100, length: 30 };
+
+/** What adding the next generation changes, from generations.add's dry run. */
+const consequenceOf = (plan: {
+  retired_to_ob: { name: string }[];
+  officers_no_longer_current: { name: string; title: string }[];
+}) =>
+  [
+    plan.retired_to_ob.length
+      ? `${plan.retired_to_ob.length}명이 OB가 됩니다: ${plan.retired_to_ob.map((row) => row.name).join(", ")}.`
+      : "",
+    plan.officers_no_longer_current.length
+      ? `새 직책을 정할 때까지 ${plan.officers_no_longer_current
+          .map((row) => `${row.title} ${row.name}`)
+          .join(", ")}님의 임원 권한이 없어집니다.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/**
+ * People who join, all of one generation at once: members.add. The next generation
+ * can be chosen too and is made first (generations.add), its consequences said as
+ * soon as it is chosen; without names only the generation is made.
+ */
+export function NewMembersEditor({
+  newest,
+  generations,
+  onSaved,
+  onClose,
+}: {
+  newest: number;
+  /** The numbers of those there are, newest first. */
+  generations: number[];
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const next = newest + 1;
+  const [names, setNames] = useState(() => keywordDraft([]));
+  const [generation, setGeneration] = useState(newest);
+  const [grade, setGrade] = useState("junior");
+  const [department, setDepartment] = useState("");
+  const [note, setNote] = useState("");
+  // Made by an earlier try whose members were then refused.
+  const [made, setMade] = useState(false);
+  const fresh = generation === next && !made;
+
+  const choose = async (number: number) => {
+    setGeneration(number);
+    setNote("");
+    if (number !== next || made) return;
+    const plan = await runOp<Parameters<typeof consequenceOf>[0]>("generations.add", {
+      number,
+      dry_run: true,
+    });
+    setNote(plan.ok ? consequenceOf(plan.data) : plan.message);
+  };
+
+  const save = async (): Promise<EditOutcome> => {
+    const list = draftKeywords(names, NAMES);
+    if (!list.length && !fresh) return "추가할 학회원의 이름을 적어 주세요.";
+    if (fresh) {
+      const result = await runOp("generations.add", { number: generation });
+      if (!result.ok) return result.message;
+      setMade(true);
+      onSaved();
+    }
+    if (list.length) {
+      const result = await runOp("members.add", {
+        names: list,
+        generation,
+        grade,
+        ...filledArgs({ department: department.trim() }),
+      });
+      if (!result.ok) return result.message;
+      forgetRoster();
+      onSaved();
+    }
+    return null;
+  };
+
+  return (
+    <EditorPeek title="학회원 추가" onSave={save} onClose={onClose}>
+      <div className="grid gap-2.5">
+        <FieldPair>
+          <SelectField
+            label="가입 기수"
+            value={generation}
+            onChange={(event) => void choose(Number(event.target.value))}
+          >
+            <option value={next}>{made ? `${next}기` : `${next}기 (새 기수)`}</option>
+            {generations.map((number) => (
+              <option key={number} value={number}>
+                {number}기
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="등급"
+            value={grade}
+            onChange={(event) => setGrade(event.target.value)}
+          >
+            {ROSTER_GRADES.map((value) => (
+              <option key={value} value={value}>
+                {ROSTER_GRADE_LABELS[value]}
+              </option>
+            ))}
+          </SelectField>
+        </FieldPair>
+        {fresh && note ? <p className="text-small text-muted">{note}</p> : null}
+      </div>
+      <KeywordInput
+        label={fresh ? "이름 (선택)" : "이름"}
+        value={names}
+        limits={NAMES}
+        placeholder="쉼표나 Enter로 여러 명"
+        onChange={setNames}
+      />
+      <TextField
+        label="학과 (선택)"
+        value={department}
+        placeholder="모두에게 같은 학과로 들어갑니다"
+        onChange={(event) => setDepartment(event.target.value)}
+      />
+    </EditorPeek>
+  );
+}

@@ -15,6 +15,7 @@ import {
   formatDay,
   formatPoints,
 } from "@/lib/activity/calendar";
+import { PointsPanel } from "@/components/points/PointsPanel";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
 import { LockIcon } from "@/components/ui/icons";
@@ -28,12 +29,12 @@ import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
  * member; the records come from a server action that reads the member from
  * the session, so a public profile never carries them.
  */
-export function MyActivity({ memberId }: { memberId: string }) {
+export function MyActivity({ memberId, name }: { memberId: string; name: string }) {
   const account = useMemberAccount();
   const isMe = Boolean(account?.member && account.member.id === memberId);
   // The member themselves, or an admin (a current officer) looking at anyone.
   const allowed = isMe || Boolean(account?.admin);
-  const [state] = useSignedInData(allowed ? memberId : null, (token) =>
+  const [state, , reload] = useSignedInData(allowed ? memberId : null, (token) =>
     getActivity(token, memberId),
   );
   const ob = state.status === "ready" && state.data.ob;
@@ -77,7 +78,12 @@ export function MyActivity({ memberId }: { memberId: string }) {
       ) : (
         <p className="text-small text-muted">이 기간의 출결 기록이 없습니다.</p>
       )}
-      <PointsButton activity={activity} />
+      <PointsButton
+        memberId={memberId}
+        name={name}
+        activity={activity}
+        onChanged={() => void reload()}
+      />
     </section>
   );
 }
@@ -143,7 +149,17 @@ function SessionDetail({ session }: { session: ActivitySession }) {
 }
 
 /** The total on a button that opens the entries. */
-function PointsButton({ activity }: { activity: Activity }) {
+function PointsButton({
+  memberId,
+  name,
+  activity,
+  onChanged,
+}: {
+  memberId: string;
+  name: string;
+  activity: Activity;
+  onChanged: () => void;
+}) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -180,64 +196,9 @@ function PointsButton({ activity }: { activity: Activity }) {
           width="max-w-[44rem]"
           className="p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14"
         >
-          <PointsPanel activity={activity} />
+          <PointsPanel memberId={memberId} name={name} points={activity} onChanged={onChanged} />
         </CenterPeek>
       ) : null}
     </>
-  );
-}
-
-function PointsPanel({ activity }: { activity: Activity }) {
-  return (
-    // Fades out early as the panel shrinks back into the button, and in once
-    // it has room, so nothing is cut off at the end of the motion.
-    <div data-peek-panel-only className="grid gap-5">
-      <div>
-        <p className="text-label font-semibold tracking-[0.08em] text-muted uppercase">
-          {activity.semester} 활동 점수
-        </p>
-        <p
-          className={clsx(
-            "mt-1 text-[2rem] leading-tight font-extrabold tabular-nums",
-            activity.total < 0 ? "text-danger" : "text-ink",
-          )}
-        >
-          {formatPoints(activity.total)}점
-        </p>
-        {activity.atRisk ? (
-          <p className="mt-2 rounded-control bg-danger-soft px-3 py-2 text-small text-danger">
-            누적 활동 점수가 -5점 이하라 이번 기간의 재이수 기준에 해당합니다.
-          </p>
-        ) : null}
-      </div>
-      {activity.entries.length ? (
-        <ul className="divide-y divide-soft-line border-y border-soft-line">
-          {activity.entries.map((entry, index) => (
-            <li key={index} className="flex items-baseline gap-3 py-3">
-              <span className="w-12 shrink-0 text-small text-muted tabular-nums">
-                {entry.date ? entry.date.slice(5).replace("-", "/") : ""}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{entry.title}</span>
-                <span className="block text-small text-muted">{entry.label}</span>
-              </span>
-              <span
-                className={clsx(
-                  "shrink-0 font-semibold tabular-nums",
-                  entry.points < 0 ? "text-danger" : "text-green-800",
-                )}
-              >
-                {formatPoints(entry.points)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-small text-muted">이 기간의 활동 점수 기록이 없습니다.</p>
-      )}
-      <p className="text-label text-muted">
-        점수는 두 시즌(한 학기)마다 0점으로 초기화됩니다. 기록이 잘못되었으면 운영진에게 알려주세요.
-      </p>
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { getProfileForViewer, type ProfilePage } from "@/actions/profile";
 import { CenterPeek } from "@/components/ui/CenterPeek";
@@ -28,20 +28,26 @@ export function ProfileModal({
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
-  useEffect(() => {
-    let cancelled = false;
-    void getProfileForViewer(memberId).then((result) => {
-      if (cancelled) return;
+  const read = useCallback(
+    async (stale: () => boolean = () => false) => {
+      const result = await getProfileForViewer(memberId);
+      if (stale()) return;
       setState(
         result.ok
           ? { status: "ready", page: result.data }
           : { status: "error", message: result.message },
       );
-    });
+    },
+    [memberId],
+  );
+  useEffect(() => {
+    let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void read(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [memberId]);
+  }, [read]);
 
   return (
     <CenterPeek
@@ -62,7 +68,7 @@ export function ProfileModal({
       ) : null}
       <div {...(face ? { "data-peek-panel-only": "" } : {})}>
         {state.status === "ready" ? (
-          <ProfileContent {...state.page} />
+          <ProfileContent {...state.page} onSaved={() => void read()} onRemoved={onClose} />
         ) : (
           <p role="status" className="py-16 text-center text-muted">
             {state.status === "loading" ? "프로필을 불러오는 중입니다…" : state.message}

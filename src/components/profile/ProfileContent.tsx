@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
+import { ManageMember } from "@/components/members/ManageMembers";
 import { MemberTags } from "@/components/members/MemberTags";
 import { Avatar } from "@/components/ui/Avatar";
 import {
@@ -65,6 +66,8 @@ export function ProfileContent({
   awards = [],
   aikuthons = [],
   lectures = [],
+  onSaved,
+  onRemoved,
 }: {
   subject: ProfileSubject;
   profile: MemberProfile;
@@ -75,6 +78,9 @@ export function ProfileContent({
   aikuthons?: ProfileAikuthon[];
   /** DeepIntoDeep lectures given, from the session talk records. */
   lectures?: ProfileLecture[];
+  /** After the member was changed or taken off the roster here: a page that loaded this itself reads it again. */
+  onSaved?: () => void;
+  onRemoved?: () => void;
 }) {
   const links = [
     { href: profile.githubUrl, label: "GitHub", Icon: GitHubIcon },
@@ -94,7 +100,15 @@ export function ProfileContent({
           />
           <div className="grid gap-2">
             <div>
-              <h2 className="text-title">{subject.name}</h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-title">{subject.name}</h2>
+                <ManageMember
+                  id={subject.id}
+                  name={subject.name}
+                  onSaved={onSaved}
+                  onRemoved={onRemoved}
+                />
+              </div>
               {subject.department ? (
                 <p className="mt-0.5 text-muted">{subject.department}</p>
               ) : null}
@@ -159,7 +173,7 @@ export function ProfileContent({
           </div>
         ) : null}
 
-        <MyActivity memberId={subject.id} />
+        <MyActivity memberId={subject.id} name={subject.name} />
       </aside>
 
       <div className="grid content-start gap-14 max-lg:gap-10">

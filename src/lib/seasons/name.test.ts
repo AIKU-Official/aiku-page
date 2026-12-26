@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  seasonsAfter,
   newestFirst,
   parseSeasonName,
   pointsPeriod,
@@ -72,5 +73,12 @@ describe("season names and dates", () => {
   it("pairs seasons for points", () => {
     expect(pointsPeriod(2026, "summer")).toEqual({ key: "2026-2", seasons: ["26-여름", "26-2"] });
     expect(pointsPeriod(2026, "1").seasons).toEqual(["26-겨울", "26-1"]);
+  });
+});
+
+describe("seasonsAfter", () => {
+  it("goes on into the next year", () => {
+    expect(seasonsAfter(2026, "2", 4)).toEqual(["27-겨울", "27-1", "27-여름", "27-2"]);
+    expect(seasonsAfter(2027, "winter", 1)).toEqual(["27-1"]);
   });
 });

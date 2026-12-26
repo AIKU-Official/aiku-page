@@ -65,6 +65,17 @@ export const newestFirst = (
   b: { year: number; term: SeasonTerm },
 ) => b.year - a.year || TERMS.indexOf(byTerm(b.term)) - TERMS.indexOf(byTerm(a.term));
 
+/** The `count` seasons that follow one, by name: after 26-2, "27-겨울", "27-1" …. */
+export function seasonsAfter(year: number, term: SeasonTerm, count: number): string[] {
+  const start = TERMS.indexOf(byTerm(term)) + 1;
+  return Array.from({ length: count }, (_, i) =>
+    seasonName(
+      year + Math.floor((start + i) / TERMS.length),
+      TERMS[(start + i) % TERMS.length].term,
+    ),
+  );
+}
+
 /**
  * The two seasons whose attendance and points are counted together and reset
  * together (the society's rule): winter with the 1st term, summer with the

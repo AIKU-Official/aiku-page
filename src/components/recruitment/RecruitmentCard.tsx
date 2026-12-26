@@ -16,6 +16,8 @@ import {
 } from "@/lib/recruitment/phase";
 import { instagramUrl } from "@/lib/site";
 
+import { ManageRecruitment } from "./ManageRecruitment";
+
 /**
  * "open|3": the round's phase and the days to its next step (opening while
  * upcoming, closing while open); one string so React can compare it.
@@ -145,16 +147,19 @@ export function RecruitmentCard({
       )}
     >
       <div>
-        <span className="inline-flex h-8 items-center gap-2 rounded-full bg-surface px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
-          {copy.badge}
-          {copy.countdown ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="font-semibold">{copy.countdown}</span>
-            </>
-          ) : null}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="inline-flex h-8 items-center gap-2 rounded-full bg-surface px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
+            {copy.badge}
+            {copy.countdown ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold">{copy.countdown}</span>
+              </>
+            ) : null}
+          </span>
+          <ManageRecruitment round={round} />
+        </div>
         <h2 className="mt-4">{copy.title}</h2>
         <p className="mt-3 max-w-[640px] text-muted">{copy.body}</p>
       </div>

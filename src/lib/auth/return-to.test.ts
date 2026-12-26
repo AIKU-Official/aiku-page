@@ -30,7 +30,7 @@ describe("safeReturnPath", () => {
 
 describe("isAdminPath", () => {
   it("knows the admins' pages and no others", () => {
-    for (const path of ["/admin", "/attendance", "/attendance?session=x"])
+    for (const path of ["/admin", "/attendance", "/attendance?session=x", "/points"])
       expect(isAdminPath(path)).toBe(true);
     for (const path of ["/", "/administration", "/dashboard", "/attendance-x"])
       expect(isAdminPath(path)).toBe(false);

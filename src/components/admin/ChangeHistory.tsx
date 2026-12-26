@@ -20,6 +20,10 @@ import {
   summarize,
   viewEntry,
 } from "@/lib/admin/history";
+import { runOp, useCan } from "@/lib/ops/client";
+
+/** What is busy while the whole history is being cleared, in place of a batch's id. */
+const CLEARING = "clear";
 
 /**
  * The saves from the canvas and the commands, HISTORY_PAGE at a time: when,
@@ -35,6 +39,9 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const section = useRef<HTMLElement>(null);
+  const can = useCan();
+  // What 모두 비우기 would clear, once asked.
+  const [clearing, setClearing] = useState<{ count: number; from: string } | null>(null);
   // An older page, while one is shown.
   const [older, setOlder] = useState<HistoryPage | null>(null);
   const [turning, setTurning] = useState(false);
@@ -53,6 +60,24 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
       setOlder(null);
     }
     section.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const askClear = async () => {
+    setPageError(null);
+    setBusy(CLEARING);
+    const plan = await runOp<{ count: number; from: string }>("history.clear", { dry_run: true });
+    setBusy(null);
+    if (plan.ok) setClearing(plan.data);
+    else setPageError(plan.message);
+  };
+  const clear = async () => {
+    setClearing(null);
+    setBusy(CLEARING);
+    const result = await runOp("history.clear", {});
+    setBusy(null);
+    if (!result.ok) return setPageError(result.message);
+    setOlder(null);
+    router.refresh();
   };
 
   const revert = async (batch: Batch) => {
@@ -76,13 +101,27 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
       className="site-container grid scroll-mt-14 gap-5 py-12 max-sm:py-8"
       aria-labelledby="change-history-title"
     >
-      <div className="grid gap-1">
-        <h2 id="change-history-title" className="text-heading text-ink">
-          변경 기록
-        </h2>
-        <p className="text-small text-muted">
-          DB 업데이트와 명령으로 바꾼 기록입니다. 되돌리면 그때 바뀐 행이 모두 그 전으로 돌아갑니다.
-        </p>
+      <div className="flex items-end justify-between gap-6">
+        <div className="grid gap-1">
+          <h2 id="change-history-title" className="text-heading text-ink">
+            변경 기록
+          </h2>
+          <p className="text-small text-muted">
+            DB 업데이트, 사이트, 명령으로 바꾼 기록입니다. 되돌리면 그때 바뀐 행이 모두 그 전으로
+            돌아갑니다.
+          </p>
+        </div>
+        {total > 0 && can("history:write") ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            fullWidthOnMobile={false}
+            disabled={busy !== null}
+            onClick={() => void askClear()}
+          >
+            {busy === CLEARING ? "확인하는 중…" : "모두 비우기"}
+          </Button>
+        ) : null}
       </div>
 
       {batches.length === 0 ? (
@@ -183,6 +222,17 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
       />
       {pageError ? <ErrorNotice>{pageError}</ErrorNotice> : null}
 
+      {clearing ? (
+        <ConfirmDialog
+          title="변경 기록을 모두 비울까요?"
+          confirmLabel="모두 비우기"
+          tone="danger"
+          onConfirm={() => void clear()}
+          onCancel={() => setClearing(null)}
+        >
+          {`${clearing.from}부터의 기록 ${clearing.count}건이 영구히 사라집니다. 지금까지 바꾼 내용은 그대로 남지만, 다시는 되돌릴 수 없습니다.`}
+        </ConfirmDialog>
+      ) : null}
       {asking ? (
         <ConfirmDialog
           title="이 변경을 되돌릴까요?"

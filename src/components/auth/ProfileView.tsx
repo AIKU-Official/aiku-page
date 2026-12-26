@@ -9,7 +9,7 @@ import { useMemberAccount } from "@/lib/auth/member";
 /** The signed-in member's own profile, with the way in to editing it. */
 export function ProfileView() {
   const account = useMemberAccount({ eager: true });
-  const [state] = useMyProfile(account);
+  const [state, , reload] = useMyProfile(account);
 
   if (account === undefined) {
     return (
@@ -57,7 +57,7 @@ export function ProfileView() {
   const { profile } = state.data;
   return (
     <div className="grid gap-10 max-sm:gap-8">
-      <ProfileContent {...state.data} />
+      <ProfileContent {...state.data} onSaved={() => void reload()} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-soft-line pt-5">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">

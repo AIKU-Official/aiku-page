@@ -6,6 +6,7 @@ import { type AttendanceStatus, type SessionKind } from "@/lib/activity/calendar
 import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
 import { isOb } from "@/lib/members/studio";
+import { RETAKE_THRESHOLD, toEntry, totalOf } from "@/lib/points/load";
 import { pointsPeriod, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
@@ -27,6 +28,8 @@ export type PointEntry = {
   title: string;
   label: string;
   points: number;
+  /** The point event it was given by hand with, which can be taken back; null for one worked out. */
+  event: string | null;
 };
 
 /** One member's attendance and points for one semester. */
@@ -53,8 +56,6 @@ export type MyActivity = {
   /** This semester, and every other one the member has a record in, newest first. */
   semesters: ActivitySemester[];
 };
-
-const RETAKE_THRESHOLD = -5;
 
 /**
  * A member's attendance and points, for that member or an admin only. The
@@ -91,7 +92,7 @@ export async function getActivity(
         .eq("member_id", memberId),
       db
         .from("member_point_entries")
-        .select("season_id, held_on, title, label, points")
+        .select("season_id, held_on, title, label, points, event_id")
         .eq("member_id", memberId),
     ]);
     // Attendance and points are counted per pair of seasons (winter with the
@@ -144,14 +145,9 @@ export async function getActivity(
         }));
       const entries = earned
         .filter((entry) => semesterOfSeason(entry.season_id) === semester)
-        .map((entry) => ({
-          date: entry.held_on,
-          title: entry.title ?? "",
-          label: entry.label ?? "",
-          points: Number(entry.points ?? 0),
-        }))
+        .map(toEntry)
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-      const total = Math.round(entries.reduce((sum, entry) => sum + entry.points, 0) * 10) / 10;
+      const total = totalOf(entries);
       return { semester, sessions, entries, total, atRisk: total <= RETAKE_THRESHOLD };
     });
 

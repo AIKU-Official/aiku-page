@@ -22,6 +22,7 @@ import {
 } from "@/lib/members/directory";
 import { MEMBER_GRADE_LABELS, MEMBER_GRADES, type Generation, type Member } from "@/lib/types";
 
+import { ManageRoster } from "./ManageMembers";
 import { MemberCard } from "./MemberCard";
 import { gradeDotClassName, gradeTileClassName } from "./tones";
 import { isPhone } from "@/lib/ui/viewport";
@@ -33,6 +34,8 @@ const subscribeToHash = (onChange: () => void) => {
 
 export function MemberDirectory({ generations }: { generations: Generation[] }) {
   const generationNames = generations.map((generation) => generation.name);
+  // "8기" is the 8th; newest first, as the editors list them.
+  const numbers = generationNames.map((name) => parseInt(name, 10)).sort((a, b) => b - a);
   const hash = useSyncExternalStore(
     subscribeToHash,
     () => window.location.hash,
@@ -197,6 +200,7 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
               setGrade(ALL);
               selectGeneration(ALL);
             }}
+            action={<ManageRoster generations={numbers} />}
           >
             {directoryStatusText(filter, visibleCount, allMembers.length)}
           </FilterStatus>
@@ -215,6 +219,9 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
                 id={`generation-${generation.id}`}
                 title={generation.name}
                 count={`${generation.members.length}명`}
+                action={
+                  <ManageRoster generations={numbers} generation={parseInt(generation.name, 10)} />
+                }
               />
               <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-2">
                 {generation.members.map((member) => (

@@ -5,8 +5,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { PillBox, pillInputClassName } from "@/components/ui/PillBox";
 import { matchMembers, type Person, type RosterMember } from "@/lib/members/people";
+import { rosterGradeLabel } from "@/lib/members/roster-edits";
 import { runOp } from "@/lib/ops/client";
-import { MEMBER_GRADE_LABELS, type MemberGrade } from "@/lib/types";
 
 // The whole roster, OB included, asked once a tab; `known` once it is there.
 let roster: Promise<RosterMember[]> | null = null;
@@ -78,7 +78,7 @@ export function PeopleInput({
     ...found.map((row) => ({
       key: row.id,
       person: { ref: row.id, name: row.name, guest: false },
-      note: `${row.generation} · ${MEMBER_GRADE_LABELS[row.grade as MemberGrade] ?? row.grade}`,
+      note: `${row.generation} · ${rosterGradeLabel(row.grade)}`,
     })),
     ...(guests && name && members.length && !value.some((person) => person.ref === name)
       ? [{ key: "guest", person: { ref: name, name, guest: true }, note: "명단에 없는 사람" }]
