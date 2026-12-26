@@ -101,8 +101,8 @@ export function CurriculumSections() {
       <Section>
         <div className="site-container">
           <SectionHead eyebrow="Regular Activities" title="AIKU 정기활동">
-            모든 정기활동과 OT, MT 등의 행사는 대면으로 진행하며 참석이 원칙입니다. 출결은 활동
-            점수로 관리합니다.
+            모든 정기활동과 행사는 대면으로 진행하며 참석이 원칙입니다. 출결은 활동 점수로
+            관리합니다.
           </SectionHead>
           <div className="grid gap-5 max-sm:gap-3" role="group" aria-label="AIKU 주간 활동">
             <CalendarRow label="방학 중" title={`직급별 세션과 공통 ${seminar}`}>

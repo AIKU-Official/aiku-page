@@ -128,8 +128,8 @@ export default function ActivitiesPage() {
       <Section>
         <div className="site-container">
           <SectionHead eyebrow="Networking Day" title="함께 어울리는 교류 행사">
-            Networking Day는 학회원 사이의 친목을 다지고 학회 밖과 교류하는 행사로, 아래와 같은
-            행사가 있습니다. 이 가운데 OT, MT, HYSKAI, 연사 초청에는 모든 학회원이 참석합니다.
+            Networking Day는 학회원 사이의 친목을 다지고 학회 밖과 교류하는 행사로, 모든 학회원이
+            참석합니다.
           </SectionHead>
 
           <ActivityList>

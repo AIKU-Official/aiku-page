@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(20);
+select plan(21);
 
 -- A level a member may not have here: the operations are called as a root.
 insert into public.generations (name, season_id)
@@ -50,6 +50,9 @@ select is((select string_agg(label, ', ' order by sort_order) from public.sessio
 select is((select count(*) from public.session_kinds k where k.takes_attendance and k.code <> 'afterparty'
     and (select count(*) from public.point_rules r where r.session_kind = k.code) <> 2), 0::bigint,
   'whatever takes attendance has its two point rules');
+
+select is((select count(*) from public.session_kinds where program is not null and not takes_attendance), 0::bigint,
+  'every event of the society''s takes attendance');
 
 -- Names in commands.
 select is(ops.resolve_kind('HAYAKU'), 'hyskai', 'HAYAKU is read as HYSKAI');
