@@ -9,7 +9,7 @@ import { PeopleInput } from "@/components/edit/PeopleInput";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import { formatDay } from "@/lib/activity/calendar";
-import { peopleArgs, samePeople, type Person } from "@/lib/members/people";
+import { peopleArgs, samePeople, storedPerson, type Person } from "@/lib/members/people";
 import { runOp, runOpWithFiles } from "@/lib/ops/client";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
@@ -72,11 +72,7 @@ export function TalkEditor({
           ? result.data.sessions.flatMap((s) => s.talks).find((t) => t.id === talk.id)
           : null;
         if (cancelled || !row) return;
-        const stored = row.speakers.map((person) => ({
-          ref: person.member_id ?? person.name,
-          name: person.name,
-          guest: person.member_id === null,
-        }));
+        const stored = row.speakers.map(storedPerson);
         setBefore(stored);
         setPeople(stored);
       },

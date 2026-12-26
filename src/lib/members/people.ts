@@ -7,6 +7,13 @@
 /** Someone chosen. `ref` is what an operation is given: a member's id or "홍길동(7)", or a guest's name. */
 export type Person = { ref: string; name: string; guest: boolean };
 
+/** Someone as the operations answer with them ({ name, member_id }). */
+export const storedPerson = (row: { name: string; member_id: string | null }): Person => ({
+  ref: row.member_id ?? row.name,
+  name: row.name,
+  guest: row.member_id === null,
+});
+
 /** A member of the roster to choose from. */
 export type RosterMember = {
   id: string;

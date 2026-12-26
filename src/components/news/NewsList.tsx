@@ -1,3 +1,4 @@
+import { ManageButton } from "@/components/edit/ManageButton";
 import { PaperLinks } from "@/components/news/PaperLinks";
 import { PersonNames } from "@/components/projects/PersonName";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/ui/icons";
@@ -20,7 +21,16 @@ const kindToneClassName: Record<NewsKind, string | undefined> = {
  * there were, and its link. A paper's title opens its own page, and its other
  * links are icons. A page of one kind only leaves the kind out.
  */
-export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKind?: boolean }) {
+export function NewsList({
+  items,
+  showKind = true,
+  onEdit,
+}: {
+  items: NewsItem[];
+  showKind?: boolean;
+  /** Opens an item's editor, on the page that keeps it and for those who may. */
+  onEdit?: (item: NewsItem) => void;
+}) {
   return (
     <ul className="divide-y divide-soft-line card">
       {items.map((item) => {
@@ -47,6 +57,15 @@ export function NewsList({ items, showKind = true }: { items: NewsItem[]; showKi
                 ) : null}
                 {detail ? (
                   <span className="text-small font-semibold text-body">{detail}</span>
+                ) : null}
+                {onEdit ? (
+                  <span className="-my-1 inline-flex">
+                    <ManageButton
+                      kind="edit"
+                      label={`${heading} 수정`}
+                      onClick={() => onEdit(item)}
+                    />
+                  </span>
                 ) : null}
               </div>
               <h3 className="mt-2 break-words">

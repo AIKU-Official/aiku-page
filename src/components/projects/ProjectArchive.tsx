@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { getProjects } from "@/actions/projects";
+import { ManageButton } from "@/components/edit/ManageButton";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Section, SectionHead } from "@/components/layout/Section";
 import { buttonClassName } from "@/components/ui/Button";
@@ -20,12 +21,17 @@ import {
 import { RANK_TONES, RANKS, rankLabel } from "@/components/ui/ranks";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
+import { useCan } from "@/lib/ops/client";
 import type { ProjectArchive as Archive } from "@/lib/projects/load";
+import { seasonName, seasonOfDate } from "@/lib/seasons/name";
+import { useToday } from "@/lib/studio/use-today";
 import type { Project } from "@/lib/types";
 
 import { preloadProjectBody } from "./ProjectBody";
+import { ProjectEditor } from "./ProjectEditor";
 import { ProjectEntry } from "./ProjectEntry";
 import { ProjectGate } from "./ProjectGate";
+import { TagEditor } from "./TagEditor";
 
 /** Seasons listed at first in the full view, and added by each "더보기". */
 const SEASONS_PER_STEP = 2;
@@ -52,12 +58,22 @@ export function ProjectArchive() {
         </Section>
       )}
     >
-      {(archive) => <ProjectList {...archive} />}
+      {(archive, _, reload) => <ProjectList {...archive} reload={reload} />}
     </ProjectGate>
   );
 }
 
-function ProjectList({ seasons: allSeasons, projects }: Archive) {
+function ProjectList({
+  seasons: allSeasons,
+  projects,
+  reload,
+}: Archive & { reload: () => Promise<void> }) {
+  const can = useCan();
+  // What is being edited here: a new project, or the field tags.
+  const [editing, setEditing] = useState<"project" | "tags" | null>(null);
+  const seasonNames = allSeasons.map((season) => season.name);
+  const { year, term } = seasonOfDate(useToday());
+  const thisSeason = seasonName(year, term);
   const seasons = getProjectSeasonList(allSeasons, projects);
   const hash = useSyncExternalStore(
     subscribeToHash,
@@ -213,9 +229,21 @@ function ProjectList({ seasons: allSeasons, projects }: Archive) {
                     </span>
                   </button>
                 ))}
+                {can("tags:write") ? (
+                  <ManageButton kind="edit" label="태그 수정" onClick={() => setEditing("tags")} />
+                ) : null}
               </div>
               <FilterStatus
                 active={narrowed}
+                action={
+                  can("projects:write") ? (
+                    <ManageButton
+                      kind="add"
+                      label="프로젝트 추가"
+                      onClick={() => setEditing("project")}
+                    />
+                  ) : null
+                }
                 resetLabel="조건 초기화"
                 onReset={() => {
                   setRanks([]);
@@ -251,7 +279,7 @@ function ProjectList({ seasons: allSeasons, projects }: Archive) {
                   />
                 ) : null}
                 <div hidden={!isVisible(project)} className="min-w-0 motion-safe:animate-fade">
-                  <ProjectEntry project={project} />
+                  <ProjectEntry project={project} seasons={seasonNames} onEdited={reload} />
                 </div>
               </Fragment>
             );
@@ -275,6 +303,22 @@ function ProjectList({ seasons: allSeasons, projects }: Archive) {
           ) : null}
         </div>
       </Section>
+      {editing === "project" ? (
+        <ProjectEditor
+          project={null}
+          seasons={seasonNames}
+          // The season chosen on the page, else the one it is now.
+          season={
+            filter !== ALL_PROJECTS
+              ? filter
+              : (seasonNames.find((name) => name === thisSeason) ?? periods[0] ?? "")
+          }
+          onSaved={reload}
+          onClose={() => setEditing(null)}
+        />
+      ) : editing === "tags" ? (
+        <TagEditor onSaved={reload} onClose={() => setEditing(null)} />
+      ) : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { useId, useRef, type KeyboardEvent, type RefObject } from "react";
 
 import { PillBox, pillInputClassName } from "@/components/ui/PillBox";
@@ -25,6 +26,7 @@ export function KeywordInput({
   placeholder,
   disabled = false,
   invalid = false,
+  options,
   inputRef,
 }: {
   label: string;
@@ -35,6 +37,8 @@ export function KeywordInput({
   disabled?: boolean;
   /** A required field left empty: the box turns red. */
   invalid?: boolean;
+  /** Keywords already in use, offered by the browser while typing. */
+  options?: string[];
   /** The input itself, for a form that moves the cursor to it. */
   inputRef?: RefObject<HTMLInputElement | null>;
 }) {
@@ -73,12 +77,23 @@ export function KeywordInput({
         // Full: the input stays for Backspace, but takes no more.
         readOnly={full}
         enterKeyHint="enter"
+        list={options ? `${id}-options` : undefined}
         placeholder={full ? `${limits.max}개까지` : value.keywords.length ? undefined : placeholder}
         onChange={(event) => onChange(typeKeywords(value, event.target.value, limits))}
         onKeyDown={onKeyDown}
         onBlur={() => value.typing && onChange(commitKeyword(value, limits))}
-        className={pillInputClassName}
+        // Without the arrow Chrome draws beside a list of suggestions.
+        className={clsx(pillInputClassName, "[&::-webkit-calendar-picker-indicator]:!hidden")}
       />
+      {options ? (
+        <datalist id={`${id}-options`}>
+          {options
+            .filter((option) => !value.keywords.includes(option))
+            .map((option) => (
+              <option key={option} value={option} />
+            ))}
+        </datalist>
+      ) : null}
     </PillBox>
   );
 }

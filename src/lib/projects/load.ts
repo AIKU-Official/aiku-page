@@ -33,6 +33,12 @@ export async function loadProject(db: Db, id: string): Promise<Project | null> {
   return data ? mapProject(data, data.seasons?.name ?? "") : null;
 }
 
+/** Every stored season's name, newest first. */
+export async function loadSeasonNames(db: Db): Promise<string[]> {
+  const rows = unwrap(await db.from("seasons").select("name").order("sort_order"));
+  return (rows ?? []).map((row) => row.name);
+}
+
 export async function loadProjectArchive(db: Db): Promise<ProjectArchive> {
   const [seasonResult, projectResult] = await Promise.all([
     db.from("seasons").select("id, name").order("sort_order").order("created_at"),

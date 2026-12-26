@@ -9,6 +9,7 @@ import {
   loadMemberProjects,
   loadProject,
   loadProjectArchive,
+  loadSeasonNames,
   type ProjectArchive,
 } from "@/lib/projects/load";
 import { createAdminClient } from "@/lib/supabase/admin-client";
@@ -31,19 +32,22 @@ export async function getProjects(accessToken: unknown): Promise<ActionResult<Pr
   }
 }
 
-/** One project, for its own page. Members of the roster only, OB included. */
+/** One project, for its own page, with every season's name for its editor. Members of the roster only, OB included. */
 export async function getProject(
   accessToken: unknown,
   id: unknown,
-): Promise<ActionResult<Project>> {
+): Promise<ActionResult<{ project: Project; seasons: string[] }>> {
   try {
     const db = createAdminClient();
     if (!(await signedInMember(db, String(accessToken ?? ""))))
       return { ok: false, message: NOT_A_MEMBER };
     const parsed = idSchema.safeParse(id);
-    const project = parsed.success ? await loadProject(db, parsed.data) : null;
+    const [project, seasons] = await Promise.all([
+      parsed.success ? loadProject(db, parsed.data) : null,
+      loadSeasonNames(db),
+    ]);
     return project
-      ? { ok: true, message: "", data: project }
+      ? { ok: true, message: "", data: { project, seasons } }
       : { ok: false, message: "없는 프로젝트입니다." };
   } catch (error) {
     console.error("[project]", error);

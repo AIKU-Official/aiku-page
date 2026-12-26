@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 
 import { AikuthonCard } from "@/components/aikuthon/AikuthonCard";
+import { ManageAikuthon } from "@/components/aikuthon/ManageAikuthon";
 import { PageHero } from "@/components/layout/PageHero";
 import { Section } from "@/components/layout/Section";
 import { getAikuthons } from "@/lib/data/public";
@@ -35,9 +36,10 @@ export default async function AikuthonPage() {
               return (
                 <Fragment key={event.id}>
                   {startsYear ? (
-                    <h2 className="border-b border-line pb-3 text-heading not-first:mt-10 max-sm:not-first:mt-7">
-                      {year}
-                    </h2>
+                    <div className="flex items-center justify-between border-b border-line pb-3 not-first:mt-10 max-sm:not-first:mt-7">
+                      <h2 className="text-heading">{year}</h2>
+                      {index === 0 ? <ManageAikuthon /> : null}
+                    </div>
                   ) : null}
                   <AikuthonCard event={event} />
                 </Fragment>

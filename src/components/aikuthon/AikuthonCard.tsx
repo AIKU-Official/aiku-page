@@ -10,6 +10,8 @@ import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
+import { ManageAikuthon } from "./ManageAikuthon";
+
 /** "데이터톤 · 무박 2일 · Kaggle". */
 function formatRun(event: Aikuthon): string {
   return [
@@ -84,6 +86,7 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
               {formatDates(event.startsOn, event.endsOn, event.datePrecision)}
             </Eyebrow>
             {replaces ? <Pill>제{event.edition}회 대체</Pill> : null}
+            <ManageAikuthon event={{ id: event.id, name: event.name }} />
           </div>
           <h3 className="mt-2 text-[1.5rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.1875rem]">
             {event.kind === "juniorthon" ? (

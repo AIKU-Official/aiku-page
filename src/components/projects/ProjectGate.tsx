@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { MemberGate } from "@/components/auth/MemberGate";
+import { MemberGate, type GateMember } from "@/components/auth/MemberGate";
 import type { ActionResult } from "@/lib/actions/result";
 
 /** MemberGate for projects: every member of the roster, OB included, and no one else. */
@@ -10,7 +10,7 @@ export function ProjectGate<T>(props: {
   load: (accessToken: string) => Promise<ActionResult<T>>;
   keepAs: string;
   frame?: (inPlace: ReactNode) => ReactNode;
-  children: (data: T) => ReactNode;
+  children: (data: T, member: GateMember, reload: () => Promise<void>) => ReactNode;
 }) {
   return (
     <MemberGate

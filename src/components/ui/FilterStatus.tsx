@@ -6,11 +6,14 @@ export function FilterStatus({
   active,
   onReset,
   resetLabel = "필터 초기화",
+  action,
 }: {
   children: ReactNode;
   active: boolean;
   onReset: () => void;
   resetLabel?: string;
+  /** A control of the list at the line's right end, such as the "+" that adds to it. */
+  action?: ReactNode;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
@@ -24,6 +27,7 @@ export function FilterStatus({
           {resetLabel}
         </button>
       ) : null}
+      {action ? <span className="-my-1 ml-auto inline-flex">{action}</span> : null}
     </div>
   );
 }

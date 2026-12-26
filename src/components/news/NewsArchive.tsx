@@ -1,7 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { ManageButton } from "@/components/edit/ManageButton";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
@@ -17,10 +20,14 @@ import {
 } from "@/lib/news/filter";
 import { NEWS_KINDS, newsByYear, type NewsKind } from "@/lib/news/kinds";
 import { seriesOf, venuesOf, yearsOf } from "@/lib/news/stats";
+import { useCan } from "@/lib/ops/client";
 import type { NewsItem } from "@/lib/types";
 
 import { NewsList } from "./NewsList";
 import { LINE_TONES, YearChart, type ChartLine } from "./YearChart";
+
+// Downloaded only by those who open it; the page itself is for everyone.
+const NewsEditor = dynamic(() => import("./NewsEditor").then((module) => module.NewsEditor));
 
 const kindsOf = (items: NewsItem[]) =>
   (Object.keys(NEWS_KINDS) as NewsKind[])
@@ -80,7 +87,35 @@ export function NewsArchive({
   const [clicked, setClicked] = useState<NewsView | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => subscribeToHash(() => setClicked(null)), []);
-  if (!items.length) return <EmptyNotice>{empty}</EmptyNotice>;
+  const router = useRouter();
+  const paper = by === "venue";
+  const edits = useCan()(paper ? "publications:write" : "news:write");
+  // The item being edited, or a new one.
+  const [editing, setEditing] = useState<NewsItem | "new" | null>(null);
+  const add = edits ? (
+    <ManageButton
+      kind="add"
+      label={paper ? "논문 추가" : "소식 추가"}
+      onClick={() => setEditing("new")}
+    />
+  ) : null;
+  const editor = editing ? (
+    <NewsEditor
+      item={editing === "new" ? null : editing}
+      paper={paper}
+      onSaved={router.refresh}
+      onClose={() => setEditing(null)}
+    />
+  ) : null;
+  if (!items.length) {
+    return (
+      <div className="grid gap-4">
+        <EmptyNotice>{empty}</EmptyNotice>
+        {add ? <div className="justify-self-end">{add}</div> : null}
+        {editor}
+      </div>
+    );
+  }
 
   const filter = FILTERS[by];
   const options = filter.options(items);
@@ -137,7 +172,7 @@ export function NewsArchive({
               );
             })}
           </div>
-          <FilterStatus active={names.length > 0} onReset={() => choose([])}>
+          <FilterStatus active={names.length > 0} onReset={() => choose([])} action={add}>
             {names.length
               ? `${names.length > 3 ? `선택한 ${filter.label} ${names.length}개의` : names.map(filter.nameOf).join(", ")} ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`
               : `전체 ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`}
@@ -149,7 +184,7 @@ export function NewsArchive({
         ref={listRef}
         className="grid scroll-mt-[calc(var(--header-height)+24px)] gap-10 max-sm:gap-6"
       >
-        {newsByYear(shown.slice(page * PER_PAGE, (page + 1) * PER_PAGE)).map((group) => (
+        {newsByYear(shown.slice(page * PER_PAGE, (page + 1) * PER_PAGE)).map((group, index) => (
           <section
             key={group.year ?? "undated"}
             aria-labelledby={`news-${group.year ?? "undated"}`}
@@ -159,12 +194,19 @@ export function NewsArchive({
               id={`news-${group.year ?? "undated"}`}
               title={group.year ?? "날짜 미상"}
               count={`${perYear.get(group.year)}건`}
+              // With one kind only there is no filter, and so no line above to hold it.
+              action={options.length > 1 || index ? null : add}
             />
-            <NewsList items={group.items} showKind={by === "kind"} />
+            <NewsList
+              items={group.items}
+              showKind={by === "kind"}
+              onEdit={edits ? setEditing : undefined}
+            />
           </section>
         ))}
         <PageSteps page={page} pages={pages} what={filter.unit} onPage={turnTo} />
       </div>
+      {editor}
     </div>
   );
 }

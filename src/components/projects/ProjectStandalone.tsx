@@ -1,11 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { getProject } from "@/actions/projects";
 import { BackLink } from "@/components/navigation/BackLink";
 import { usePageTitle } from "@/lib/navigation/use-page-title";
 import { siteName } from "@/lib/site";
 import type { Project } from "@/lib/types";
 
+import { EditProject } from "./EditProject";
 import { ProjectBody } from "./ProjectBody";
 import { ProjectFace } from "./ProjectEntry";
 import { ProjectGate } from "./ProjectGate";
@@ -17,19 +20,42 @@ import { ProjectGate } from "./ProjectGate";
 export function ProjectStandalone({ id }: { id: string }) {
   return (
     <ProjectGate load={(token) => getProject(token, id)} keepAs={`project ${id}`}>
-      {(project) => <ProjectPage project={project} />}
+      {({ project, seasons }, _, reload) => (
+        <ProjectPage project={project} seasons={seasons} reload={reload} />
+      )}
     </ProjectGate>
   );
 }
 
-function ProjectPage({ project }: { project: Project }) {
+function ProjectPage({
+  project,
+  seasons,
+  reload,
+}: {
+  project: Project;
+  seasons: string[];
+  reload: () => Promise<void>;
+}) {
+  const router = useRouter();
   usePageTitle(`${project.title} | ${siteName}`);
 
   return (
     <>
       <BackLink fallback={{ href: `/projects#project-${project.id}`, label: "프로젝트 목록" }} />
       <article className="relative mt-5 max-sm:mt-4">
-        <ProjectFace project={project} />
+        <ProjectFace
+          project={project}
+          action={
+            <EditProject
+              project={project}
+              seasons={seasons}
+              onSaved={async (removed) => {
+                if (removed) router.replace("/projects");
+                else await reload();
+              }}
+            />
+          }
+        />
         <ProjectBody project={project} />
       </article>
     </>

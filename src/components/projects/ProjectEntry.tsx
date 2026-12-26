@@ -1,23 +1,30 @@
 "use client";
 
 import clsx from "clsx";
+import type { ReactNode } from "react";
 
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import type { Project, ProjectPerson } from "@/lib/types";
 
+import { EditProject } from "./EditProject";
 import { PersonNames } from "./PersonName";
 import { ProjectBody } from "./ProjectBody";
 import { ProjectResources } from "./ProjectResources";
 import { RANK_TONES, RankPill } from "@/components/ui/ranks";
 import { useCardPeek } from "@/components/ui/use-card-peek";
 
-function Heading({ period, awardRank }: Pick<Project, "period" | "awardRank">) {
+function Heading({
+  period,
+  awardRank,
+  action,
+}: Pick<Project, "period" | "awardRank"> & { action?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:min-h-9">
       <Eyebrow spacing="none">{period || "AIKU"}</Eyebrow>
       {awardRank ? <RankPill rank={awardRank} /> : null}
+      {action}
     </div>
   );
 }
@@ -48,13 +55,22 @@ const cardPadding = "p-8 max-sm:p-5";
  * What a project shows at a glance. The card and the top of the opened panel
  * both render this, at the same padding, so one can turn into the other.
  */
-export function ProjectFace({ project, onOpen }: { project: Project; onOpen?: () => void }) {
+export function ProjectFace({
+  project,
+  onOpen,
+  action,
+}: {
+  project: Project;
+  onOpen?: () => void;
+  /** The pencil of an opened project, for those who may edit it. */
+  action?: ReactNode;
+}) {
   const { period, title, tags, oneLine, awardRank, people } = project;
   return (
     <>
       <div className="flex items-start justify-between gap-8 max-lg:flex-col max-lg:gap-5 max-sm:gap-4">
         <div className="min-w-0">
-          <Heading period={period} awardRank={awardRank} />
+          <Heading period={period} awardRank={awardRank} action={action} />
           <h2 className="mt-2 text-[1.625rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.25rem]">
             {onOpen ? (
               // The button's ::after covers the card, so the whole card opens the project.
@@ -89,7 +105,17 @@ export function ProjectFace({ project, onOpen }: { project: Project; onOpen?: ()
 }
 
 /** A project card. Clicking it unfolds the card into the full write-up. */
-export function ProjectEntry({ project }: { project: Project }) {
+export function ProjectEntry({
+  project,
+  seasons,
+  onEdited,
+}: {
+  project: Project;
+  /** The seasons a project may be put in, newest first. */
+  seasons: string[];
+  /** Reads the list again after the project was edited or deleted. */
+  onEdited: () => Promise<void>;
+}) {
   const { id, title, awardRank } = project;
   // `size` is the card's when it was opened: the tint in the panel covers exactly that.
   const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>(`/projects/${id}`);
@@ -130,7 +156,10 @@ export function ProjectEntry({ project }: { project: Project }) {
               )}
             />
           ) : null}
-          <ProjectFace project={project} />
+          <ProjectFace
+            project={project}
+            action={<EditProject project={project} seasons={seasons} onSaved={onEdited} />}
+          />
           {/* Here the write-up uses the panel's full width, and its pictures share one height. */}
           <ProjectBody project={project} />
         </CenterPeek>
