@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  await requireAdmin();
+  await requireAdmin("/admin");
   const [schema, history] = await Promise.all([loadSchema(), loadHistory(createAdminClient())]);
 
   return (

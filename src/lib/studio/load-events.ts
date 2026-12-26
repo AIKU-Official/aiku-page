@@ -2,7 +2,7 @@ import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
 import type { SessionKind } from "@/lib/activity/calendar";
-import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS } from "@/lib/studio/programs";
+import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS, kindName } from "@/lib/studio/programs";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 
 export type StudioEvent = {
@@ -17,7 +17,7 @@ export type StudioEvent = {
   /** A remark on the session ("뒤풀이"), or null. */
   note: string | null;
   kind: SessionKind | "aikuthon";
-  /** The kind's name (session_kinds.label). */
+  /** The kind's name on the site (kindName). */
   kindLabel: string;
   /**
    * The season it belongs to: a program session's run season ("26-2" for a
@@ -68,7 +68,7 @@ export async function loadStudioEvents(
       title: row.title,
       note: row.note,
       kind: row.kind as SessionKind,
-      kindLabel: row.session_kinds.label,
+      kindLabel: kindName(row.kind, row.session_kinds.label),
       season: row.program_runs?.seasons.name ?? row.seasons.name,
     })),
     // An AIKUTHON that attendance was taken for is already a session that day.

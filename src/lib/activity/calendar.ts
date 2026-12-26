@@ -17,6 +17,15 @@ export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
   excused_absent: "인정결석",
 };
 
+/** Each status's colour, on the member's own calendar and on the sheet. */
+export const ATTENDANCE_TONES: Record<AttendanceStatus, string> = {
+  present: "bg-attend-present",
+  excused_late: "bg-attend-excused-late",
+  late: "bg-attend-late",
+  absent: "bg-attend-absent",
+  excused_absent: "bg-attend-excused",
+};
+
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 

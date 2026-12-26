@@ -1542,6 +1542,7 @@ export type Database = {
       calendar_feed_member: { Args: { p_key: string }; Returns: string }
       calendar_feed_renew: { Args: { p_member: string }; Returns: string }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
+      kind_asks: { Args: { p_grade: string; p_kind: string }; Returns: boolean }
       member_access_level: { Args: { p_member: string }; Returns: string }
       member_todos: { Args: { p_member: string }; Returns: Json }
       oauth_client: {
@@ -1646,7 +1647,6 @@ export type Database = {
           resource: string
         }[]
       }
-      other_grade_kind: { Args: { p_grade: string }; Returns: string }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string

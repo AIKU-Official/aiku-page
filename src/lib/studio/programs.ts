@@ -176,3 +176,12 @@ export const programOfKind = (kind: string): ProgramSlug | null =>
 /** "/dashboard/seminar/<session id>": one session's own page. */
 export const sessionHref = (slug: ProgramSlug, sessionId: string) =>
   `${DASHBOARD_HREF}/${slug}/${sessionId}`;
+
+/**
+ * A kind of session as the site names it: a program by its proper name (Seminar,
+ * Junior Momentum), any other kind by its label in the database (필수 행사).
+ */
+export function kindName(kind: string, label: string): string {
+  const program = programOfKind(kind);
+  return program ? PROGRAMS[program].label : label;
+}

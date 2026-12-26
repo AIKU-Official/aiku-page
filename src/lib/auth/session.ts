@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/env.server";
 import { isSiteAdmin } from "@/lib/members/officers";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
+import { loginHref } from "./return-to";
 import {
   FILE_PASS_COOKIE,
   FILE_PASS_MAX_AGE_SECONDS,
@@ -33,11 +34,11 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return (await isSiteAdmin(createAdminClient(), memberId)) ? { memberId } : null;
 }
 
-/** For pages: sends anyone who is not an admin to the member sign-in page. */
-export async function requireAdmin(): Promise<AdminSession> {
+/** For the page at `path`: sends anyone who is not an admin to the member sign-in page. */
+export async function requireAdmin(path: string): Promise<AdminSession> {
   const session = await getAdminSession();
   if (!session) {
-    redirect("/login");
+    redirect(loginHref(path));
   }
   return session;
 }

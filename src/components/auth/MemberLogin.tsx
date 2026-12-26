@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Checkbox, StatusMessage, TextField, type Status } from "@/components/admin/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { GitHubIcon, GoogleIcon } from "@/components/ui/icons";
 import { loginIdToEmail } from "@/lib/auth/login-id";
-import { rememberReturnPath, returnTo } from "@/lib/auth/return-to";
+import { isAdminPath, rememberReturnPath, returnTo } from "@/lib/auth/return-to";
 import { loadMembership, useMemberAccount } from "@/lib/auth/member";
 import {
   getAuthClient,
@@ -29,6 +29,9 @@ const providerLabels: Record<string, string> = {
   email: "AIKU",
 };
 
+/** Whether an admin was already sent on to their page, so that a browser that keeps no cookie is not sent round. */
+let sentOn = false;
+
 /** `next`: a path on this site to go back to once signed in (safeReturnPath). */
 export function MemberLogin({ error, next }: { error?: string; next?: string }) {
   const account = useMemberAccount({ eager: true });
@@ -42,6 +45,16 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
   // "자동 로그인": on keeps the session after the browser closes. It applies to
   // all three sign-in methods.
   const remember = useSyncExternalStore(subscribeRememberMember, getRememberMember, () => true);
+
+  // An admins' page opens once the server has set their admin session, which comes
+  // a moment after signing in: then they are taken there without another press.
+  const adminNext = next && isAdminPath(next) ? next : null;
+  const admin = Boolean(account?.admin);
+  useEffect(() => {
+    if (!adminNext || !admin || sentOn) return;
+    sentOn = true;
+    returnTo(router, adminNext);
+  }, [adminNext, admin, router]);
 
   const signIn = async (provider: MemberAuthProvider) => {
     setBusy(provider);
@@ -108,7 +121,11 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
               <p className="text-small text-body">
                 {account.member.generation} {account.member.name} 회원으로 등록되어 있습니다.
               </p>
-              {next ? (
+              {adminNext && !admin ? (
+                <p className="text-small text-muted">
+                  이동하려던 페이지는 회장단과 관리자만 이용할 수 있습니다.
+                </p>
+              ) : next ? (
                 <ButtonLink href={next} variant="dark">
                   하던 일로 돌아가기
                 </ButtonLink>

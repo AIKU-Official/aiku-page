@@ -17,8 +17,8 @@ import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
 
 /**
- * Signed-in replacement for the header's Login link: 프로필, 관리자 (for
- * officers), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
+ * Signed-in replacement for the header's Login link: 프로필, 출석부 and 관리자 (for
+ * admins), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
  * a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
@@ -33,6 +33,16 @@ export function AccountMenu({
   const rootRef = useRef<HTMLDivElement>(null);
 
   useDismiss(open, setOpen, rootRef);
+
+  const pages = [
+    { href: "/profile", label: "프로필" },
+    ...(account.admin
+      ? [
+          { href: "/attendance", label: "출석부" },
+          { href: "/admin", label: "관리자" },
+        ]
+      : []),
+  ];
 
   const close = () => {
     setOpen(false);
@@ -77,31 +87,21 @@ export function AccountMenu({
         role="menu"
         className={clsx(headerMenuPanelClassName, themeMenuPanelClassName, !open && "lg:hidden")}
       >
-        <Link
-          href="/profile"
-          role="menuitem"
-          onClick={() => {
-            // The account menu is site navigation: the profile starts a new trail.
-            startTrail("/profile");
-            close();
-          }}
-          className={clsx(itemClassName, "text-body hover:bg-surface-soft hover:text-ink")}
-        >
-          프로필
-        </Link>
-        {account.admin ? (
+        {pages.map(({ href, label }) => (
           <Link
-            href="/admin"
+            key={href}
+            href={href}
             role="menuitem"
             onClick={() => {
-              startTrail("/admin");
+              // The account menu is site navigation: each page starts a new trail.
+              startTrail(href);
               close();
             }}
             className={clsx(itemClassName, "text-body hover:bg-surface-soft hover:text-ink")}
           >
-            관리자
+            {label}
           </Link>
-        ) : null}
+        ))}
         <ThemeChoices className="my-1.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
         <button
           type="button"

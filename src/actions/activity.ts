@@ -7,6 +7,7 @@ import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
 import { isOb } from "@/lib/members/studio";
 import { pointsPeriod, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
+import { kindName } from "@/lib/studio/programs";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
@@ -141,7 +142,10 @@ export async function getActivity(
           date: mark.activity_sessions.held_on,
           title: mark.activity_sessions.title,
           kind: mark.activity_sessions.kind as AttendanceKind,
-          kindLabel: mark.activity_sessions.session_kinds.label,
+          kindLabel: kindName(
+            mark.activity_sessions.kind,
+            mark.activity_sessions.session_kinds.label,
+          ),
           status: mark.status as AttendanceStatus,
           reason: mark.reason,
         }))

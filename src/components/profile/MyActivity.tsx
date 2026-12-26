@@ -11,9 +11,9 @@ import {
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import {
   ATTENDANCE_LABELS,
+  ATTENDANCE_TONES,
   formatDay,
   formatPoints,
-  type AttendanceStatus,
 } from "@/lib/activity/calendar";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
@@ -21,14 +21,6 @@ import { LockIcon } from "@/components/ui/icons";
 import { StepButton } from "@/components/ui/StepButton";
 import { IconNote } from "@/components/ui/IconNote";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
-
-const TONES: Record<AttendanceStatus, string> = {
-  present: "bg-attend-present",
-  excused_late: "bg-attend-excused-late",
-  late: "bg-attend-late",
-  absent: "bg-attend-absent",
-  excused_absent: "bg-attend-excused",
-};
 
 /**
  * The member's own attendance calendar and points, at the foot of their
@@ -115,7 +107,7 @@ function AttendanceCalendar({ sessions }: { sessions: ActivitySession[] }) {
               onClick={(event) => (point && shown === index ? hide() : show(event, index))}
               className={clsx(
                 "block size-4 cursor-default rounded-[4px] outline-offset-1 hover:outline hover:outline-ink/40",
-                TONES[session.status],
+                ATTENDANCE_TONES[session.status],
               )}
             />
           </li>
@@ -140,7 +132,7 @@ function SessionDetail({ session }: { session: ActivitySession }) {
       <p className="font-semibold text-ink">{session.title}</p>
       <p className="flex items-center gap-1.5 text-body">
         <span
-          className={clsx("size-2 shrink-0 rounded-[2px]", TONES[session.status])}
+          className={clsx("size-2 shrink-0 rounded-[2px]", ATTENDANCE_TONES[session.status])}
           aria-hidden="true"
         />
         {ATTENDANCE_LABELS[session.status]}

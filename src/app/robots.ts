@@ -8,7 +8,16 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Sign-in, members' own pages and the API are nothing to search for.
-      disallow: ["/admin", "/login", "/dashboard", "/profile", "/cli", "/oauth", "/api"],
+      disallow: [
+        "/admin",
+        "/attendance",
+        "/login",
+        "/dashboard",
+        "/profile",
+        "/cli",
+        "/oauth",
+        "/api",
+      ],
     },
     sitemap: `${siteOrigin}/sitemap.xml`,
     host: siteOrigin,

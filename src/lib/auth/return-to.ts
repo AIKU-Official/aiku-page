@@ -14,6 +14,9 @@ export function safeReturnPath(value: unknown): string | null {
   return /^\/(?![/\\])/.test(value) ? value : null;
 }
 
+/** Pages for the site's admins only (proxy.ts), so signing in alone does not open them. */
+export const isAdminPath = (path: string) => /^\/(admin|attendance)(?![\w-])/.test(path);
+
 /** The login page, coming back to `path` afterwards. */
 export const loginHref = (path: string) => `/login?next=${encodeURIComponent(path)}`;
 

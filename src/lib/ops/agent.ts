@@ -1,8 +1,9 @@
 import "server-only";
 
-import { OpError } from "@aiku/core";
+import { catalog, OpError, toOpError } from "@aiku/core";
 import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/postgres";
 
+import { ActionError } from "@/lib/actions/admin-action";
 import { revalidateContent } from "@/lib/cache/content-paths";
 import { currentTitles, POSITION_SELECT } from "@/lib/members/positions";
 import { oauthStore } from "@/lib/oauth/store";
@@ -26,6 +27,27 @@ function agentConnection(): AgentConnection {
     agent = connectAgent({ url, remote: true, max: 3 });
   }
   return agent;
+}
+
+/**
+ * One catalog operation for a page of the site, as the signed-in member: the same
+ * function, permission check and history entry as the aiku command's. The
+ * database's refusal becomes a message for whoever asked.
+ */
+export async function runOperation(
+  actorId: string,
+  name: (typeof catalog)[number]["name"],
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const op = catalog.find((entry) => entry.name === name);
+  if (!op) throw new Error(`no operation ${name}`);
+  try {
+    return await agentConnection().run(actorId, op, args);
+  } catch (error) {
+    const refusal = toOpError(error);
+    if (refusal.code === "OPS_UNAVAILABLE") throw error;
+    throw new ActionError(refusal.message);
+  }
 }
 
 /** The member's grade and their titles in the newest generation, read through service_role. */

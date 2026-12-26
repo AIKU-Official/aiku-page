@@ -178,6 +178,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 brew install aiku-official/aiku/aiku     # macOS, Linux (Windows는 aiku-cli의 Releases)
 aiku login                               # aiku.kr 계정으로 인증
 aiku points add --generation 7 --points -1 --title "세미나 무단 불참"
+aiku attendance take --season 26-2 --kind seminar --number 3 --absent 홍길동,김철수
 aiku attendance set --season 26-2 --kind seminar --numbers 3-4 --members 홍길동,김철수 --status excused_absent --reason 수업
 aiku history undo --batch <id>           # 배치 롤백
 ```

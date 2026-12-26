@@ -3,8 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * The small round button of the Dashboard: 오늘, 다음 회차, 캘린더 구독, and
- * 업로드 on the member's own row. With `href` it is a link that looks the same.
+ * The small round button of the Dashboard and the 출석부: 오늘, 다음 회차, 캘린더
+ * 구독, 다가오는 일정, and 업로드 on the member's own row. With `href` it is a link that looks the same.
  */
 export function RoundButton({
   className,
