@@ -13,13 +13,13 @@ import {
 } from "@/components/ui/icons";
 import { AchievementList } from "@/components/profile/AchievementList";
 import { LectureList } from "@/components/profile/LectureList";
+import { MainSection } from "@/components/profile/MainSection";
 import { ProjectList } from "@/components/profile/ProjectList";
 import { MyActivity } from "@/components/profile/MyActivity";
 import type {
   MemberProfile,
   ProfileAikuthon,
   ProfileLecture,
-  ProfileProject,
   ProfileSubject,
 } from "@/lib/members/profile";
 import { storagePublicUrl } from "@/lib/storage/public-url";
@@ -54,15 +54,6 @@ function SideLabel({ children }: { children: ReactNode }) {
   return <p className="text-eyebrow text-green-700 uppercase">{children}</p>;
 }
 
-function MainSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-5 max-sm:gap-4">
-      <h3 className="text-heading">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 /**
  * A member's profile: who they are on the left, what they wrote on the right.
  * Used for the member's own page and for the public view opened from a card.
@@ -70,7 +61,6 @@ function MainSection({ title, children }: { title: string; children: ReactNode }
 export function ProfileContent({
   subject,
   profile,
-  projects = [],
   papers = [],
   awards = [],
   aikuthons = [],
@@ -78,8 +68,6 @@ export function ProfileContent({
 }: {
   subject: ProfileSubject;
   profile: MemberProfile;
-  /** Projects the member took part in, from the project records. */
-  projects?: ProfileProject[];
   /** Papers and awards the member is on, from the news. */
   papers?: NewsItem[];
   awards?: NewsItem[];
@@ -238,11 +226,7 @@ export function ProfileContent({
           </MainSection>
         ) : null}
 
-        {projects.length ? (
-          <MainSection title="Projects">
-            <ProjectList projects={projects} />
-          </MainSection>
-        ) : null}
+        <ProjectList key={subject.id} memberId={subject.id} />
 
         {lectures.length ? (
           <MainSection title="DeepIntoDeep">

@@ -13,7 +13,6 @@ import {
   type MemberProfile,
   type ProfileAikuthon,
   type ProfileLecture,
-  type ProfileProject,
   type ProfileSubject,
 } from "@/lib/members/profile";
 import {
@@ -39,8 +38,6 @@ import { type Rank, isRank, toRank } from "@/lib/ranks";
 export type ProfilePage = {
   subject: ProfileSubject;
   profile: MemberProfile;
-  /** Filled from the project records, newest season first. */
-  projects: ProfileProject[];
   /** The papers and the awards the member is on in the news, newest first. */
   papers: NewsItem[];
   awards: NewsItem[];
@@ -57,6 +54,10 @@ const FAILED: ActionResult<never> = {
   message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.",
 };
 
+/**
+ * What a profile's page shows, but for the projects: a public profile is sent to
+ * anyone, and projects are for members (getMemberProjects).
+ */
 async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
   const row = unwrap(
     await db
@@ -68,27 +69,6 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
       .maybeSingle(),
   );
   if (!row) return null;
-
-  const taken = unwrap(
-    await db
-      .from("project_members")
-      .select("role, projects(id, title, one_line, award_rank, seasons(name, sort_order))")
-      .eq("member_id", memberId),
-  );
-  const projects = (taken ?? [])
-    .map((entry) => ({ entry, order: entry.projects.seasons.sort_order }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ entry }): ProfileProject => {
-      const rank = entry.projects.award_rank;
-      return {
-        id: entry.projects.id,
-        title: entry.projects.title,
-        season: entry.projects.seasons.name,
-        role: entry.role === "leader" ? "leader" : "member",
-        awardRank: toRank(rank),
-        oneLine: entry.projects.one_line,
-      };
-    });
 
   const EVENT = "aikuthons(id, edition, name, task_title, starts_on)";
   const [won, ran] = await Promise.all([
@@ -149,7 +129,6 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
   const news = await getNews({ memberId });
 
   return {
-    projects,
     papers: news.filter((item) => item.kind === "paper"),
     awards: news.filter((item) => item.kind === "award"),
     aikuthons,

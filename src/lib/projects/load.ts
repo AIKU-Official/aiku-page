@@ -1,7 +1,10 @@
 import "server-only";
 
 import { mapProject, mapSeason } from "@/lib/data/mappers";
+import { unwrap } from "@/lib/actions/admin-action";
+import type { ProfileProject } from "@/lib/members/profile";
 import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
+import { toRank } from "@/lib/ranks";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 import type { Project, Season } from "@/lib/types";
 
@@ -57,4 +60,24 @@ export async function loadProjectArchive(db: Db): Promise<ProjectArchive> {
     );
 
   return { seasons, projects };
+}
+
+/** The projects a member took part in, newest season first, for their profile. */
+export async function loadMemberProjects(db: Db, memberId: string): Promise<ProfileProject[]> {
+  const taken = unwrap(
+    await db
+      .from("project_members")
+      .select("role, projects(id, title, one_line, award_rank, seasons(name, sort_order))")
+      .eq("member_id", memberId),
+  );
+  return (taken ?? [])
+    .sort((a, b) => a.projects.seasons.sort_order - b.projects.seasons.sort_order)
+    .map(({ role, projects: project }) => ({
+      id: project.id,
+      title: project.title,
+      season: project.seasons.name,
+      role: role === "leader" ? "leader" : "member",
+      awardRank: toRank(project.award_rank),
+      oneLine: project.one_line,
+    }));
 }

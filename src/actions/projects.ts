@@ -1,8 +1,16 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actions/result";
+import { unwrap } from "@/lib/actions/admin-action";
+import { getAdminSession } from "@/lib/auth/session";
+import type { ProfileProject } from "@/lib/members/profile";
 import { signedInMember } from "@/lib/members/signed-in";
-import { loadProject, loadProjectArchive, type ProjectArchive } from "@/lib/projects/load";
+import {
+  loadMemberProjects,
+  loadProject,
+  loadProjectArchive,
+  type ProjectArchive,
+} from "@/lib/projects/load";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import type { Project } from "@/lib/types";
 import { idSchema } from "@/lib/validators";
@@ -39,6 +47,37 @@ export async function getProject(
       : { ok: false, message: "없는 프로젝트입니다." };
   } catch (error) {
     console.error("[project]", error);
+    return { ok: false, message: FAILED };
+  }
+}
+
+/**
+ * The projects on a member's profile, for a signed-in member of the roster. A
+ * private profile keeps them to the member themselves and to admins.
+ */
+export async function getMemberProjects(
+  accessToken: unknown,
+  memberId: unknown,
+): Promise<ActionResult<ProfileProject[]>> {
+  try {
+    const db = createAdminClient();
+    const viewer = await signedInMember(db, String(accessToken ?? ""));
+    if (!viewer) return { ok: false, message: NOT_A_MEMBER };
+    const parsed = idSchema.safeParse(memberId);
+    if (!parsed.success) return { ok: false, message: "프로필을 찾을 수 없습니다." };
+    const profile = unwrap(
+      await db
+        .from("member_profiles")
+        .select("is_public")
+        .eq("member_id", parsed.data)
+        .maybeSingle(),
+    );
+    const open = viewer === parsed.data || profile?.is_public || (await getAdminSession());
+    return open
+      ? { ok: true, message: "", data: await loadMemberProjects(db, parsed.data) }
+      : { ok: false, message: "공개된 프로필이 없습니다." };
+  } catch (error) {
+    console.error("[member projects]", error);
     return { ok: false, message: FAILED };
   }
 }
