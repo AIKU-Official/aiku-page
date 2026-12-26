@@ -12,6 +12,7 @@ export function GroupHeading({
   count,
   marker,
   after,
+  action,
   className,
 }: {
   id?: string;
@@ -22,6 +23,8 @@ export function GroupHeading({
   marker?: ReactNode;
   /** Something right after the name, e.g. an arrow. */
   after?: ReactNode;
+  /** A control at the heading's right end. */
+  action?: ReactNode;
   className?: string;
 }) {
   return (
@@ -41,6 +44,7 @@ export function GroupHeading({
       <span className="inline-flex h-8 items-center rounded-full bg-surface-soft px-3.5 text-[0.9375rem] font-semibold text-body tabular-nums max-sm:h-7 max-sm:px-3 max-sm:text-small">
         {count}
       </span>
+      {action ? <span className="-my-1 ml-auto inline-flex">{action}</span> : null}
     </div>
   );
 }

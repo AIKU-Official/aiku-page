@@ -12,13 +12,22 @@ import {
 
 import type { StudioEvent } from "@/lib/studio/load-events";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
+import { ManageButton } from "@/components/edit/ManageButton";
+import { SessionEditor } from "@/components/studio/edit/SessionEditor";
 import { CalendarSubscribe } from "@/components/studio/CalendarSubscribe";
 import { EventPill } from "@/components/studio/EventPill";
 import { RoundButton } from "@/components/studio/RoundButton";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { StepButton } from "@/components/ui/StepButton";
 import { formatDay } from "@/lib/activity/calendar";
-import { dashboardLabel, programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import { useCan } from "@/lib/ops/client";
+import {
+  dashboardLabel,
+  programHref,
+  programOfKind,
+  PROGRAMS,
+  type ProgramSlug,
+} from "@/lib/studio/programs";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import {
   addDays,
@@ -115,17 +124,27 @@ function hrefOf(event: StudioEvent) {
  * today marked), one lane per program, each entry a bar over its days. It
  * opens with today first, right beside the lane names, and 오늘 comes back there; the lane names stay put while the days scroll
  * under a fade. Hovering an entry shows it beside the cursor; clicking a
- * session opens it on its program's page.
+ * session opens it on its program's page. Those who may edit the calendar add an
+ * entry beside its name, and open any that has no page of its own to change it.
  */
 export function StudioTimeline({
   events,
   programs,
   today,
+  onEdited,
 }: {
   events: StudioEvent[];
   programs: readonly ProgramSlug[];
   today: string;
+  /** Reads the calendar again after an entry was added, changed or deleted. */
+  onEdited: () => Promise<void>;
 }) {
+  const edits = useCan()("sessions:write");
+  // The entry being edited, or a new one.
+  const [editing, setEditing] = useState<StudioEvent | "new" | null>(null);
+  // Program sessions are edited on their own page, which their entry leads to.
+  const editable = (event: StudioEvent) =>
+    edits && event.session && programOfKind(event.kind) === null;
   const lanes = useMemo(() => lanesFor(programs, events), [programs, events]);
   const scroller = useRef<HTMLDivElement>(null);
   const { point, follow, hide } = useCursorPoint();
@@ -193,9 +212,14 @@ export function StudioTimeline({
   return (
     <section className="grid gap-4" aria-labelledby="studio-timeline">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="studio-timeline" className="text-heading text-ink">
-          일정
-        </h2>
+        <div className="flex items-center gap-1">
+          <h2 id="studio-timeline" className="text-heading text-ink">
+            일정
+          </h2>
+          {edits ? (
+            <ManageButton kind="add" label="일정 추가" onClick={() => setEditing("new")} />
+          ) : null}
+        </div>
         <div className="flex items-center gap-1">
           <CalendarSubscribe />
           <StepButton to="previous" label="이전 주" onClick={() => scrollWeeks(-1)} />
@@ -348,10 +372,11 @@ export function StudioTimeline({
               .filter((event) => lane.holds(event))
               .map((event) => (
                 <EventPill
-                  key={`${event.kind}-${event.date}-${event.title}`}
+                  key={event.id}
                   label={event.title}
                   description={`${event.kindLabel} ${event.title}, ${formatDay(event.date)}${event.until ? ` – ${formatDay(event.until)}` : ""}`}
-                  href={hrefOf(event)}
+                  href={editable(event) ? null : hrefOf(event)}
+                  onOpen={editable(event) ? () => setEditing(event) : undefined}
                   tone={lane.tone}
                   faded={(event.until ?? event.date) < today}
                   style={{
@@ -382,9 +407,16 @@ export function StudioTimeline({
           </span>
           <span className="text-label text-muted">
             {dayDistance(hovered.date, today, hovered.until)}
-            {hrefOf(hovered) ? " · 눌러서 보기" : ""}
+            {editable(hovered) ? " · 눌러서 수정" : hrefOf(hovered) ? " · 눌러서 보기" : ""}
           </span>
         </CursorTip>
+      ) : null}
+      {editing ? (
+        <SessionEditor
+          session={editing === "new" ? null : { ...editing, number: null }}
+          onSaved={onEdited}
+          onClose={() => setEditing(null)}
+        />
       ) : null}
     </section>
   );

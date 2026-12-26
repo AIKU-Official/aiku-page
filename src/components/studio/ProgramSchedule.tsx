@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { ManageButton } from "@/components/edit/ManageButton";
 import { PersonName } from "@/components/projects/PersonName";
 import { Pill } from "@/components/ui/Pill";
 import { formatDay } from "@/lib/activity/calendar";
@@ -56,6 +57,7 @@ export function ProgramSchedule({
   marked,
   onSeason,
   onUpload,
+  onEdit,
 }: {
   slug: ProgramSlug;
   season: string;
@@ -75,6 +77,8 @@ export function ProgramSchedule({
   onSeason: (season: string) => void;
   /** Opens the form of one of the viewer's own talks. */
   onUpload: (talkId: string) => void;
+  /** Opens the season's schedule to edit, for those who may. */
+  onEdit?: () => void;
 }) {
   const rows = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
   // The row the table opens on: the next session, or the last one once the season is over.
@@ -127,11 +131,14 @@ export function ProgramSchedule({
     <SeasonPart
       title="일정표"
       action={
-        <RoundButton
-          onClick={() => (target.season === season ? showFocus() : onSeason(target.season))}
-        >
-          다음 회차
-        </RoundButton>
+        <span className="flex items-center gap-1.5">
+          {onEdit ? <ManageButton kind="edit" label="일정표 수정" onClick={onEdit} /> : null}
+          <RoundButton
+            onClick={() => (target.season === season ? showFocus() : onSeason(target.season))}
+          >
+            다음 회차
+          </RoundButton>
+        </span>
       }
     >
       <div className="relative isolate overflow-hidden rounded-card border border-line bg-surface">

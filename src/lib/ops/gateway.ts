@@ -182,16 +182,7 @@ export async function runResponse(
     return errorResponse("OPS_INVALID_ARGS", "인자는 JSON 객체로 보내 주세요.");
   }
   try {
-    const input = args as Record<string, unknown>;
-    // Files go straight to the bucket: a real run needs them there first, and a
-    // dry run answers with where to send each.
-    await checkUploaded(op, input, deps.bucket);
-    const result = await signPlannedUploads(
-      op,
-      await deps.run(auth.actor.id, op, input),
-      deps.bucket,
-    );
-    if (op.risk !== "read") rebuildPages(result, deps);
+    const result = await executeOperation(auth.actor.id, op, args as Record<string, unknown>, deps);
     return Response.json({ result }, { headers: NO_STORE });
   } catch (error) {
     return failure(error);
@@ -199,11 +190,29 @@ export async function runResponse(
 }
 
 /**
+ * One operation for one member, the way every client's goes (the aiku command,
+ * the MCP server and the site's own editors): files go straight to the bucket,
+ * so a real run needs them there first and a dry run answers with where to send
+ * each; a kept write rebuilds the public pages it shows on.
+ */
+export async function executeOperation(
+  actorId: string,
+  op: Op,
+  args: Record<string, unknown>,
+  deps: Pick<RunDeps, "run" | "bucket" | "revalidate">,
+): Promise<unknown> {
+  await checkUploaded(op, args, deps.bucket);
+  const result = await signPlannedUploads(op, await deps.run(actorId, op, args), deps.bucket);
+  if (op.risk !== "read") rebuildPages(result, deps);
+  return result;
+}
+
+/**
  * After a write that was kept (not a dry run), the public pages showing the
  * tables it changed are rebuilt at once rather than within the hour. The write
  * is already saved, so a failure here is logged and does not fail the answer.
  */
-function rebuildPages(result: unknown, deps: RunDeps): void {
+function rebuildPages(result: unknown, deps: Pick<RunDeps, "revalidate">): void {
   if (typeof result !== "object" || result === null) return;
   const { dry_run: dryRun, tables } = result as { dry_run?: unknown; tables?: unknown };
   if (dryRun !== false || !Array.isArray(tables)) return;

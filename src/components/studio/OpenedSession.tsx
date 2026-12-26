@@ -1,15 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { addMyTalk } from "@/actions/session-talks";
+import { ManageButton } from "@/components/edit/ManageButton";
+import { SessionEditor } from "@/components/studio/edit/SessionEditor";
+import { TalkEditor } from "@/components/studio/edit/TalkEditor";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { useCan } from "@/lib/ops/client";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
-import type { ProgramSlug } from "@/lib/studio/programs";
+import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { presentersWrite, talksOpen } from "@/lib/studio/session-page";
 
 import { SessionFace } from "./SessionFace";
@@ -22,6 +26,8 @@ type OpenedProps = {
   now: string;
   /** The session as it stands after the member changed their talk. */
   onChange: (session: ProgramSession) => void;
+  /** Reads the page again after an editor saved; `removed` when the session itself was deleted. */
+  onEdited: (removed: boolean) => Promise<void>;
   /** Opened over the list of sessions rather than on its own page. */
   peek?: boolean;
 };
@@ -33,32 +39,29 @@ type OpenedProps = {
  * is added. Where members write the page (session_kinds
  * .members_write) its talks are listed, the member's own with a button on its
  * right that opens the form to fill it in (업로드, then 수정). Below the
- * talks is the button to add one, while talks are taken.
+ * talks is the button to add one, while talks are taken. Those who run the
+ * program (sessions:write) have a pencil by the session's number and by each
+ * talk, and add anyone's talk where a presenter adds their own.
  */
-export function OpenedSession(props: OpenedProps) {
-  const [track, chooseTrack] = useSessionTrack(props.slug, props.session, !props.peek);
-  const picker = <TrackPicker session={props.session} track={track} onChoose={chooseTrack} />;
-  if (!presentersWrite(props.session)) {
-    const { slug, session, now } = props;
-    return (
-      <SessionFace slug={slug} session={session} now={now} opened track={track} picker={picker} />
-    );
-  }
-  return <WrittenSession {...props} track={track} picker={picker} />;
-}
-
-function WrittenSession({
+export function OpenedSession({
   slug,
   session,
   now,
   onChange,
-  track,
-  picker,
-}: OpenedProps & { track: string | null; picker: ReactNode }) {
+  onEdited,
+  peek = false,
+}: OpenedProps) {
+  const [track, chooseTrack] = useSessionTrack(slug, session, !peek);
   const { openForm, form } = useTalkUpload([session], onChange);
+  const edits = useCan()("sessions:write");
+  // What is being edited: the session, one of its talks, or a new talk.
+  const [editing, setEditing] = useState<"session" | "talk" | ProgramTalk | null>(null);
+  const written = presentersWrite(session);
+  const noun = PROGRAMS[slug].lecture ? "강의" : "발표";
 
+  // Once the slides are up, an editor's pencil changes them as the presenter's 수정 would.
   const aside = (talk: ProgramTalk) =>
-    talk.mine ? (
+    talk.mine && !(edits && talk.files.length) ? (
       <Button
         type="button"
         variant="secondary"
@@ -78,11 +81,62 @@ function WrittenSession({
         now={now}
         opened
         track={track}
-        picker={picker}
-        aside={aside}
+        picker={<TrackPicker session={session} track={track} onChoose={chooseTrack} />}
+        aside={written ? aside : undefined}
+        manage={
+          edits
+            ? (talk) => (
+                <ManageButton kind="edit" label={`${noun} 수정`} onClick={() => setEditing(talk)} />
+              )
+            : undefined
+        }
+        action={
+          edits ? (
+            <ManageButton kind="edit" label="회차 수정" onClick={() => setEditing("session")} />
+          ) : null
+        }
       />
-      <AddTalk session={session} track={track} now={now} onChange={onChange} onAdded={openForm} />
+      {edits ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          fullWidthOnMobile={false}
+          className="mt-5 justify-self-start"
+          onClick={() => setEditing("talk")}
+        >
+          {noun} 추가
+        </Button>
+      ) : null}
+      {written && !edits ? (
+        <AddTalk session={session} track={track} now={now} onChange={onChange} onAdded={openForm} />
+      ) : null}
       {form}
+      {editing === "session" ? (
+        <SessionEditor
+          session={{
+            id: session.id,
+            kind: PROGRAMS[slug].kind,
+            title: session.title,
+            number: session.number,
+            date: session.date,
+            until: session.until,
+            note: session.note,
+            season: session.season,
+          }}
+          onSaved={({ removed = false }) => onEdited(removed)}
+          onClose={() => setEditing(null)}
+        />
+      ) : editing ? (
+        <TalkEditor
+          slug={slug}
+          session={session}
+          talk={editing === "talk" ? null : editing}
+          track={track}
+          onSaved={() => onEdited(false)}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </>
   );
 }

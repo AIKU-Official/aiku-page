@@ -48,6 +48,7 @@ export function CenterPeek({
   width = "max-w-[1120px]",
   alarm = 0,
   closing: closeNow = false,
+  hold,
   children,
   className,
 }: {
@@ -74,6 +75,11 @@ export function CenterPeek({
   alarm?: number;
   /** True folds the panel away and then calls `onClose`. */
   closing?: boolean;
+  /**
+   * Asked when the reader closes the panel (Escape, the page behind it, its
+   * button): true keeps it open, for a form that asks about unsaved changes.
+   */
+  hold?: () => boolean;
   children: ReactNode;
   /** Size, padding and surface of the panel. */
   className?: string;
@@ -133,20 +139,27 @@ export function CenterPeek({
     if (closeNow) close();
   }, [closeNow, close]);
 
+  const leave = () => {
+    if (!hold?.()) close();
+  };
+
   // The latest close for Escape, so the listener and the first focus are set up
   // once: a panel whose parent re-renders it (a form being typed in) must not
   // send the cursor back to its close button.
-  const latestClose = useRef(close);
+  const latestClose = useRef(leave);
   useEffect(() => {
-    latestClose.current = close;
-  }, [close]);
+    latestClose.current = leave;
+  });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       // With a peek or a confirmation opened over this one, Escape is theirs.
       const dialogs = document.querySelectorAll('[aria-modal="true"]');
-      if (dialogs[dialogs.length - 1] === panel.current) latestClose.current();
+      if (dialogs[dialogs.length - 1] !== panel.current) return;
+      // Else the same press would also cancel the question `hold` puts up.
+      event.preventDefault();
+      latestClose.current();
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -167,7 +180,7 @@ export function CenterPeek({
         expanded ? "p-0" : "px-6 pt-16 pb-8",
       )}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (event.target === event.currentTarget) leave();
       }}
     >
       {/* Its own layer, so the blur fades independently of the panel. */}
@@ -216,7 +229,7 @@ export function CenterPeek({
           <button
             ref={closeButton}
             type="button"
-            onClick={close}
+            onClick={leave}
             aria-label="닫기"
             className={controlClassName}
           >

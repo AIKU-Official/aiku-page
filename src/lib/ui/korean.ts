@@ -15,3 +15,7 @@ export function subjectParticle(name: string): "이" | "가" {
   if (/^[A-Z]+$/.test(word) && word.length <= 5) return "LMNR".includes(last) ? "이" : "가";
   return /(m|n|l|ng|k|t|p)$/i.test(word) ? "이" : "가";
 }
+
+/** The object particle a name takes, by the same rule: "12회를", "MT를", "개강총회를", "공지사항을". */
+export const objectParticle = (name: string): "을" | "를" =>
+  subjectParticle(name) === "이" ? "을" : "를";

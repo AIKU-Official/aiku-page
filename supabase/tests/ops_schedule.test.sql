@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(47);
+select plan(48);
 
 select set_eq($$
   select p.proname::text from pg_proc p
@@ -183,7 +183,9 @@ select is(pg_temp.line('98-여름', 'momentum', 1), '2098-07-10 TCV ["테스트�
   'schedule.set: the other track stays');
 select lives_ok($$ select pg_temp.set_rows('98-여름', 'momentum', '"1회 |"') $$, 'schedule.set: an empty cell empties the session');
 
+-- What a commit does, still as aiku_agent: the checks left for the end (a run's tracks) must read the tables.
+select lives_ok('set constraints all immediate', 'every write above holds at commit, as aiku_agent');
+
 reset role;
-set constraints all immediate;
 select * from finish();
 rollback;

@@ -5,17 +5,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { getProgramSessions } from "@/actions/studio";
+import { ManageButton } from "@/components/edit/ManageButton";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { useCardPeek } from "@/components/ui/use-card-peek";
+import { useCan } from "@/lib/ops/client";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import { PROGRAMS, programHref, sessionHref, type ProgramSlug } from "@/lib/studio/programs";
-import { sessionAnchor, sessionsSoFar } from "@/lib/studio/timeline";
+import { addDays, sessionAnchor, sessionsSoFar } from "@/lib/studio/timeline";
 import { useToday } from "@/lib/studio/use-today";
 
+import { ScheduleEditor } from "./edit/ScheduleEditor";
+import { SessionEditor } from "./edit/SessionEditor";
 import { OpenedSession } from "./OpenedSession";
 import { ProgramSchedule } from "./ProgramSchedule";
 import { SeasonPart } from "./SeasonPart";
@@ -46,7 +50,9 @@ export function ProgramSessions({ slug }: { slug: ProgramSlug }) {
       load={(token) => getProgramSessions(token, slug)}
       loading="일정을 불러오는 중입니다…"
     >
-      {(sessions, member) => <ProgramList slug={slug} sessions={sessions} viewer={member.id} />}
+      {(sessions, member, reload) => (
+        <ProgramList slug={slug} sessions={sessions} viewer={member.id} reload={reload} />
+      )}
     </StudioGate>
   );
 }
@@ -55,11 +61,13 @@ function ProgramList({
   slug,
   sessions: loaded,
   viewer,
+  reload: readAgain,
 }: {
   slug: ProgramSlug;
   sessions: ProgramSession[];
   /** The signed-in member's id. */
   viewer: string;
+  reload: () => Promise<void>;
 }) {
   const router = useRouter();
   const now = useToday();
@@ -69,6 +77,13 @@ function ProgramList({
   const change = (session: ProgramSession) =>
     setChanged((all) => ({ ...all, [session.id]: session }));
   const { openForm, form } = useTalkUpload(sessions, change);
+  const reload = async () => {
+    await readAgain();
+    setChanged({});
+  };
+  const edits = useCan()("sessions:write");
+  // What those who run the program are editing: a season's schedule, or sessions to add.
+  const [editing, setEditing] = useState<"schedule" | "session" | null>(null);
   const params = useSearchParams();
   // The program's seasons, newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]
@@ -116,14 +131,54 @@ function ProgramList({
 
   const choose = (name: string) => router.replace(programHref(slug, name), { scroll: false });
 
+  const inSeason = sessions.filter((session) => session.season === season);
+  // New sessions go on from the season's last one.
+  const last = inSeason.reduce<ProgramSession | null>(
+    (a, b) => (a && (a.number ?? 0) >= (b.number ?? 0) ? a : b),
+    null,
+  );
+  const add = edits ? (
+    <ManageButton kind="add" label="회차 추가" onClick={() => setEditing("session")} />
+  ) : null;
+  const editor =
+    editing === "schedule" ? (
+      <ScheduleEditor
+        slug={slug}
+        season={season}
+        onSaved={reload}
+        onClose={() => setEditing(null)}
+      />
+    ) : editing === "session" ? (
+      <SessionEditor
+        session={null}
+        start={{
+          kind: PROGRAMS[slug].kind,
+          label: PROGRAMS[slug].label,
+          number: last?.number ? last.number + 1 : undefined,
+          date: last ? addDays(last.date, 7) : undefined,
+        }}
+        onSaved={async ({ season: into }) => {
+          await reload();
+          if (into && into !== season) choose(into);
+        }}
+        onClose={() => setEditing(null)}
+      />
+    ) : null;
+
   if (!season || !target) {
-    return <EmptyNotice>아직 등록된 일정이 없습니다.</EmptyNotice>;
+    return (
+      <div className="grid gap-4">
+        <EmptyNotice>아직 등록된 일정이 없습니다.</EmptyNotice>
+        {add ? <div className="justify-self-end">{add}</div> : null}
+        {editor}
+      </div>
+    );
   }
 
   return (
     <div className="grid gap-8">
       {[season].map((season) => {
-        const rows = sessions.filter((session) => session.season === season);
+        const rows = inSeason;
         // A schedule lists every session, so the cards stop at the next one; without one
         // (DeepIntoDeep) the cards are the schedule.
         const shown = PROGRAMS[slug].lecture ? rows : sessionsSoFar(rows, now);
@@ -138,6 +193,8 @@ function ProgramList({
                 now={now}
                 marked={marked === sessionAnchor(session.date)}
                 onChange={change}
+                onEdited={reload}
+                edits={edits}
               />
             ))}
           </ol>
@@ -149,6 +206,7 @@ function ProgramList({
             <GroupHeading
               title={season}
               count={`${rows.length}회`}
+              action={add}
               marker={
                 <SeasonArrow
                   label={older ? `이전 시즌 ${older}` : "이전 시즌 없음"}
@@ -184,6 +242,7 @@ function ProgramList({
                   marked={marked}
                   onSeason={choose}
                   onUpload={openForm}
+                  onEdit={edits ? () => setEditing("schedule") : undefined}
                 />
                 <SeasonPart title="회차">{cards}</SeasonPart>
               </div>
@@ -192,6 +251,7 @@ function ProgramList({
         );
       })}
       {form}
+      {editor}
     </div>
   );
 }
@@ -205,7 +265,7 @@ const cardGrid = "grid grid-cols-1 content-start gap-4";
  * .sessionPage: Seminar, Momentum), the card unfolds into the session, a panel
  * wider than the site's others since its talks need the room; phones open the
  * session's own page, as project and member cards do. DeepIntoDeep's cards
- * open nothing for now.
+ * open nothing for now, except for those who edit them, in the panel alone.
  */
 function SessionCard({
   slug,
@@ -213,6 +273,8 @@ function SessionCard({
   now,
   marked,
   onChange,
+  onEdited,
+  edits,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
@@ -220,9 +282,14 @@ function SessionCard({
   marked: boolean;
   /** The session as it stands after the member changed their talk in the panel. */
   onChange: (session: ProgramSession) => void;
+  /** Reads the list again after an editor in the panel saved. */
+  onEdited: () => Promise<void>;
+  /** The member may edit the program's sessions. */
+  edits: boolean;
 }) {
-  const opens = PROGRAMS[slug].sessionPage;
-  const href = sessionHref(slug, session.id);
+  const { sessionPage } = PROGRAMS[slug];
+  const opens = sessionPage || edits;
+  const href = sessionPage ? sessionHref(slug, session.id) : null;
   const { card, open, size, origin, openCard, close } = useCardPeek<HTMLLIElement>(href);
   return (
     <>
@@ -257,12 +324,14 @@ function SessionCard({
           label={`${session.season} ${PROGRAMS[slug].label} ${session.title}`}
           onClose={close}
           origin={origin}
-          expandHref={href}
-          width="max-w-[1240px]"
+          expandHref={href ?? undefined}
+          expandable={sessionPage}
+          width={sessionPage ? "max-w-[1240px]" : "max-w-[720px]"}
           // At the end of <body> the panel is outside the page's accent scope, so it takes its own.
           className={clsx(
             PROGRAMS[slug].tone.scope,
-            "relative min-h-[min(60dvh,34rem)] border border-line p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+            "relative border border-line p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+            sessionPage && "min-h-[min(60dvh,34rem)]",
           )}
         >
           {/* The card as it was, there at the start so the panel begins as the card, then faded out. */}
@@ -281,7 +350,14 @@ function SessionCard({
             </div>
           ) : null}
           <article data-peek-panel-only className={cardGrid}>
-            <OpenedSession slug={slug} session={session} now={now} onChange={onChange} peek />
+            <OpenedSession
+              slug={slug}
+              session={session}
+              now={now}
+              onChange={onChange}
+              onEdited={onEdited}
+              peek
+            />
           </article>
         </CenterPeek>
       ) : null}

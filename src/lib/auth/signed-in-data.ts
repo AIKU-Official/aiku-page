@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { ActionResult } from "@/lib/actions/result";
 import { getAuthClient } from "@/lib/supabase/auth-client";
@@ -26,6 +26,10 @@ const kept = new Map<string, unknown>();
  * With `keepAs`, a name for the data, what was loaded is kept while the tab
  * lives and shown at once on the next visit, then refreshed, so going back
  * finds the page as long as it was and its place on it.
+ *
+ * Answers the state, a way to set it, and `reload`, which reads the data again
+ * in place (after an editor saved): what is shown stays until the new data is
+ * there, and stays if it cannot be read.
  */
 export function useSignedInData<T>(
   memberId: string | null | undefined,
@@ -58,5 +62,15 @@ export function useSignedInData<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberId]);
 
-  return [state, setState] as const;
+  const reload = useCallback(async () => {
+    if (!memberId) return;
+    const result = await load(await currentAccessToken());
+    if (!result.ok) return;
+    if (key) kept.set(key, result.data);
+    setState({ status: "ready", data: result.data });
+    // As above: `load` is stable for the life of the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memberId, key]);
+
+  return [state, setState, reload] as const;
 }

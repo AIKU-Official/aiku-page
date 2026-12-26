@@ -11,7 +11,8 @@ import { uploadsBucket } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { MEMBER_GRADE_LABELS, type MemberGrade } from "@/lib/types";
 
-import type { ActorProfile, GatewayDeps, RunDeps } from "./gateway";
+import { type ActorProfile, executeOperation, type GatewayDeps, type RunDeps } from "./gateway";
+import type { OperationName } from "./names";
 
 let agent: AgentConnection | undefined;
 
@@ -36,18 +37,25 @@ function agentConnection(): AgentConnection {
  */
 export async function runOperation(
   actorId: string,
-  name: (typeof catalog)[number]["name"],
+  name: OperationName,
   args: Record<string, unknown>,
 ): Promise<unknown> {
   const op = catalog.find((entry) => entry.name === name);
   if (!op) throw new Error(`no operation ${name}`);
   try {
-    return await agentConnection().run(actorId, op, args);
+    return await executeOperation(actorId, op, args, runDeps());
   } catch (error) {
     const refusal = toOpError(error);
     if (refusal.code === "OPS_UNAVAILABLE") throw error;
     throw new ActionError(refusal.message);
   }
+}
+
+/** The capabilities ("sessions:write") among the catalog's that a member holds now. */
+export async function memberRights(memberId: string): Promise<string[]> {
+  const all = [...new Set(catalog.map((op) => op.capability))];
+  const allowed = await agentConnection().allowed(memberId, all);
+  return all.filter((capability) => allowed[capability] === true);
 }
 
 /** The member's grade and their titles in the newest generation, read through service_role. */

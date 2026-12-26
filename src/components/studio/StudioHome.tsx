@@ -21,12 +21,12 @@ import { TodoList } from "./TodoList";
 export function StudioHome() {
   return (
     <StudioGate load={getStudioHome} loading="Dashboard를 불러오는 중입니다…">
-      {(data) => <Dashboard data={data} />}
+      {(data, _, reload) => <Dashboard data={data} reload={reload} />}
     </StudioGate>
   );
 }
 
-function Dashboard({ data }: { data: StudioHomeData }) {
+function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promise<void> }) {
   const { season, events, programs, runs, projects } = data;
   const today = todayInKorea();
 
@@ -64,8 +64,14 @@ function Dashboard({ data }: { data: StudioHomeData }) {
 
   return (
     <div className="grid gap-12 max-sm:gap-9">
-      <TodoList initial={data.todos} programs={programs} today={today} />
-      <StudioTimeline events={events} programs={programs} today={today} />
+      {/* Read again with the calendar, whose entries of the coming week are on it. */}
+      <TodoList
+        key={JSON.stringify(data.todos)}
+        initial={data.todos}
+        programs={programs}
+        today={today}
+      />
+      <StudioTimeline events={events} programs={programs} today={today} onEdited={reload} />
 
       <section className="grid gap-4" aria-labelledby="studio-shortcuts">
         {/* No season in the title: each card is in its own newest season and names it. */}

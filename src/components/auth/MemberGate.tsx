@@ -44,14 +44,15 @@ export function MemberGate<T>({
   refused: { text: string; action: { href: string; label: string } };
   /** The layout around what stands in for the page, when the page brings its own. */
   frame?: (inPlace: ReactNode) => ReactNode;
-  children: (data: T, member: GateMember) => ReactNode;
+  /** `reload` reads the data again in place, after an editor on the page saved. */
+  children: (data: T, member: GateMember, reload: () => Promise<void>) => ReactNode;
 }) {
   const account = useMemberAccount({ eager: true });
   const linked = account?.member ?? null;
   const member = linked && (!allows || allows(linked)) ? linked : null;
-  const [state] = useSignedInData(member?.id, load, keepAs);
+  const [state, , reload] = useSignedInData(member?.id, load, keepAs);
 
-  if (member && state.status === "ready") return children(state.data, member);
+  if (member && state.status === "ready") return children(state.data, member, reload);
 
   const inPlace =
     account === undefined || (member && state.status === "loading") ? (

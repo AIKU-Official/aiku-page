@@ -32,7 +32,8 @@ import { programShortLabel, PROGRAMS, type ProgramSlug } from "@/lib/studio/prog
  * The signed-in member's own talk has its name in the program's colour, as in
  * the schedule, and opened it stands on a tint of it.
  * `aside` may put something on the right of a talk in place of its slides
- * (the presenter's own button to fill it in).
+ * (the presenter's own button to fill it in), and `manage` beside whatever is
+ * there; `action` stands by the opened session's day.
  */
 export function SessionFace({
   slug,
@@ -43,6 +44,8 @@ export function SessionFace({
   track = null,
   picker,
   aside,
+  manage,
+  action,
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
@@ -53,6 +56,8 @@ export function SessionFace({
   track?: string | null;
   picker?: ReactNode;
   aside?: (talk: ProgramTalk) => ReactNode;
+  manage?: (talk: ProgramTalk) => ReactNode;
+  action?: ReactNode;
 }) {
   const upcoming = session.date > now;
   const lecture = PROGRAMS[slug].lecture;
@@ -97,7 +102,7 @@ export function SessionFace({
         </span>
         <span
           className={clsx(
-            "text-small tabular-nums",
+            "text-small whitespace-nowrap tabular-nums",
             upcoming || opened ? "text-muted" : "text-body",
           )}
         >
@@ -107,6 +112,8 @@ export function SessionFace({
               오늘
             </Pill>
           ) : null}
+          {/* On one line with the day, so it never wraps to a line of its own. */}
+          {action ? <span className="-my-2 ml-1 inline-flex align-middle">{action}</span> : null}
         </span>
         {session.note && opened ? (
           <span className="text-small font-medium text-muted">· {session.note}</span>
@@ -126,6 +133,7 @@ export function SessionFace({
           opened={opened}
           awaited={awaited}
           aside={aside}
+          manage={manage}
         />
       ) : !opened ? (
         // One column per track of the run, in the run's order, side by side;
@@ -155,7 +163,13 @@ export function SessionFace({
       ) : chosen ? (
         // Opened at one track: its talks alone, as a Seminar lists its talks.
         talksOf(chosen.id).length ? (
-          <TalkList talks={talksOf(chosen.id)} lecture={lecture} opened aside={aside} />
+          <TalkList
+            talks={talksOf(chosen.id)}
+            lecture={lecture}
+            opened
+            aside={aside}
+            manage={manage}
+          />
         ) : (
           <p className="text-small text-muted">이 회차에는 {chosen.label} 발표가 없습니다.</p>
         )
@@ -171,7 +185,13 @@ export function SessionFace({
                   title={<span title={row.name}>{row.label}</span>}
                   count={`${talksOf(row.id).length}개 발표`}
                 />
-                <TalkList talks={talksOf(row.id)} lecture={lecture} opened aside={aside} />
+                <TalkList
+                  talks={talksOf(row.id)}
+                  lecture={lecture}
+                  opened
+                  aside={aside}
+                  manage={manage}
+                />
               </section>
             ))}
         </div>
@@ -200,6 +220,7 @@ function TalkList({
   opened = false,
   awaited = false,
   aside,
+  manage,
 }: {
   talks: ProgramTalk[];
   lecture?: boolean;
@@ -207,6 +228,7 @@ function TalkList({
   /** Slides are expected of every talk, so one without them is marked. */
   awaited?: boolean;
   aside?: (talk: ProgramTalk) => ReactNode;
+  manage?: (talk: ProgramTalk) => ReactNode;
 }) {
   return (
     <ul className={clsx("grid grid-cols-1", opened ? "divide-y divide-soft-line" : "gap-3.5")}>
@@ -229,6 +251,7 @@ function TalkList({
             opened={opened}
             missing={awaited && !talk.files.length}
             aside={aside?.(talk)}
+            manage={manage?.(talk)}
           />
         </li>
       ))}
@@ -243,6 +266,7 @@ function TalkItem({
   opened = false,
   missing = false,
   aside,
+  manage,
 }: {
   talk: ProgramTalk;
   lecture?: boolean;
@@ -251,6 +275,8 @@ function TalkItem({
   missing?: boolean;
   /** Shown on the right instead of the slides. */
   aside?: ReactNode;
+  /** Shown at the very right, beside the slides or `aside`. */
+  manage?: ReactNode;
 }) {
   const speakers = !talk.speakers.length ? null : opened ? (
     // Opened, each name has the member's tags beside it: title, grade, generation.
@@ -385,6 +411,7 @@ function TalkItem({
           })}
         </div>
       ) : null}
+      {manage ? <div className="relative z-10 -ml-1 shrink-0">{manage}</div> : null}
     </div>
   );
 }

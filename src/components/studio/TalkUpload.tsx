@@ -1,6 +1,5 @@
 "use client";
 
-import clsx from "clsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import {
@@ -10,7 +9,8 @@ import {
   resetMyTalk,
   saveMyTalk,
 } from "@/actions/session-talks";
-import { fieldLabelClassName, TextField } from "@/components/admin/ui";
+import { TextField } from "@/components/admin/ui";
+import { PdfField } from "@/components/edit/PdfField";
 import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -20,8 +20,7 @@ import { KeywordInput } from "@/components/ui/KeywordInput";
 import { formatDay } from "@/lib/activity/calendar";
 import type { ActionResult } from "@/lib/actions/result";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
-import { fileExtension, MAX_PRESENTATION_BYTES, putUpload } from "@/lib/storage/keys";
-import { storageDownloadUrl } from "@/lib/storage/file-url";
+import { putUpload } from "@/lib/storage/keys";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { ONE_TALK_FILE, TALK_LIMITS } from "@/lib/studio/session-page";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
@@ -70,12 +69,6 @@ export function UploadLabel({ talk }: { talk: ProgramTalk }) {
     </>
   );
 }
-
-/** "820KB", "3.4MB". */
-const fileSize = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))}KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
 /**
  * What the presenter has typed in their talk's form and not saved: its title
@@ -196,16 +189,8 @@ function TalkUpload({
   const [alarm, setAlarm] = useState(0);
   const [closing, setClosing] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  // The PDF whose 내리기 was pressed, until that is confirmed.
-  const [removing, setRemoving] = useState<{
-    name: string;
-    saved: boolean;
-    remove: () => void;
-  } | null>(null);
-  const [dragging, setDragging] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const keywordInput = useRef<HTMLInputElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const busy = task !== null;
 
   useEffect(() => onStash(draft), [draft, onStash]);
@@ -220,21 +205,6 @@ function TalkUpload({
   const missing = tried ? missingOf(draft, kept.length) : [];
   const empty = !talk.title && !talk.keywords.length && !talk.files.length;
   const update = (change: Partial<TalkDraft>) => setDraft((current) => ({ ...current, ...change }));
-
-  const pick = (files: FileList | null) => {
-    setError(null);
-    const picked = [...(files ?? [])];
-    for (const file of picked) {
-      if (fileExtension(file.name) !== ".pdf") return setError("발표자료는 PDF로 올려주세요.");
-      if (file.size > MAX_PRESENTATION_BYTES) {
-        return setError(
-          `${file.name}이 너무 큽니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
-        );
-      }
-    }
-    if (kept.length + draft.added.length + picked.length > 1) return setError(ONE_TALK_FILE);
-    update({ added: [...draft.added, ...picked] });
-  };
 
   const save = async () => {
     // What is still typed in the keywords is saved as one, and shown as a pill.
@@ -383,83 +353,19 @@ function TalkUpload({
           {fieldError("keywords", "키워드를 하나 이상 넣어 주세요.")}
         </div>
         <div className="grid gap-2">
-          <span className={fieldLabelClassName}>발표자료 (PDF)</span>
-          {kept.length || draft.added.length ? (
-            <ul className="grid gap-1.5">
-              {kept.map((file) => (
-                <FileRow
-                  key={file.id}
-                  name={file.name}
-                  href={storageDownloadUrl(file.path, file.name)}
-                  size={file.bytes}
-                  disabled={busy}
-                  onRemove={() =>
-                    setRemoving({
-                      name: file.name,
-                      saved: true,
-                      remove: () => update({ drop: [...draft.drop, file.id] }),
-                    })
-                  }
-                />
-              ))}
-              {draft.added.map((file, index) => (
-                <FileRow
-                  key={`${index}:${file.name}`}
-                  name={file.name}
-                  size={file.size}
-                  note="저장하면 올라갑니다"
-                  disabled={busy}
-                  onRemove={() =>
-                    setRemoving({
-                      name: file.name,
-                      saved: false,
-                      remove: () => update({ added: draft.added.filter((_, i) => i !== index) }),
-                    })
-                  }
-                />
-              ))}
-            </ul>
-          ) : null}
-          {!kept.length && !draft.added.length ? (
-            <button
-              type="button"
-              disabled={busy}
-              data-invalid={missing.includes("files") || undefined}
-              onClick={() => fileInput.current?.click()}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                pick(event.dataTransfer.files);
-              }}
-              className={clsx(
-                "cursor-pointer rounded-control border border-dashed px-4 py-7 text-small transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                dragging
-                  ? "border-green-500 bg-green-50 text-ink"
-                  : "border-line-strong text-muted hover:border-ink/40 hover:text-ink",
-                "data-invalid:border-danger data-invalid:text-danger",
-              )}
-            >
-              PDF를 여기에 끌어 놓거나 눌러서 고르세요
-            </button>
-          ) : null}
-          {fieldError("files", "발표자료를 PDF로 올려 주세요.")}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="발표자료 PDF 파일"
-            onChange={(event) => {
-              pick(event.target.files);
-              event.target.value = "";
-            }}
+          <PdfField
+            label="발표자료 (PDF)"
+            saved={talk.files}
+            drop={draft.drop}
+            added={draft.added}
+            limit={1}
+            tooMany={ONE_TALK_FILE}
+            disabled={busy}
+            invalid={missing.includes("files")}
+            onChange={update}
+            onError={setError}
           />
+          {fieldError("files", "발표자료를 PDF로 올려 주세요.")}
         </div>
         {missing.length ? (
           <ErrorNotice>
@@ -495,66 +401,6 @@ function TalkUpload({
           올린 발표자료를 지우고 제목과 키워드를 비웁니다. 지운 발표자료는 되살릴 수 없습니다.
         </ConfirmDialog>
       ) : null}
-      {removing ? (
-        <ConfirmDialog
-          title="발표자료를 내릴까요?"
-          confirmLabel="내리기"
-          tone="danger"
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => {
-            removing.remove();
-            setRemoving(null);
-          }}
-        >
-          <span className="font-semibold break-all text-ink">{removing.name}</span>
-          <br />
-          {removing.saved
-            ? "새 PDF를 고르고 저장하면 이 파일은 지워지고 되살릴 수 없습니다. 저장하기 전까지는 그대로 남아 있습니다."
-            : "고른 파일을 목록에서 뺍니다. 아직 올라가지 않은 파일입니다."}
-        </ConfirmDialog>
-      ) : null}
     </CenterPeek>
-  );
-}
-
-/** One PDF in the form: its name (a download once saved), size, and 내리기 to take it down. */
-function FileRow({
-  name,
-  href,
-  size,
-  note,
-  disabled,
-  onRemove,
-}: {
-  name: string;
-  href?: string;
-  size: number | null;
-  note?: string;
-  disabled: boolean;
-  onRemove: () => void;
-}) {
-  return (
-    <li className="flex min-h-11 items-center gap-3 rounded-control border border-line px-3 text-small">
-      {href ? (
-        <a
-          href={href}
-          className="min-w-0 flex-1 truncate text-ink underline-offset-4 hover:underline"
-        >
-          {name}
-        </a>
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-ink">{name}</span>
-      )}
-      {note ? <span className="shrink-0 text-muted max-sm:hidden">{note}</span> : null}
-      {size ? <span className="shrink-0 text-muted tabular-nums">{fileSize(size)}</span> : null}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onRemove}
-        className="shrink-0 cursor-pointer font-medium text-danger underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50"
-      >
-        내리기
-      </button>
-    </li>
   );
 }

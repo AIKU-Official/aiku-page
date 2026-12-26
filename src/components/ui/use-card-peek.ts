@@ -10,10 +10,11 @@ import { isPhone } from "@/lib/ui/viewport";
  * it; phones get the page at `href` instead, since a panel over a small screen is
  * just a page without an address. While `open` the card itself is hidden, as the
  * panel stands in for it; `size` is the card's when it was opened, for what the
- * panel shows only at its start.
+ * panel shows only at its start. With no `href` there is no page, so the panel
+ * opens on phones too, where it fills the screen.
  */
 export function useCardPeek<T extends HTMLElement>(
-  href: string,
+  href: string | null,
 ): {
   card: RefObject<T | null>;
   open: boolean;
@@ -29,7 +30,7 @@ export function useCardPeek<T extends HTMLElement>(
   const origin = useCallback(() => card.current?.getBoundingClientRect(), []);
   const close = useCallback(() => setOpen(false), []);
   const openCard = () => {
-    if (isPhone()) {
+    if (href && isPhone()) {
       router.push(href);
       return;
     }

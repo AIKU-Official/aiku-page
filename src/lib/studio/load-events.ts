@@ -8,6 +8,8 @@ import type { createAdminClient } from "@/lib/supabase/admin-client";
 export type StudioEvent = {
   /** The row it comes from (a session or an AIKUTHON). */
   id: string;
+  /** An entry of the calendar itself (activity_sessions), not an AIKUTHON's own row. */
+  session: boolean;
   /** ISO date. */
   date: string;
   /** Last day, for an entry over several days; null for one day. */
@@ -74,6 +76,7 @@ export async function loadStudioEvents(
   return [
     ...sessions.map((row) => ({
       id: row.id,
+      session: true,
       date: row.held_on,
       until: row.ends_on,
       title: row.title,
@@ -95,6 +98,7 @@ export async function loadStudioEvents(
         const kind = AIKUTHON_KINDS[row.kind] ?? "aikuthon";
         return {
           id: row.id,
+          session: false,
           date: row.starts_on,
           until: row.ends_on && row.ends_on > row.starts_on ? row.ends_on : null,
           title: row.name,

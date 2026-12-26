@@ -10,7 +10,7 @@ export function StudioGate<T>(props: {
   load: (accessToken: string) => Promise<ActionResult<T>>;
   /** "Dashboard를 불러오는 중입니다…" */
   loading: string;
-  children: (data: T, member: GateMember) => ReactNode;
+  children: (data: T, member: GateMember, reload: () => Promise<void>) => ReactNode;
 }) {
   return (
     <MemberGate

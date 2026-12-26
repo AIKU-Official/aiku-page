@@ -33,12 +33,14 @@ const centreOf = (element: Element) => {
  * The details card beside it shows on hover, on keyboard focus and, on touch
  * screens, on a first tap; a second tap opens the entry's page and a tap
  * elsewhere closes the card. Entries without a page are buttons, so they can
- * be reached by keyboard too.
+ * be reached by keyboard too; with `onOpen` that button opens the entry's
+ * editor, as a link opens its page.
  */
 export function EventPill({
   label,
   description,
   href,
+  onOpen,
   tone,
   faded,
   style,
@@ -50,6 +52,7 @@ export function EventPill({
   /** What the entry is, read out in full: kind, title and date. */
   description: string;
   href: string | null;
+  onOpen?: () => void;
   tone: string;
   /** Past entries are paler. */
   faded: boolean;
@@ -160,7 +163,13 @@ export function EventPill({
         <button
           type="button"
           {...target}
-          onClick={(event) => (open ? hide() : show(centreOf(event.currentTarget)))}
+          onClick={(event) => {
+            if (onOpen && (open || !isTouch())) {
+              hide();
+              onOpen();
+            } else if (open) hide();
+            else show(centreOf(event.currentTarget));
+          }}
         >
           {pill}
         </button>
