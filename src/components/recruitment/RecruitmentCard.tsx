@@ -5,8 +5,9 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
+import { formatDay } from "@/lib/activity/calendar";
 import {
-  daysUntil,
+  daysToNextStep,
   nextPhaseChange,
   recruitmentPeriod,
   recruitmentPhase,
@@ -20,17 +21,12 @@ import { ManageRecruitment } from "./ManageRecruitment";
 
 /**
  * "open|3": the round's phase and the days to its next step (opening while
- * upcoming, closing while open); one string so React can compare it.
+ * upcoming, closing while open, the results while closed; empty when there is
+ * none to count to); one string so React can compare it.
  */
 const stateAt = (round: Recruitment | null, now: number) => {
   const phase = recruitmentPhase(round, now);
-  const days =
-    round && phase === "upcoming"
-      ? daysUntil(round.opensOn, now)
-      : round && phase === "open"
-        ? daysUntil(round.closesOn, now)
-        : 0;
-  return `${phase}|${days}`;
+  return `${phase}|${daysToNextStep(round, phase, now) ?? ""}`;
 };
 
 /**
@@ -73,15 +69,15 @@ function useRoundState({ round, checkedAt }: RecruitmentNotice) {
     () => stateAt(round, checkedAt),
   );
   const [phase, days] = state.split("|");
-  return { phase: phase as RecruitmentPhase, days: Number(days) };
+  return { phase: phase as RecruitmentPhase, days: days === "" ? null : Number(days) };
 }
 
 /** What the card says in each phase of a round. */
-function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: number) {
+function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: number | null) {
   if (round && phase === "upcoming") {
     return {
       badge: `${round.generation}기 모집 예정`,
-      countdown: days <= 1 ? "내일 시작" : `시작 ${days}일 전`,
+      countdown: (days ?? 0) <= 1 ? "내일 시작" : `시작 ${days}일 전`,
       title: `AIKU ${round.generation}기 모집이 곧 시작합니다.`,
       body: `아직 지원 기간이 아닙니다. ${recruitmentPeriod(round)} 지원할 수 있습니다.`,
       apply: false,
@@ -90,18 +86,30 @@ function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: numbe
   if (round && phase === "open") {
     return {
       badge: `${round.generation}기 모집 중`,
-      countdown: days === 0 ? "오늘 마감" : `마감 ${days}일 전`,
+      countdown: (days ?? 0) === 0 ? "오늘 마감" : `마감 ${days}일 전`,
       title: `AIKU ${round.generation}기 학회원을 모집합니다.`,
       body: `${recruitmentPeriod(round)} 지원할 수 있습니다.`,
       apply: true,
     };
   }
   if (round && phase === "closed") {
+    // With a results day the card counts down to it, says so on the day, and
+    // then that the results are out; without one it thanks and points ahead.
+    const results = round.resultsOn;
+    const ahead = results !== null && days !== null ? days : null;
     return {
       badge: `${round.generation}기 모집 마감`,
-      countdown: null,
+      countdown:
+        ahead === null || ahead < 0 ? null : ahead === 0 ? "오늘 발표" : `발표 ${ahead}일 전`,
       title: `AIKU ${round.generation}기 지원이 마감되었습니다.`,
-      body: "관심 가져 주셔서 감사합니다. 이번에 지원하지 못하셨다면 다음 기수 모집 때 지원해 주세요.",
+      body:
+        results === null || ahead === null
+          ? "관심 가져 주셔서 감사합니다. 이번에 지원하지 못하셨다면 다음 기수 모집 때 지원해 주세요."
+          : ahead > 0
+            ? `최종 합격자는 ${formatDay(results)}에 발표합니다. 결과는 지원하신 연락처로 한 분씩 알려 드립니다.`
+            : ahead === 0
+              ? "오늘 최종 합격자를 발표합니다. 결과는 지원하신 연락처로 한 분씩 알려 드립니다."
+              : "최종 합격자 발표를 마쳤습니다. 지원해 주셔서 감사합니다.",
       apply: false,
     };
   }

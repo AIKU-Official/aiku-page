@@ -58,7 +58,7 @@ export async function getRecruitment(): Promise<RecruitmentNotice> {
   const checkedAt = Date.now();
   const { data, error } = await createPublicClient()
     .from("recruitments")
-    .select("generation_number, announced_from, opens_on, closes_on, announced_until, apply_url")
+    .select("generation_number, announced_from, opens_on, closes_on, results_on, announced_until, apply_url")
     .gte("announced_until", todayInKorea(checkedAt))
     .order("announced_from")
     .limit(1)
@@ -72,6 +72,7 @@ export async function getRecruitment(): Promise<RecruitmentNotice> {
           opensOn: data.opens_on,
           closesOn: data.closes_on,
           announcedUntil: data.announced_until,
+          resultsOn: data.results_on,
           applyUrl: data.apply_url,
         }
       : null,

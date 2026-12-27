@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(116);
+select plan(124);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -235,8 +235,31 @@ select is((ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
             '{"generation":99,"closes_on":"2098-03-12","announced_until":"2098-03-20"}') -> 'round')
           - 'id' - 'apply_url',
   '{"generation_number": 99, "announced_from": "2098-03-02", "opens_on": "2098-03-02",
-    "closes_on": "2098-03-12", "announced_until": "2098-03-20"}'::jsonb,
+    "closes_on": "2098-03-12", "results_on": null, "announced_until": "2098-03-20"}'::jsonb,
   'recruitments.update moves the days it is given');
+select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"results_on":"2098-03-10"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'results announced before applications close are refused');
+select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":99,"results_on":"2098-03-25"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'results announced after the announcement ends are refused');
+select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":99,"results_on":"2098-03-16"}') -> 'round' ->> 'results_on', '2098-03-16',
+  'recruitments.update sets the results day; a set announcement end stays');
+select is(ops.recruitment_current('00000000-0000-4000-8000-0000000000b1', '{}') -> 'round' ->> 'results_on',
+  '2098-03-16', 'recruitment.current answers with the results day');
+select is(ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":98,"opens_on":"2097-03-02","closes_on":"2097-03-09","results_on":"2097-03-13","apply_url":"https://example.com"}')
+          -> 'round' ->> 'announced_until', '2097-03-13',
+  'recruitments.add: an empty announcement end is the results day');
+select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":98,"results_on":"2097-03-15"}') -> 'round' ->> 'announced_until', '2097-03-15',
+  'recruitments.update: an announcement end at its default moves with the results day');
+select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
+            '{"generation":98,"results_on":""}') -> 'round' ->> 'announced_until', '2097-03-09',
+  'recruitments.update: clearing the results day brings a default announcement end back to the close');
+select lives_ok($$ select ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":98}') $$,
+  'the second test round is removed');
 select is(ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":99}')
           -> 'removed' ->> 'generation_number', '99', 'recruitments.remove deletes the round');
 
