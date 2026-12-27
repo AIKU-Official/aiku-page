@@ -1286,6 +1286,7 @@ export type Database = {
           generation_number: number
           id: string
           opens_on: string
+          results_on: string | null
         }
         Insert: {
           announced_from: string
@@ -1296,6 +1297,7 @@ export type Database = {
           generation_number: number
           id?: string
           opens_on: string
+          results_on?: string | null
         }
         Update: {
           announced_from?: string
@@ -1306,6 +1308,7 @@ export type Database = {
           generation_number?: number
           id?: string
           opens_on?: string
+          results_on?: string | null
         }
         Relationships: []
       }

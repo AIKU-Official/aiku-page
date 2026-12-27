@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  daysToNextStep,
   daysUntil,
   nextPhaseChange,
   recruitmentPeriod,
@@ -14,6 +15,7 @@ const round: Recruitment = {
   opensOn: "2026-12-11",
   closesOn: "2027-01-03",
   announcedUntil: "2027-01-08",
+  resultsOn: null,
   applyUrl: "https://example.com/apply",
 };
 const at = (iso: string) => Date.parse(iso);
@@ -70,5 +72,26 @@ describe("daysUntil", () => {
 describe("recruitmentPeriod", () => {
   it("names both days and the closing time", () => {
     expect(recruitmentPeriod(round)).toBe("12월 11일 (금)부터 1월 3일 (일) 23:59까지");
+  });
+});
+
+describe("daysToNextStep", () => {
+  const withResults: Recruitment = { ...round, resultsOn: "2027-01-08" };
+  const step = (r: Recruitment, iso: string) =>
+    daysToNextStep(r, recruitmentPhase(r, at(iso)), at(iso));
+
+  it("counts to the opening while upcoming and to the close while open", () => {
+    expect(step(round, "2026-12-09T12:00:00+09:00")).toBe(2);
+    expect(step(round, "2027-01-01T12:00:00+09:00")).toBe(2);
+  });
+
+  it("counts to the results while closed, 0 on the day", () => {
+    expect(step(withResults, "2027-01-04T00:00:00+09:00")).toBe(4);
+    expect(step(withResults, "2027-01-08T23:59:59+09:00")).toBe(0);
+  });
+
+  it("has nothing to count to when closed without a results day, or without a round", () => {
+    expect(step(round, "2027-01-05T12:00:00+09:00")).toBeNull();
+    expect(daysToNextStep(null, "none", at("2027-01-05T12:00:00+09:00"))).toBeNull();
   });
 });

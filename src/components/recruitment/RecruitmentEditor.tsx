@@ -13,6 +13,7 @@ const toForm = (round: Recruitment | null) => ({
   generation: round ? String(round.generation) : "",
   opens_on: round?.opensOn ?? "",
   closes_on: round?.closesOn ?? "",
+  results_on: round?.resultsOn ?? "",
   announced_from: round?.announcedFrom ?? "",
   announced_until: round?.announcedUntil ?? "",
   apply_url: round?.applyUrl ?? "",
@@ -88,6 +89,10 @@ export function RecruitmentEditor({
       <FieldPair>
         {field("opens_on", "지원 시작일", { type: "date" })}
         {field("closes_on", "지원 마감일", { type: "date" })}
+      </FieldPair>
+      {/* After the close the card counts down to this day; left empty it only thanks. */}
+      {field("results_on", "합격자 발표일 (선택)", { type: "date" })}
+      <FieldPair>
         {field("announced_from", "안내 시작일 (선택)", { type: "date" })}
         {field("announced_until", "안내 종료일 (선택)", { type: "date" })}
       </FieldPair>

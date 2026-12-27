@@ -10,6 +10,8 @@ export type Recruitment = {
   opensOn: string;
   closesOn: string;
   announcedUntil: string;
+  /** 최종 합격자 발표일, an ISO date between the close and the end of the announcement; null while not decided. */
+  resultsOn: string | null;
   applyUrl: string;
 };
 
@@ -52,6 +54,23 @@ export function nextPhaseChange(round: Recruitment, now: number): number | null 
 /** Whole days from today to `day`, counted by Korean dates: 0 on the day itself. */
 export const daysUntil = (day: string, now: number) =>
   Math.round((Date.parse(day) - Date.parse(todayInKorea(now))) / DAY);
+
+/**
+ * Whole days to the round's next step: to opening while upcoming, to the
+ * close while open, to the results while closed; null when there is no next
+ * step to count to (no round, or closed without a results day).
+ */
+export function daysToNextStep(
+  round: Recruitment | null,
+  phase: RecruitmentPhase,
+  now: number,
+): number | null {
+  if (!round) return null;
+  if (phase === "upcoming") return daysUntil(round.opensOn, now);
+  if (phase === "open") return daysUntil(round.closesOn, now);
+  if (phase === "closed" && round.resultsOn) return daysUntil(round.resultsOn, now);
+  return null;
+}
 
 /** "12월 11일 (금)부터 1월 3일 (일) 23:59까지". */
 export const recruitmentPeriod = (round: Recruitment) =>
