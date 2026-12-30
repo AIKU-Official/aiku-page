@@ -1,3 +1,4 @@
+import type { HeldPosition } from "@/lib/members/positions";
 import type { NewsKind } from "@/lib/news/kinds";
 import type { Rank } from "@/lib/ranks";
 
@@ -103,6 +104,8 @@ export type Member = {
    * empty for members without one. Derived from `member_positions`.
    */
   position: string;
+  /** The departments the member heads or headed, shown as icons beside the name. */
+  headOf: HeldPosition[];
   /** Picture uploaded on a public profile (storage object key). */
   avatarPath: string | null;
   /** The member wrote a profile and made it public; the card opens it. */

@@ -153,7 +153,7 @@ function goesWith({ awards, organizers }: StoredAikuthon) {
     organizers.length ? `운영진 ${organizers.length}명` : null,
   ].filter(Boolean);
   return records.length
-    ? `${records.join(", ")}의 기록도 함께 삭제되고, 회원 프로필에서도 사라집니다.`
+    ? `${records.join(", ")}의 기록도 함께 삭제되고, 회원 프로필에서도 삭제됩니다.`
     : "수상팀과 운영진 기록이 없는 대회입니다.";
 }
 
@@ -223,10 +223,10 @@ export function AikuthonEditor({
   const save = async (): Promise<EditOutcome> => {
     if (!form || !before) return NOT_READ;
     if (form.kind === "edition" ? !form.edition : !form.name.trim())
-      return form.kind === "edition" ? "회차를 적어 주세요." : "이름을 적어 주세요.";
-    if (!form.starts) return "시작일을 골라 주세요.";
+      return form.kind === "edition" ? "회차를 입력해 주세요." : "이름을 입력해 주세요.";
+    if (!form.starts) return "시작일을 선택해 주세요.";
     const empty = form.awards.teams.find((team) => !team.people.length);
-    if (empty) return `${empty.rank}등 ${empty.name || "팀"}의 팀원을 넣어 주세요.`;
+    if (empty) return `${empty.rank}등 ${empty.name || "팀"}의 팀원을 입력해 주세요.`;
 
     let id = event?.id ?? made;
     if (!id) {
@@ -287,7 +287,7 @@ export function AikuthonEditor({
       remove={
         event
           ? {
-              question: `${event.name}${objectParticle(event.name)} 삭제할까요?`,
+              question: `${event.name}${objectParticle(event.name)} 삭제하시겠습니까?`,
               consequence: async () => {
                 const plan = await runOp<{ removed: StoredAikuthon }>("aikuthons.remove", {
                   aikuthon: event.id,
@@ -339,7 +339,7 @@ export function AikuthonEditor({
                 checked={now.monthOnly}
                 onChange={(change) => set({ monthOnly: change.target.checked })}
               />
-              날짜를 몰라 월까지만 표시
+              날짜 미상 (월까지만 표시)
             </label>
             {text("venue", "장소")}
             <FieldPair>
@@ -364,7 +364,7 @@ export function AikuthonEditor({
                 value={now.overnight}
                 onChange={(change) => set({ overnight: change.target.value })}
               >
-                <option value="">모름</option>
+                <option value="">미확인</option>
                 <option value="yes">무박 진행</option>
                 <option value="no">무박 아님</option>
               </SelectField>
@@ -482,8 +482,8 @@ function Winners({
                 </div>
                 <button
                   type="button"
-                  aria-label={`${rank}등 ${team.name || "팀"} 빼기`}
-                  title="빼기"
+                  aria-label={`${rank}등 ${team.name || "팀"} 제외`}
+                  title="제외"
                   onClick={() =>
                     onChange({
                       ...awards,

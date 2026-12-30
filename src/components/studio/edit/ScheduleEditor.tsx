@@ -91,7 +91,7 @@ export function ScheduleEditor({
     const labels = draftKeywords(tracks, TRACK_LIMITS);
     setTracks(keywordDraft(labels));
     const undated = rows.find((row) => !row.gone && !row.date);
-    if (undated) return `${undated.number}회의 날짜를 골라 주세요.`;
+    if (undated) return `${undated.number}회의 날짜를 선택해 주세요.`;
     const changed = changedRows(before, rows, labels);
     const retracked = labels.join("\n") !== stored.tracks.join("\n");
     if (changed.length || retracked) {
@@ -269,7 +269,7 @@ export function ScheduleEditor({
       {error ? <ErrorNotice>{error}</ErrorNotice> : null}
       {asking ? (
         <ConfirmDialog
-          title={`${asking.number}회를 삭제할까요?`}
+          title={`${asking.number}회를 삭제하시겠습니까?`}
           confirmLabel="삭제"
           tone="danger"
           onCancel={() => setAsking(null)}
@@ -278,7 +278,7 @@ export function ScheduleEditor({
             setAsking(null);
           }}
         >
-          {asking.text} 저장하기 전까지는 그대로 남아 있습니다.
+          {asking.text} 저장 전까지는 유지됩니다.
         </ConfirmDialog>
       ) : null}
     </EditorPeek>

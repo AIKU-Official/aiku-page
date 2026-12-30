@@ -51,7 +51,7 @@ export function ThemeChoices({ className }: { className?: string }) {
     >
       <span
         aria-hidden="true"
-        className="px-1.5 text-small font-medium text-body max-lg:px-3 max-lg:text-[0.9375rem]"
+        className="px-2 text-small font-medium text-body max-lg:px-3 max-lg:text-[0.9375rem]"
       >
         화면 테마
       </span>

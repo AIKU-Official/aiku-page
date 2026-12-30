@@ -252,7 +252,7 @@ select is(ops.projects_list('00000000-0000-4000-8000-0000000000a1', '{"query":"�
 select is(ops.projects_add('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-2","title":"테스트프로젝트2","guests":"테스트회원","tags":"테스트태그a"}')
     - 'project' - 'rows_changed' - 'tables' - 'batch',
-  '{"new_tags":[],"dry_run":false,"warnings":["명단에 같은 이름의 회원이 있는데 guests로 넣었습니다: 테스트회원. 그 회원이 맞다면 회원으로 다시 넣어 주세요."]}'::jsonb,
+  '{"new_tags":[],"dry_run":false,"warnings":["명단에 같은 이름의 회원이 있는데 guests로 넣었습니다: 테스트회원. 그 회원이 맞다면 회원으로 다시 입력해 주세요."]}'::jsonb,
   'projects.add: a guest named like a member is kept with a warning; a tag in another case is the existing one');
 
 -- Projects: changing.

@@ -7,12 +7,15 @@ type Db = ReturnType<typeof createAdminClient>;
 
 /**
  * A member's access level, highest first, as the database's
- * member_access_level() decides it (supabase/migrations/20261221000030_access_levels.sql):
+ * member_access_level() decides it (supabase/migrations/20261231000080_handover.sql):
  * root (listed in access.roots, whatever their position), president (회장 or
- * 부회장 of the newest generation), tech (기술학술부장 of the newest
- * generation), member (anyone else on the roster).
+ * 부회장 of the generation in office), tech (its 기술학술부장), recruiting (the same
+ * officers of the next generation, and of the last one until the next has joined),
+ * member (anyone else on the roster). All but root and member can also be given without
+ * the position, while the generation is in office (access.set). A generation takes
+ * office on the first day of its first season, or the day set by generations.handover.
  */
-export const ACCESS_LEVELS = ["root", "president", "tech", "member"] as const;
+export const ACCESS_LEVELS = ["root", "president", "tech", "recruiting", "member"] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 
 const isAccessLevel = (value: unknown): value is AccessLevel =>
@@ -26,11 +29,16 @@ export async function accessLevel(db: Db, memberId: string): Promise<AccessLevel
 
 /**
  * Whether a member is one of the site's admins: root, or 회장 or 부회장 of
- * the newest generation. No separate admin account exists, and when a new
- * generation is added the previous officers lose admin rights by themselves;
+ * the generation in office, or given their rights. No separate admin account exists, and on
+ * the day the next generation takes office the former officers' rights end by themselves;
  * a root keeps them. 기술학술부장 is not an admin of the site.
  */
 export async function isSiteAdmin(db: Db, memberId: string): Promise<boolean> {
-  const level = await accessLevel(db, memberId);
-  return level === "root" || level === "president";
+  return isAdminLevel(await accessLevel(db, memberId));
 }
+
+export const isAdminLevel = (level: AccessLevel | null) =>
+  level === "root" || level === "president";
+
+/** Whether a level opens the recruiting page: every one above a member's. */
+export const mayRecruit = (level: AccessLevel | null) => level !== null && level !== "member";

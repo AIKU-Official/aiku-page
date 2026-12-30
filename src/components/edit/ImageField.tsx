@@ -70,8 +70,8 @@ export function ImageField({
             />
             <button
               type="button"
-              aria-label={`사진 ${i + 1} 빼기`}
-              title="빼기"
+              aria-label={`사진 ${i + 1} 제외`}
+              title="제외"
               onClick={image.remove}
               className="absolute -top-1.5 -right-1.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
             >

@@ -76,8 +76,8 @@ export function CalendarSubscribe() {
             <div className="grid gap-2 pr-10">
               <h2 className="text-heading font-bold text-ink">캘린더 구독</h2>
               <p className="text-small leading-relaxed text-muted">
-                AIKU 일정과 본인 발표일이 캘린더 앱에 표시되고, 일정이 바뀌면 따라 바뀝니다. 반영
-                시점은 앱이 정하며 Google 캘린더는 하루 정도 걸릴 수 있습니다.
+                AIKU 일정과 본인 발표일이 캘린더 앱에 표시되고, 일정이 변경되면 자동으로 반영됩니다.
+                반영 시점은 앱에 따라 다르며 Google 캘린더는 하루 정도 소요될 수 있습니다.
               </p>
             </div>
             {error && <ErrorNotice>{error}</ErrorNotice>}
@@ -127,7 +127,7 @@ export function CalendarSubscribe() {
                       disabled={renewing}
                       className="font-semibold text-body underline underline-offset-2 hover:text-ink"
                     >
-                      {renewing ? "바꾸는 중…" : "새 주소로 바꾸기"}
+                      {renewing ? "변경 중…" : "새 주소로 변경"}
                     </button>
                   </p>
                 </div>
@@ -144,12 +144,12 @@ export function CalendarSubscribe() {
       )}
       {asking && (
         <ConfirmDialog
-          title="구독 주소를 바꿀까요?"
-          confirmLabel="바꾸기"
+          title="구독 주소를 변경하시겠습니까?"
+          confirmLabel="변경"
           onConfirm={() => void renew()}
           onCancel={() => setAsking(false)}
         >
-          지금 주소로 구독한 캘린더는 더 이상 갱신되지 않습니다. 새 주소로 다시 구독해야 합니다.
+          현재 주소로 구독한 캘린더는 더 이상 갱신되지 않습니다. 새 주소로 다시 구독해야 합니다.
         </ConfirmDialog>
       )}
     </>

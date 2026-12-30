@@ -114,7 +114,7 @@ export function RowEditor({
     if (!rule || !files?.length) return;
     const entityId = String(entry.row[rule.entity] ?? draft[rule.entity] ?? "");
     if (!entityId) {
-      setError(`${rule.entity} 값을 먼저 정해야 파일을 올릴 수 있습니다.`);
+      setError(`${rule.entity} 값을 먼저 정해야 파일을 업로드할 수 있습니다.`);
       return;
     }
     setUploading(column.name);
@@ -156,7 +156,7 @@ export function RowEditor({
       </header>
       {deleted ? (
         <p className="rounded-control bg-danger-soft px-3 py-2 text-small text-danger">
-          DB 업데이트 때 지워집니다. 되살리려면 아래 도구 막대의 실행 취소를 누르세요.
+          DB 업데이트 시 삭제됩니다. 복원하려면 하단 도구 막대의 실행 취소를 누르세요.
         </p>
       ) : null}
 
@@ -301,7 +301,7 @@ function Field({
             multiple={column.kind === "array"}
             onChange={(event) => onUpload(event.target.files)}
           />
-          {uploading ? "올리는 중…" : "파일 올리기"}
+          {uploading ? "업로드 중…" : "파일 업로드"}
         </label>
       ) : null}
     </div>

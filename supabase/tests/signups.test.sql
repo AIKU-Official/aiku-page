@@ -1,0 +1,83 @@
+-- signups.list, signups.approve and signups.reject (20261231000020_signups.sql).
+-- Run with `pnpm db:test`. One transaction, rolled back, with made-up members in
+-- a made-up generation (99기).
+
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = extensions, public;
+
+select plan(17);
+
+delete from public.member_signup_requests where true;
+insert into public.generations (name) values ('99기');
+insert into public.members (id, generation_id, name, grade)
+select x.id::uuid, g.id, x.name, 'junior'
+from (values ('00000000-0000-4000-8000-0000000000f1', '테스트임원'),
+             ('00000000-0000-4000-8000-0000000000f2', '테스트회원'),
+             ('00000000-0000-4000-8000-0000000000f3', '테스트기술')) as x (id, name)
+cross join public.generations g where g.name = '99기';
+insert into public.member_positions (member_id, generation_id, title)
+select x.id::uuid, g.id, x.title
+from (values ('00000000-0000-4000-8000-0000000000f1', '회장'),
+             ('00000000-0000-4000-8000-0000000000f3', '기술학술부장')) as x (id, title)
+cross join public.generations g where g.name = '99기';
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000a1', 'someone@example.com'),
+  ('00000000-0000-4000-8000-0000000000a2', 'testid@id.aiku-page.vercel.app'),
+  ('00000000-0000-4000-8000-0000000000a3', 'other@example.com');
+insert into public.member_signup_requests (user_id, email, name, generation_id)
+select x.id::uuid, x.email, x.name, g.id
+from (values ('00000000-0000-4000-8000-0000000000a1', 'someone@example.com', '테스트회원'),
+             ('00000000-0000-4000-8000-0000000000a2', 'testid@id.aiku-page.vercel.app', '테스트없음'),
+             ('00000000-0000-4000-8000-0000000000a3', 'other@example.com', '테스트없음')) as x (id, email, name)
+cross join public.generations g where g.name = '99기';
+
+create function pg_temp.f1() returns uuid language sql as $$ select '00000000-0000-4000-8000-0000000000f1'::uuid $$;
+
+select throws_ok($$ select ops.signups_list('00000000-0000-4000-8000-0000000000f2', '{}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a member may not see who asked to join');
+select throws_ok($$ select ops.signups_list('00000000-0000-4000-8000-0000000000f3', '{}') $$,
+  '42501', 'OPS_FORBIDDEN', 'nor may the tech officer');
+select throws_ok($$ select ops.signups_approve('00000000-0000-4000-8000-0000000000f3', '{"request":"테스트회원"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'nor approve one');
+
+select is((ops.signups_list(pg_temp.f1(), '{}') ->> 'count')::integer, 3, 'the president sees every request');
+select is((select jsonb_agg((c -> 'same_generation') || (c -> 'accounts'))
+           from jsonb_array_elements(ops.signups_list(pg_temp.f1(), '{}') -> 'requests') r,
+                jsonb_array_elements(r -> 'candidates') c where r ->> 'name' = '테스트회원'),
+  '[[true, 0]]'::jsonb, 'with the roster members of that name');
+select is((select r -> 'login_id' || (r -> 'email')
+           from jsonb_array_elements(ops.signups_list(pg_temp.f1(), '{}') -> 'requests') r
+           where r ->> 'id' = '00000000-0000-4000-8000-0000000000a2'),
+  '["testid", null]'::jsonb, 'an AIKU ID is shown as the ID, not its made-up address');
+
+select throws_ok($$ select ops.signups_approve(pg_temp.f1(), '{"request":"테스트없음"}') $$,
+  null, 'OPS_AMBIGUOUS', 'two requests under one name are told apart by id');
+select throws_ok($$ select ops.signups_approve(pg_temp.f1(), '{"request":"00000000-0000-4000-8000-0000000000a3"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'without a match on the roster the member must be named');
+select throws_ok($$ select ops.signups_approve(pg_temp.f1(), '{"request":"테스트회원","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run answers with its plan');
+select ok(set_config('test.batch',
+    ops.signups_approve(pg_temp.f1(), '{"request":"테스트회원"}') ->> 'batch', true) is not null,
+  'approving is one batch');
+select is((select member_id from public.member_accounts where user_id = '00000000-0000-4000-8000-0000000000a1'),
+  '00000000-0000-4000-8000-0000000000f2'::uuid, 'and links the account to the member');
+select lives_ok($$ select ops.history_undo(pg_temp.f1(),
+    jsonb_build_object('batch', current_setting('test.batch'))) $$, 'it can be undone');
+select ok(exists (select 1 from public.member_signup_requests where name = '테스트회원')
+  and not exists (select 1 from public.member_accounts where user_id = '00000000-0000-4000-8000-0000000000a1'),
+  'then the request waits again');
+
+select throws_ok($$ select ops.signups_reject(pg_temp.f1(),
+    '{"request":"00000000-0000-4000-8000-0000000000a2","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of a rejection answers with its plan');
+select is(ops.signups_reject(pg_temp.f1(), '{"request":"00000000-0000-4000-8000-0000000000a2"}')
+    - 'tables' - 'rows_changed' - 'request', '{"dry_run": false, "login_removed": true}'::jsonb,
+  'rejecting an AIKU ID says its login went too, and offers no batch');
+select is_empty($$ select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a2' $$, 'which frees the ID');
+select ok(ops.signups_reject(pg_temp.f1(), '{"request":"00000000-0000-4000-8000-0000000000a3"}') ->> 'login_removed' = 'false'
+  and exists (select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a3'),
+  'a Google or GitHub login is kept, for it may be used to ask again');
+
+select * from finish();
+rollback;

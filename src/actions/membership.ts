@@ -34,7 +34,7 @@ type Identity = { name: string; generation: string; studentId: string };
 
 const NOT_READY: ActionResult<never> = {
   ok: false,
-  message: "회원 등록이 아직 준비되지 않았습니다. 운영진에게 문의해주세요.",
+  message: "회원 등록이 아직 준비되지 않았습니다. 운영진에게 문의해 주세요.",
 };
 
 const verificationSecret = () => {
@@ -68,7 +68,7 @@ async function verifyAndLink(
     await db.from("member_signup_requests").select("attempts").eq("user_id", user.id).maybeSingle(),
   );
   if (request && request.attempts >= MAX_SIGNUP_ATTEMPTS) {
-    return { ok: false, message: "확인 시도 횟수를 넘었습니다. 운영진의 승인을 기다려주세요." };
+    return { ok: false, message: "확인 시도 횟수를 초과했습니다. 운영진의 승인을 기다려 주세요." };
   }
 
   const candidates = unwrap(
@@ -124,7 +124,7 @@ async function verifyAndLink(
     ok: true,
     // The same reply whether the details were wrong or held for review.
     message:
-      "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나 운영진에게 문의해주세요.",
+      "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나 운영진에게 문의해 주세요.",
     data: "pending",
   };
 }
@@ -150,12 +150,12 @@ export async function registerMember(input: unknown): Promise<ActionResult<Signu
     const { data: auth } = await db.auth.getUser(accessToken);
     const user = auth.user;
     if (!user) {
-      return { ok: false, message: "로그인이 만료되었습니다. 다시 로그인해주세요." };
+      return { ok: false, message: "로그인이 만료되었습니다. 다시 로그인해 주세요." };
     }
     return await verifyAndLink(db, { id: user.id, email: user.email ?? null }, identity, secret);
   } catch (error) {
     console.error("[member sign-up]", error);
-    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -220,7 +220,7 @@ export async function signUpWithPassword(input: unknown): Promise<ActionResult<S
     return result.ok && result.data === "pending" ? { ok: false, message: result.message } : result;
   } catch (error) {
     console.error("[member sign-up]", error);
-    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -244,7 +244,7 @@ export async function linkAccount(input: unknown): Promise<ActionResult<SignupOu
     const verifiedUser = verified.data.user;
     const addedUser = added.data.user;
     if (!verifiedUser || !addedUser) {
-      return { ok: false, message: "로그인이 만료되었습니다. 다시 시도해주세요." };
+      return { ok: false, message: "로그인이 만료되었습니다. 다시 시도해 주세요." };
     }
 
     const links = unwrap(
@@ -273,7 +273,7 @@ export async function linkAccount(input: unknown): Promise<ActionResult<SignupOu
     return { ok: true, message: "로그인 방법을 연결했습니다.", data: "linked" };
   } catch (error) {
     console.error("[member link]", error);
-    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 

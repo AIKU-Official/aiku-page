@@ -6,12 +6,12 @@ import { useRef, useState, useTransition } from "react";
 
 import { SelectField } from "@/components/admin/ui";
 import { ManageButton } from "@/components/edit/ManageButton";
+import { ManageHead } from "@/components/manage/ManageHead";
 import { RoundButton } from "@/components/studio/RoundButton";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { Eyebrow } from "@/components/ui/Eyebrow";
 import { formatPoints } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
 import type { MemberPoints } from "@/lib/points/load";
@@ -75,34 +75,34 @@ export function PointsBoard({
 
   return (
     <>
-      <div className="mb-10 flex items-end justify-between gap-8 max-sm:mb-8 max-sm:flex-col max-sm:items-stretch max-sm:gap-6">
-        <div>
-          <Eyebrow>활동 점수</Eyebrow>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="text-title leading-tight">{period.label}</h1>
-            {manage && countsFrom ? (
-              <ManageButton kind="add" label="활동 점수 주기" onClick={() => setGiving(true)} />
-            ) : null}
+      <ManageHead
+        eyebrow="활동 점수"
+        title={period.label}
+        beside={
+          manage && countsFrom ? (
+            <ManageButton kind="add" label="활동 점수 부여" onClick={() => setGiving(true)} />
+          ) : null
+        }
+        aside={
+          <div className="w-60 max-sm:w-full" aria-busy={pending}>
+            <SelectField
+              label="기간"
+              value={period.key}
+              disabled={pending}
+              onChange={(event) => {
+                const key = event.target.value;
+                start(() => router.replace(`/manage/points?period=${key}`, { scroll: false }));
+              }}
+            >
+              {periods.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
           </div>
-        </div>
-        <div className="w-60 max-sm:w-full" aria-busy={pending}>
-          <SelectField
-            label="기간"
-            value={period.key}
-            disabled={pending}
-            onChange={(event) => {
-              const key = event.target.value;
-              start(() => router.replace(`/points?period=${key}`, { scroll: false }));
-            }}
-          >
-            {periods.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      </div>
+        }
+      />
 
       {error ? <ErrorNotice className="mb-6">{error}</ErrorNotice> : null}
 
@@ -115,7 +115,7 @@ export function PointsBoard({
             </p>
             {manage && resetThrough ? (
               <RoundButton className="ml-auto" disabled={resetting} onClick={() => void askReset()}>
-                {resetting ? "확인하는 중…" : "초기화"}
+                {resetting ? "확인 중…" : "초기화"}
               </RoundButton>
             ) : null}
           </div>
@@ -158,7 +158,7 @@ export function PointsBoard({
           </ul>
         </>
       ) : (
-        <EmptyNotice>이 기간은 활동 점수를 세지 않습니다.</EmptyNotice>
+        <EmptyNotice>이 기간의 활동 점수는 미집계 중입니다.</EmptyNotice>
       )}
 
       {opened ? (
@@ -186,13 +186,13 @@ export function PointsBoard({
       ) : null}
       {reset ? (
         <ConfirmDialog
-          title="모두의 활동 점수를 0점으로 할까요?"
+          title="전체 활동 점수를 0점으로 초기화하시겠습니까?"
           confirmLabel="초기화"
           tone="danger"
           onCancel={() => setReset(null)}
           onConfirm={() => void runReset()}
         >
-          {`점수가 있는 ${reset.count}명이 0점이 되고, 직접 준 점수 ${reset.events_removed}건은 삭제됩니다. ${reset.seasons.join(", ")} 시즌은 끝날 때까지 점수를 세지 않으며, 출결 기록은 그대로 남습니다. 관리자 페이지의 변경 기록에서 되돌릴 수 있습니다.`}
+          {`점수가 있는 ${reset.count}명이 0점이 되고, 직접 부여한 점수 ${reset.events_removed}건은 삭제됩니다. ${reset.seasons.join(", ")} 시즌은 종료 시까지 점수가 집계되지 않으며, 출결 기록은 유지됩니다. 복구는 루트만 할 수 있습니다.`}
         </ConfirmDialog>
       ) : null}
     </>

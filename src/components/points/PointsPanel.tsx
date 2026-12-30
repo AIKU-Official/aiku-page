@@ -93,7 +93,7 @@ export function PointsPanel({
             {formatPoints(activity.total)}점
           </p>
           {manage ? (
-            <ManageButton kind="add" label="활동 점수 주기" onClick={() => setGiving(true)} />
+            <ManageButton kind="add" label="활동 점수 부여" onClick={() => setGiving(true)} />
           ) : null}
         </div>
         {activity.atRisk ? (
@@ -142,7 +142,7 @@ export function PointsPanel({
       {error ? <ErrorNotice>{error}</ErrorNotice> : null}
       <p className="text-label text-muted">
         점수는 두 시즌(한 학기)마다 0점으로 초기화됩니다.
-        {manage ? null : " 기록이 잘못되었으면 운영진에게 알려주세요."}
+        {manage ? null : " 기록에 오류가 있는 경우 운영진에게 문의해 주세요."}
       </p>
       {giving ? (
         <GivePointsEditor
@@ -154,7 +154,7 @@ export function PointsPanel({
       ) : null}
       {taking ? (
         <ConfirmDialog
-          title="이 활동 점수를 취소할까요?"
+          title="이 활동 점수를 취소하시겠습니까?"
           confirmLabel="점수 취소"
           tone="danger"
           onCancel={() => setTaking(null)}
@@ -169,7 +169,7 @@ export function PointsPanel({
                 checked={everyone}
                 onChange={(event) => setEveryone(event.target.checked)}
               />
-              함께 받은 {taking.count}명 모두 취소
+              함께 부여된 {taking.count}명 모두 취소
             </label>
           ) : null}
         </ConfirmDialog>

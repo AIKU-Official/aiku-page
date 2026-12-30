@@ -1,3 +1,4 @@
+import type { HeldPosition } from "@/lib/members/positions";
 import type { MemberGrade } from "@/lib/types";
 import type { Rank } from "@/lib/ranks";
 
@@ -33,6 +34,7 @@ export type ProfileSubject = {
   department: string;
   grade: MemberGrade;
   position: string;
+  headOf: HeldPosition[];
 };
 
 /** A project the member took part in; comes from the project records, not from the member. */

@@ -28,13 +28,13 @@ export function ApproverGate({
   if (account === undefined) {
     return (
       <p role="status" className="text-center text-muted">
-        계정을 확인하는 중입니다…
+        계정을 확인 중입니다…
       </p>
     );
   }
   if (account === null) {
     return (
-      <Notice action={{ href: loginHref(returnPath), label: "로그인하러 가기" }}>
+      <Notice action={{ href: loginHref(returnPath), label: "로그인" }}>
         {`${what} 먼저 AIKU 계정으로 로그인해야 합니다. 로그인하면 이 페이지로 돌아옵니다.`}
       </Notice>
     );

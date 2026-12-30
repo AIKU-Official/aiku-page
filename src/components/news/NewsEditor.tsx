@@ -104,7 +104,10 @@ async function readItem(item: NewsItem, paper: boolean): Promise<ActionResult<Fo
   const row = (result.data.publications ?? result.data.news ?? []).find(({ id }) => id === item.id);
   return row
     ? { ok: true, message: "", data: toForm(row) }
-    : { ok: false, message: "이미 삭제되었거나 찾을 수 없습니다. 새로 고친 뒤 다시 시도하세요." };
+    : {
+        ok: false,
+        message: "이미 삭제되었거나 찾을 수 없습니다. 새로고침한 후 다시 시도해 주세요.",
+      };
 }
 
 /**
@@ -153,11 +156,11 @@ export function NewsEditor({
   const save = async (): Promise<EditOutcome> => {
     if (!form || !before) return NOT_READ;
     if (!form.title.trim())
-      return form.kind === "award" ? "수상 내용을 적어 주세요." : "제목을 적어 주세요.";
+      return form.kind === "award" ? "수상 내용을 입력해 주세요." : "제목을 입력해 주세요.";
     const wrong = form.people.find(
       (person) => !/^([1-9]\d{0,3}\*?|0)?$/.test(form.positions[person.ref]?.trim() ?? ""),
     );
-    if (wrong) return `${wrong.name}의 저자 순서는 3 또는 1*처럼 적어 주세요.`;
+    if (wrong) return `${wrong.name}의 저자 순서는 3 또는 1*처럼 입력해 주세요.`;
     if (item) {
       const people =
         !samePeople(form.people, before.people) ||
@@ -204,9 +207,9 @@ export function NewsEditor({
       remove={
         item
           ? {
-              question: `이 ${noun}을 삭제할까요?`,
+              question: `이 ${noun}을 삭제하시겠습니까?`,
               consequence: async () => ({
-                text: "홈의 최근 소식과 학회원 프로필에서도 함께 사라집니다.",
+                text: "홈의 최근 소식과 학회원 프로필에서도 함께 삭제됩니다.",
               }),
               run: async () => {
                 const result = await (paper
@@ -245,7 +248,7 @@ export function NewsEditor({
             <FieldPair>
               {paper ? text("venue", "학회 또는 학술지", "예: CVPR 2026 Highlight") : null}
               {text("date", "날짜", "2026, 2026-06 또는 2026-06-18")}
-              {paper ? null : text("count", "전체 인원 (선택)", "명단 밖 사람까지")}
+              {paper ? null : text("count", "전체 인원 (선택)", "명단 외 인원 포함")}
             </FieldPair>
             <PeopleInput
               label={paper ? "저자 (학회원)" : now.kind === "award" ? "수상자" : "관련 학회원"}
@@ -284,7 +287,7 @@ export function NewsEditor({
                     </ul>
                   </div>
                 ) : null}
-                {text("count", "전체 저자 수", "명단 밖 저자까지")}
+                {text("count", "전체 저자 수", "명단 외 저자 포함")}
                 {text("link", "논문 페이지", "https://…")}
                 <FieldPair stack>
                   {text("arxiv", "arXiv (선택)", "https://arxiv.org/abs/…")}

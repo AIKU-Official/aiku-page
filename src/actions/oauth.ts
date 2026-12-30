@@ -19,8 +19,9 @@ import { createAdminClient } from "@/lib/supabase/admin-client";
  */
 
 const NOT_A_MEMBER = "회원 명단과 연결된 계정만 연결을 허용할 수 있습니다.";
-const WRONG_CODE = "코드가 맞지 않거나 시간이 지났습니다. 터미널에 나온 코드를 다시 확인해 주세요.";
-const TOO_MANY = "코드를 여러 번 잘못 넣었습니다. 10분쯤 뒤에 다시 시도해 주세요.";
+const WRONG_CODE =
+  "코드가 일치하지 않거나 만료되었습니다. 터미널에 표시된 코드를 다시 확인해 주세요.";
+const TOO_MANY = "코드를 여러 번 잘못 입력했습니다. 약 10분 후에 다시 시도해 주세요.";
 const FAILED = "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 async function memberOf(accessToken: unknown) {
@@ -72,7 +73,7 @@ export async function decideDeviceCode(
       ? { ok: true, message: "", data: undefined }
       : {
           ok: false,
-          message: "시간이 지났거나 이미 답한 코드입니다. 터미널에서 다시 로그인해 주세요.",
+          message: "만료되었거나 이미 처리된 코드입니다. 터미널에서 다시 로그인해 주세요.",
         };
   } catch (error) {
     return refusal(error, "device decide");

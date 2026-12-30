@@ -44,10 +44,10 @@ function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promi
         card: PROGRAMS[slug].tone.card,
         text: PROGRAMS[slug].tone.text,
         note: !run.season
-          ? "아직 일정 없음"
+          ? "예정된 일정 없음"
           : run.next
             ? `${run.season} · 다음 ${formatDay(run.next)}`
-            : `${run.season} 일정 끝`,
+            : `${run.season} 일정 종료`,
       };
     }),
     {

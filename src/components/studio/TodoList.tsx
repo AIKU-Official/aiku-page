@@ -72,7 +72,7 @@ export function TodoList({
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {todos.length === 0 ? (
         <p className="rounded-card border border-line bg-surface px-5 py-4 text-small text-muted max-sm:px-4">
-          지금 할 일이 없습니다.
+          현재 할 일이 없습니다.
         </p>
       ) : (
         <ul className="divide-y divide-line rounded-card border border-line bg-surface">

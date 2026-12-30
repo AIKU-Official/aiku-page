@@ -75,7 +75,7 @@ export function ManageRoster({
     <>
       <ManageButton
         kind={generation === undefined ? "add" : "edit"}
-        label={generation === undefined ? "학회원 추가" : `${generation}기 등급 바꾸기`}
+        label={generation === undefined ? "학회원 추가" : `${generation}기 등급 변경`}
         onClick={() => setOpen(true)}
       />
       {!open ? null : generation === undefined ? (

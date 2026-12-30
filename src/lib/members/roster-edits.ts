@@ -24,7 +24,20 @@ export const rosterGradeLabel = (grade: string) =>
 export const POSITION_CODES: Record<PositionTitle, string> = {
   회장: "president",
   부회장: "vice_president",
+  기획부장: "planning",
+  재정총무부장: "finance",
+  대외협력부장: "external",
+  홍보전략부장: "publicity",
   기술학술부장: "tech",
+};
+
+/** Rights a member holds apart from a position: the root's, or an officer's or the recruiting right given by access.set. */
+export type GivenAccess = "root" | "president" | "tech" | "recruiting";
+export const ACCESS_LABELS: Record<GivenAccess, string> = {
+  root: "루트 권한",
+  president: "회장단 권한",
+  tech: "기술학술부장 권한",
+  recruiting: "리크루팅 권한",
 };
 
 /**

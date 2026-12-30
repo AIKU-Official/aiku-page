@@ -10,8 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       // Sign-in, members' own pages and the API are nothing to search for.
       disallow: [
         "/admin",
-        "/attendance",
-        "/points",
+        "/manage",
+        "/recruiting",
         "/login",
         "/dashboard",
         "/profile",

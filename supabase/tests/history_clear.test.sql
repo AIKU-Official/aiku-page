@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(14);
+select plan(15);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -41,6 +41,9 @@ select throws_ok($$ select ops.history_clear('00000000-0000-4000-8000-0000000000
   '42501', null, 'a member cannot clear the history');
 select throws_ok($$ select ops.history_clear('00000000-0000-4000-8000-0000000000e3', '{}') $$,
   '42501', null, 'nor can the tech officer');
+select throws_ok($$ select ops.history_clear('00000000-0000-4000-8000-0000000000e1', '{}') $$,
+  '42501', null, 'nor can the president, who undoes changes but does not forget them');
+insert into access.roots (member_id) values ('00000000-0000-4000-8000-0000000000e1');
 select throws_ok($$ select ops.history_clear('00000000-0000-4000-8000-0000000000e1', '{"dry_run":true}') $$,
   'AK001', 'OPS_DRY_RUN', 'a dry run is raised as OPS_DRY_RUN');
 select is((select count(*) from public.admin_change_batches), 5::bigint, 'and forgets nothing');

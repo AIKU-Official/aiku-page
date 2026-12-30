@@ -1,15 +1,28 @@
 /**
  * Officer titles. The database keeps one `member_positions` row per title
- * (a generation plus "회장", "부회장" or "기술학술부장"); the site shows them
- * as one string such as "8기 회장", and the admin types them the same way.
- * Only 회장 and 부회장 are shown on the site (SHOWN_POSITION_TITLES);
- * 기술학술부장 is kept for access control (src/lib/members/officers.ts).
+ * (a generation plus 회장, 부회장 or the head of a department); the site shows
+ * them as one string such as "8기 회장", and the admin types them the same way.
+ * 회장 and 부회장 are shown as a pill (SHOWN_POSITION_TITLES), the heads of the
+ * departments as an icon beside the name (`headPositions`); of the heads only
+ * 기술학술부장 brings rights (src/lib/members/officers.ts).
  */
 
-export const POSITION_TITLES = ["회장", "부회장", "기술학술부장"] as const;
+/** The heads of the society's five departments, in its own order. */
+export const DEPARTMENT_HEADS = [
+  "기획부장",
+  "재정총무부장",
+  "대외협력부장",
+  "홍보전략부장",
+  "기술학술부장",
+] as const;
+export type DepartmentHead = (typeof DEPARTMENT_HEADS)[number];
+export const POSITION_TITLES = ["회장", "부회장", ...DEPARTMENT_HEADS] as const;
 export type PositionTitle = (typeof POSITION_TITLES)[number];
 
-/** The titles the roster, profiles and name cards show. */
+/** "기획부장" → "기획부". */
+export const departmentOf = (head: DepartmentHead) => head.slice(0, -1);
+
+/** The titles the roster, profiles and name cards write out, as a pill. */
 export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
 
 export type PositionInput = {
@@ -17,6 +30,8 @@ export type PositionInput = {
   generation: string;
   title: PositionTitle;
 };
+/** A position held: the generation it was in, and the title. */
+export type HeldPosition = PositionInput;
 
 /** A `member_positions` row joined with its generation's name. */
 export type PositionRow = { title: string; generations: { name: string } };
@@ -25,7 +40,7 @@ export type PositionRow = { title: string; generations: { name: string } };
 export const POSITION_SELECT = "member_positions(title, generations(name))";
 
 export const POSITION_FORMAT_MESSAGE =
-  '직책은 "8기 회장"처럼 기수와 회장, 부회장 또는 기술학술부장으로 입력하세요. 여러 개는 쉼표로 구분합니다.';
+  '직책은 "8기 회장", "8기 기획부장"처럼 기수와 직책으로 입력하세요. 여러 개는 쉼표로 구분합니다.';
 
 const POSITION_PATTERN = new RegExp(`^(\\d+기)\\s*(${POSITION_TITLES.join("|")})$`);
 
@@ -56,22 +71,16 @@ const titleRank = (title: string) => {
   return index === -1 ? POSITION_TITLES.length : index;
 };
 
-/**
- * The titles a member holds in the newest generation, highest first: the ones
- * their access level reads. Unlike formatPositions it keeps 기술학술부장, for
- * places that show a member their own titles (the aiku command's header).
- */
-export function currentTitles(
-  rows: PositionRow[] | null | undefined,
-  newestGeneration: number,
-): PositionTitle[] {
+const byGenerationThenTitle = (a: PositionRow, b: PositionRow) =>
+  generationNumber(a.generations.name) - generationNumber(b.generations.name) ||
+  titleRank(a.title) - titleRank(b.title);
+
+/** The departments a member heads or headed, earliest generation first, for `HeadSigns`. */
+export function headPositions(rows: PositionRow[] | null | undefined): HeldPosition[] {
   return (rows ?? [])
-    .filter((row) => generationNumber(row.generations.name) === newestGeneration)
-    .map((row) => row.title)
-    .filter((title): title is PositionTitle =>
-      (POSITION_TITLES as readonly string[]).includes(title),
-    )
-    .sort((a, b) => titleRank(a) - titleRank(b));
+    .filter((row) => (DEPARTMENT_HEADS as readonly string[]).includes(row.title))
+    .sort(byGenerationThenTitle)
+    .map((row) => ({ generation: row.generations.name, title: row.title as DepartmentHead }));
 }
 
 /**
@@ -79,13 +88,9 @@ export function currentTitles(
  * earliest generation first; empty for a member without one.
  */
 export function formatPositions(rows: PositionRow[] | null | undefined): string {
-  return [...(rows ?? [])]
+  return (rows ?? [])
     .filter((row) => (SHOWN_POSITION_TITLES as readonly string[]).includes(row.title))
-    .sort(
-      (a, b) =>
-        generationNumber(a.generations.name) - generationNumber(b.generations.name) ||
-        titleRank(a.title) - titleRank(b.title),
-    )
+    .sort(byGenerationThenTitle)
     .map((row) => `${row.generations.name} ${row.title}`)
     .join(", ");
 }

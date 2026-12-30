@@ -105,13 +105,6 @@ const REQUIRED_OBJECTS: Record<Required, string> = {
   files: "발표자료를",
 };
 
-/** What one empty field asks for alone; several are all "채워". */
-const REQUIRED_VERBS: Record<Required, string> = {
-  title: "적어",
-  keywords: "넣어",
-  files: "올려",
-};
-
 /** "제목, 키워드, 발표자료를", "제목을". */
 const missingList = (fields: Required[]) =>
   [
@@ -145,7 +138,8 @@ async function uploadTalkFile(
     () => true,
     () => false,
   );
-  if (!sent) return { ok: false, message: `${file.name}을 올리지 못했습니다. 다시 시도해주세요.` };
+  if (!sent)
+    return { ok: false, message: `${file.name}을 업로드하지 못했습니다. 다시 시도해 주세요.` };
   return addMyTalkFile({
     accessToken,
     talkId,
@@ -182,7 +176,7 @@ function TalkUpload({
   const [draft, setDraft] = useState<TalkDraft>(() => stash ?? draftOf(talk));
   // Which action runs; its button shows the progress and the form's buttons wait meanwhile.
   const [task, setTask] = useState<"save" | "reset" | null>(null);
-  const [progress, setProgress] = useState("저장하는 중…");
+  const [progress, setProgress] = useState("저장 중…");
   const [error, setError] = useState<string | null>(null);
   // After a refused save the empty fields stay red until filled.
   const [tried, setTried] = useState(false);
@@ -221,7 +215,7 @@ function TalkUpload({
       return;
     }
     setTask("save");
-    setProgress("저장하는 중…");
+    setProgress("저장 중…");
     const accessToken = await currentAccessToken();
     let latest: ProgramSession | null = null;
     let failed: string | null = null;
@@ -235,7 +229,7 @@ function TalkUpload({
       latest = result.data;
     }
     for (const file of failed ? [] : next.added) {
-      setProgress("올리는 중…");
+      setProgress("업로드 중…");
       const result = await uploadTalkFile(accessToken, talk.id, file);
       if (!result.ok) {
         failed = result.message;
@@ -245,7 +239,7 @@ function TalkUpload({
       sent += 1;
     }
     if (!failed) {
-      setProgress("저장하는 중…");
+      setProgress("저장 중…");
       const result = await saveMyTalk({
         accessToken,
         talkId: talk.id,
@@ -322,8 +316,8 @@ function TalkUpload({
             {session.title} · {formatDay(session.date)}
           </p>
           <p className="mt-1 text-small text-muted">
-            제목, 키워드, 발표자료(PDF)를 모두 채워 저장해 주세요. 키워드는 쉼표나 Enter로 하나씩
-            넣습니다.
+            제목, 키워드, 발표자료(PDF)를 모두 입력한 후 저장해 주세요. 키워드는 쉼표나 Enter로
+            하나씩 입력합니다.
           </p>
         </div>
         <div className="grid gap-2">
@@ -337,7 +331,7 @@ function TalkUpload({
             disabled={busy}
             onChange={(event) => update({ title: event.target.value })}
           />
-          {fieldError("title", "제목을 적어 주세요.")}
+          {fieldError("title", "제목을 입력해 주세요.")}
         </div>
         <div className="grid gap-2">
           <KeywordInput
@@ -350,7 +344,7 @@ function TalkUpload({
             inputRef={keywordInput}
             disabled={busy}
           />
-          {fieldError("keywords", "키워드를 하나 이상 넣어 주세요.")}
+          {fieldError("keywords", "키워드를 하나 이상 입력해 주세요.")}
         </div>
         <div className="grid gap-2">
           <PdfField
@@ -365,12 +359,12 @@ function TalkUpload({
             onChange={update}
             onError={setError}
           />
-          {fieldError("files", "발표자료를 PDF로 올려 주세요.")}
+          {fieldError("files", "발표자료를 PDF로 업로드해 주세요.")}
         </div>
         {missing.length ? (
           <ErrorNotice>
             저장하려면 {missingList(missing)}{" "}
-            {missing.length > 1 ? "채워" : REQUIRED_VERBS[missing[0]]} 주세요.
+            {missing.length === 1 && missing[0] === "files" ? "업로드해" : "입력해"} 주세요.
           </ErrorNotice>
         ) : error ? (
           <ErrorNotice>{error}</ErrorNotice>
@@ -386,19 +380,20 @@ function TalkUpload({
             disabled={busy}
             onClick={() => setConfirmingReset(true)}
           >
-            {task === "reset" ? "초기화하는 중…" : "초기화"}
+            {task === "reset" ? "초기화 중…" : "초기화"}
           </Button>
         </div>
       </form>
       {confirmingReset ? (
         <ConfirmDialog
-          title="내 발표를 초기화할까요?"
+          title="내 발표를 초기화하시겠습니까?"
           confirmLabel="초기화"
           tone="danger"
           onCancel={() => setConfirmingReset(false)}
           onConfirm={() => void reset()}
         >
-          올린 발표자료를 지우고 제목과 키워드를 비웁니다. 지운 발표자료는 되살릴 수 없습니다.
+          업로드한 발표자료를 삭제하고 제목과 키워드를 비웁니다. 삭제한 발표자료는 복원할 수
+          없습니다.
         </ConfirmDialog>
       ) : null}
     </CenterPeek>

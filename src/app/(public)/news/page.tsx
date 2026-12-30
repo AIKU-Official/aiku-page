@@ -27,7 +27,7 @@ export default async function NewsPage() {
           <NewsArchive
             items={await getNews({ kinds: NEWS_PAGE_KINDS.news })}
             by="kind"
-            empty="등록된 소식이 아직 없습니다."
+            empty="등록된 소식이 없습니다."
           />
         </div>
       </Section>

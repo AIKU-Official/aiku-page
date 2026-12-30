@@ -320,7 +320,10 @@ describe("files", () => {
     );
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: { code: "OPS_INVALID_ARGS", detail: "big.pdf 파일이 너무 큽니다. (최대 50MB)" },
+      error: {
+        code: "OPS_INVALID_ARGS",
+        detail: "big.pdf 파일 용량이 제한을 초과했습니다. (최대 50MB)",
+      },
     });
     expect(deps.bucket.signUpload).not.toHaveBeenCalled();
   });
@@ -367,7 +370,7 @@ describe("files", () => {
     const refused = await call("talks.files_add", args, absent);
     expect(refused.status).toBe(400);
     expect(await refused.json()).toEqual({
-      error: { code: "OPS_INVALID_ARGS", detail: "파일이 아직 올라가지 않았습니다: slides.pdf" },
+      error: { code: "OPS_INVALID_ARGS", detail: "아직 업로드되지 않은 파일입니다: slides.pdf" },
     });
     expect(absent.bucket.stat).toHaveBeenCalledWith(PATH);
     expect(absent.run).not.toHaveBeenCalled();

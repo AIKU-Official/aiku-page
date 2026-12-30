@@ -27,7 +27,7 @@ export default async function PublicationsPage() {
           <NewsArchive
             items={await getNews({ kinds: NEWS_PAGE_KINDS.publications })}
             by="venue"
-            empty="등록된 논문이 아직 없습니다."
+            empty="등록된 논문이 없습니다."
           />
         </div>
       </Section>

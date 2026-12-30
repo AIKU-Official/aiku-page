@@ -78,7 +78,7 @@ function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: numbe
     return {
       badge: `${round.generation}기 모집 예정`,
       countdown: (days ?? 0) <= 1 ? "내일 시작" : `시작 ${days}일 전`,
-      title: `AIKU ${round.generation}기 모집이 곧 시작합니다.`,
+      title: `AIKU ${round.generation}기 모집이 시작될 예정입니다.`,
       body: `아직 지원 기간이 아닙니다. ${recruitmentPeriod(round)} 지원할 수 있습니다.`,
       apply: false,
     };
@@ -106,9 +106,9 @@ function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: numbe
         results === null || ahead === null
           ? "관심 가져 주셔서 감사합니다. 이번에 지원하지 못하셨다면 다음 기수 모집 때 지원해 주세요."
           : ahead > 0
-            ? `최종 합격자는 ${formatDay(results)}에 발표합니다. 결과는 지원하신 연락처로 한 분씩 알려 드립니다.`
+            ? `최종 합격자는 ${formatDay(results)}에 발표합니다. 결과는 지원하신 연락처로 개별적으로 안내해 드립니다.`
             : ahead === 0
-              ? "오늘 최종 합격자를 발표합니다. 결과는 지원하신 연락처로 한 분씩 알려 드립니다."
+              ? "오늘 최종 합격자를 발표합니다. 결과는 지원하신 연락처로 개별적으로 안내해 드립니다."
               : "최종 합격자 발표를 마쳤습니다. 지원해 주셔서 감사합니다.",
       apply: false,
     };
@@ -124,7 +124,7 @@ function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: numbe
 
 /**
  * The recruiting card, one for the home page and Contact. A round is
- * announced before applications open ("곧 시작합니다"), invites applications
+ * announced before applications open ("시작될 예정입니다"), invites applications
  * while open, and says they have closed until its announcement ends; the
  * days come from the round's row. Contact always shows the card (saying no
  * round is open when there is none); the home page only while a round is

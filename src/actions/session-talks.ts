@@ -46,9 +46,9 @@ import {
 
 type Db = ReturnType<typeof createAdminClient>;
 
-const FAILED = "저장하지 못했습니다. 잠시 후 다시 시도하세요.";
+const FAILED = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 수 있습니다.";
-const NOT_YOURS = "내 발표만 고칠 수 있습니다.";
+const NOT_YOURS = "본인의 발표만 수정할 수 있습니다.";
 
 /** Runs `work` for a signed-in Dashboard member with checked input; errors become messages. */
 async function presenterAction<S extends z.ZodType<{ accessToken: string }>, T>(
@@ -145,7 +145,7 @@ export async function addMyTalk(input: unknown): Promise<ActionResult<ProgramSes
     }
     const track = session.tracks.length ? trackId : null;
     if (session.tracks.length && (!track || !session.tracks.includes(track))) {
-      throw new ActionError("발표할 트랙을 골라 주세요.");
+      throw new ActionError("발표할 트랙을 선택해 주세요.");
     }
     // After the session's last talk; two presenters adding at once may both
     // pick the same place, so the second tries the next one.
@@ -195,11 +195,11 @@ export async function requestTalkUpload(input: unknown): Promise<ActionResult<Si
   return presenterAction(talkUploadSchema, input, async (db, member, { talkId, name, size }) => {
     const talk = await myTalk(db, member.id, talkId);
     if (!(PRESENTATION_EXTENSIONS as readonly string[]).includes(fileExtension(name))) {
-      throw new ActionError("발표자료는 PDF로 올려주세요.");
+      throw new ActionError("발표자료는 PDF로 업로드해 주세요.");
     }
     if (size > MAX_PRESENTATION_BYTES) {
       throw new ActionError(
-        `파일이 너무 큽니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
+        `파일 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
       );
     }
     if (talk.session_talk_files.length) {
@@ -218,7 +218,7 @@ export async function addMyTalkFile(input: unknown): Promise<ActionResult<Progra
     async (db, member, { talkId, path, name, bytes }) => {
       const talk = await myTalk(db, member.id, talkId);
       if (!isObjectKeyOf(path, "talks", talkId) || fileExtension(path) !== ".pdf") {
-        throw new ActionError("발표자료를 다시 올려주세요.");
+        throw new ActionError("발표자료를 다시 업로드해 주세요.");
       }
       if (talk.session_talk_files.length) {
         await removeObjects([path]);
@@ -267,7 +267,7 @@ export async function removeMyTalkFile(input: unknown): Promise<ActionResult<Pro
     const file = unwrap(
       await db.from("session_talk_files").select("talk_id, path").eq("id", fileId).maybeSingle(),
     );
-    if (!file) throw new ActionError("이미 지운 파일입니다.");
+    if (!file) throw new ActionError("이미 삭제된 파일입니다.");
     const talk = await myTalk(db, member.id, file.talk_id);
     unwrap(await db.from("session_talk_files").delete().eq("id", fileId));
     await removeObjects([file.path]);

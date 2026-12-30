@@ -17,9 +17,10 @@ import type { MemberAccount } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-out";
 
 /**
- * Signed-in replacement for the header's Login link: 프로필, 출석부, 활동 점수 and 관리자
- * (for admins), the screen theme and 로그아웃, which goes to the home page. On wide screens the picture opens
- * a small menu; in the phone menu the items are listed directly.
+ * Signed-in replacement for the header's Login link, a line between its parts: 프로필;
+ * 운영자 (for roots, 회장 and 부회장), 관리자 (for roots) and 리크루팅 (for whoever works on
+ * it); the screen theme; and 로그아웃, which goes to the home page. On wide screens the
+ * picture opens a small menu; in the phone menu the items are listed directly.
  */
 export function AccountMenu({
   account,
@@ -34,16 +35,17 @@ export function AccountMenu({
 
   useDismiss(open, setOpen, rootRef);
 
-  const pages = [
-    { href: "/profile", label: "프로필" },
-    ...(account.admin
-      ? [
-          { href: "/attendance", label: "출석부" },
-          { href: "/points", label: "활동 점수" },
-          { href: "/admin", label: "관리자" },
-        ]
-      : []),
-  ];
+  // A part the member has no page of is left out, and its line with it.
+  const parts = [
+    [{ href: "/profile", label: "프로필", shown: true }],
+    [
+      { href: "/manage", label: "운영자", shown: account.admin },
+      { href: "/admin", label: "관리자", shown: account.root },
+      { href: "/recruiting", label: "리크루팅", shown: account.recruiting },
+    ],
+  ]
+    .map((pages) => pages.filter((page) => page.shown))
+    .filter((pages) => pages.length > 0);
 
   const close = () => {
     setOpen(false);
@@ -88,20 +90,31 @@ export function AccountMenu({
         role="menu"
         className={clsx(headerMenuPanelClassName, themeMenuPanelClassName, !open && "lg:hidden")}
       >
-        {pages.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            role="menuitem"
-            onClick={() => {
-              // The account menu is site navigation: each page starts a new trail.
-              startTrail(href);
-              close();
-            }}
-            className={clsx(itemClassName, "text-body hover:bg-surface-soft hover:text-ink")}
+        {parts.map((pages, index) => (
+          <div
+            key={pages[0].href}
+            role="group"
+            className={clsx(
+              "grid max-lg:gap-1",
+              index > 0 && "mt-0.5 border-t border-line pt-0.5 max-lg:mt-2 max-lg:pt-2",
+            )}
           >
-            {label}
-          </Link>
+            {pages.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                role="menuitem"
+                onClick={() => {
+                  // The account menu is site navigation: each page starts a new trail.
+                  startTrail(href);
+                  close();
+                }}
+                className={clsx(itemClassName, "text-body hover:bg-surface-soft hover:text-ink")}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
         ))}
         <ThemeChoices className="my-0.5 border-y border-line py-2.5 max-lg:my-2 max-lg:py-3 lg:px-1" />
         <button

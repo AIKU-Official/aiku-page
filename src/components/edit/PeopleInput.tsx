@@ -81,7 +81,7 @@ export function PeopleInput({
       note: `${row.generation} · ${rosterGradeLabel(row.grade)}`,
     })),
     ...(guests && name && members.length && !value.some((person) => person.ref === name)
-      ? [{ key: "guest", person: { ref: name, name, guest: true }, note: "명단에 없는 사람" }]
+      ? [{ key: "guest", person: { ref: name, name, guest: true }, note: "명단 외 인원" }]
       : []),
   ];
   const open = focused && !full && name !== "";
@@ -123,7 +123,7 @@ export function PeopleInput({
         pills={value.map((person, i) => ({
           key: `${i} ${person.ref}`,
           text: person.name,
-          title: person.guest ? `${person.name} (명단에 없는 사람)` : person.name,
+          title: person.guest ? `${person.name} (명단 외 인원)` : person.name,
           tone: person.guest ? "border border-line text-muted" : undefined,
         }))}
         onRemove={(gone) => onChange(value.filter((_, i) => i !== gone))}

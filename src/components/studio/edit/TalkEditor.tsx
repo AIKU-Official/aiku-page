@@ -91,7 +91,7 @@ export function TalkEditor({
     const words = draftKeywords(keywords, KEYWORD_LIMITS);
     setKeywords(keywordDraft(words));
     if (before && !people.length)
-      return `${lecture ? "강의자" : "발표자"}를 한 명 이상 넣어 주세요.`;
+      return `${lecture ? "강의자" : "발표자"}를 한 명 이상 입력해 주세요.`;
     const speakers = peopleArgs(people, "speakers");
     const trackName = session.tracks.find((row) => row.id === trackId)?.name;
     let id = talk?.id ?? made;
@@ -148,7 +148,7 @@ export function TalkEditor({
       remove={
         talk
           ? {
-              question: lecture ? "이 강의를 삭제할까요?" : "이 발표를 삭제할까요?",
+              question: lecture ? "이 강의를 삭제하시겠습니까?" : "이 발표를 삭제하시겠습니까?",
               consequence: async () => ({
                 text: talk.files.length
                   ? `발표자료 ${talk.files.length}개도 함께 삭제됩니다.`
@@ -176,7 +176,7 @@ export function TalkEditor({
         label={lecture ? "주제" : "제목"}
         value={title}
         maxLength={TALK_LIMITS.title}
-        placeholder="정해지지 않았으면 비워 두세요"
+        placeholder="미정인 경우 비워 두세요"
         onChange={(event) => setTitle(event.target.value)}
       />
       <KeywordInput
@@ -223,7 +223,7 @@ export function TalkEditor({
           drop={drop}
           added={added}
           limit={MAX_FILES}
-          tooMany={`발표자료는 ${MAX_FILES}개까지 올릴 수 있습니다.`}
+          tooMany={`발표자료는 ${MAX_FILES}개까지 업로드할 수 있습니다.`}
           onChange={(change) => {
             if (change.drop) setDrop(change.drop);
             if (change.added) setAdded(change.added);

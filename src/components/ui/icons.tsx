@@ -106,6 +106,62 @@ export const KeyIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Code: the root's rights. */
+export const CodeIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16" />
+  </svg>
+);
+
+/** A person and a plus: the recruiting. */
+export const UserPlusIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <circle cx="10" cy="8" r="3.75" />
+    <path d="M3.5 19.5c.5-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4.1 1.2M18 14.5v6M15 17.5h6" />
+  </svg>
+);
+
+/** A calendar with a tick: 기획부. */
+export const PlanIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9.5 15l2 1.8 3.2-3.3" />
+  </svg>
+);
+
+/** A bank: 재정총무부. */
+export const BankIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949l7.839-3.846Z" />
+    <path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7M3 22h18" />
+  </svg>
+);
+
+/** Two hands shaking: 대외협력부. */
+export const HandshakeIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+    <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+    <path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8" />
+  </svg>
+);
+
+/** A megaphone: 홍보전략부. */
+export const MegaphoneIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M4 10.5v3.5a1.5 1.5 0 0 0 1.5 1.5H8l8.5 4V5L8 9H5.5A1.5 1.5 0 0 0 4 10.5Z" />
+    <path d="M8 15.5 9.3 20M19.5 10.2v4.1" />
+  </svg>
+);
+
+/** A graduation cap: 기술학술부. */
+export const GraduationCapIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0l8.59-3.898Z" />
+    <path d="M22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+  </svg>
+);
+
 export const LinkIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />

@@ -1,26 +1,29 @@
 "use server";
 
 import { endAdminSession, endFilePass, startAdminSession } from "@/lib/auth/session";
-import { isSiteAdmin } from "@/lib/members/officers";
+import { accessLevel, isAdminLevel, mayRecruit } from "@/lib/members/officers";
 import { signedInMember } from "@/lib/members/signed-in";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
+export type AdminRights = { admin: boolean; root: boolean; recruiting: boolean };
+
 /**
  * Called by the browser whenever the signed-in account is known: an admin
- * (isSiteAdmin) gets the admin session, anyone else has it cleared; a member gets
+ * (isAdminLevel) gets the admin session, anyone else has it cleared; a member gets
  * their file pass (signedInMember), any other account loses it. Returns whether the
- * account is an admin, for showing the admin link.
+ * account is an admin, a root, and may work on the recruiting, for showing the links to their pages.
  */
-export async function syncAdminSession(accessToken: unknown): Promise<boolean> {
+export async function syncAdminSession(accessToken: unknown): Promise<AdminRights> {
   const db = createAdminClient();
   const memberId = await signedInMember(db, String(accessToken ?? ""));
-  if (memberId && (await isSiteAdmin(db, memberId))) {
+  const level = memberId ? await accessLevel(db, memberId) : null;
+  if (memberId && isAdminLevel(level)) {
     await startAdminSession(memberId);
-    return true;
+    return { admin: true, root: level === "root", recruiting: true };
   }
   await endAdminSession();
   if (!memberId) await endFilePass();
-  return false;
+  return { admin: false, root: false, recruiting: mayRecruit(level) };
 }
 
 /** Clears the admin session and the file pass; the browser calls it when signing out. */

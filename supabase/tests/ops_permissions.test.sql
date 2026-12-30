@@ -55,18 +55,18 @@ select set_eq($$
     and has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
 $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_organizers_set',
           'aikuthons_remove', 'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set', 'attendance_take', 'calendar_link', 'calendar_renew',
-          'generations_add', 'history_clear', 'history_list', 'history_undo', 'members_add', 'members_find',
+          'generations_add', 'generations_handover', 'history_clear', 'history_list', 'history_undo', 'members_add', 'members_find',
           'members_get', 'members_remove', 'members_roster', 'members_update', 'news_add',
           'news_list', 'news_remove', 'news_update', 'publications_add', 'publications_list',
           'publications_remove', 'publications_stats', 'publications_update', 'points_add', 'points_at_risk',
-          'points_remove', 'points_reset', 'points_rules', 'points_summary', 'positions_list',
+          'overview_stats', 'points_remove', 'points_reset', 'points_rules', 'points_summary', 'positions_list',
           'positions_remove', 'positions_set', 'projects_add', 'projects_get', 'projects_list',
-          'projects_files_set', 'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add',
-          'recruitments_remove', 'recruitments_update', 'schedule_get', 'schedule_set', 'seasons_add', 'seasons_resolve',
+          'projects_files_set', 'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add', 'recruitments_list',
+          'recruitments_remove', 'recruitments_update', 'roots_transfer', 'schedule_get', 'schedule_set', 'seasons_add', 'seasons_resolve',
           'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
-          'sessions_update', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
+          'sessions_update', 'signups_approve', 'signups_list', 'signups_reject', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
           'talks_add', 'talks_files_add', 'talks_files_remove', 'talks_list', 'talks_move', 'talks_remove',
-          'talks_update', 'todo_list', 'actor_allowed'],
+          'talks_update', 'todo_list', 'access_list', 'access_set', 'actor_allowed'],
   'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed');
 
 select is_empty($$

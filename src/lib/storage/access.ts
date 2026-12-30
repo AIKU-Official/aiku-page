@@ -67,6 +67,6 @@ export function refuseFile(request: Request, access: FileAccess): Response {
     });
   }
   return access === "not-found"
-    ? new Response("없는 파일입니다.", { status: 404, headers })
+    ? new Response("존재하지 않는 파일입니다.", { status: 404, headers })
     : new Response("이 파일을 볼 수 있는 학회원이 아닙니다.", { status: 403, headers });
 }

@@ -76,7 +76,13 @@ export const navItems: NavItem[] = [
   { href: "/news", label: "News" },
   { href: "/publications", label: "Publications" },
   { href: "/contact", label: "Contact" },
-  { href: "/login", label: "Login", prefetch: false, utility: true, alsoActiveOn: ["/admin"] },
+  {
+    href: "/login",
+    label: "Login",
+    prefetch: false,
+    utility: true,
+    alsoActiveOn: ["/admin", "/manage", "/recruiting"],
+  },
 ];
 
 /** A visitor's menu with Projects, for a member who does not use the Dashboard (OB). */

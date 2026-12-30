@@ -20,9 +20,7 @@ export default function ProfileEditPage() {
             <BackLink fallback={{ href: "/profile", label: "프로필" }} />
           </div>
           <h1 className="text-heading">프로필 수정</h1>
-          <p className="mt-2 text-muted">
-            적은 항목만 프로필에 나타납니다. 비워 둔 항목은 보이지 않습니다.
-          </p>
+          <p className="mt-2 text-muted">입력한 항목만 프로필에 표시됩니다.</p>
         </div>
         <ProfileEditor />
       </div>

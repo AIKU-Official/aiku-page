@@ -19,7 +19,7 @@ export function Pill({
   className,
   title,
   onRemove,
-  removeLabel = "지우기",
+  removeLabel = "삭제",
   children,
 }: {
   tone?: string;

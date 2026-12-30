@@ -204,13 +204,14 @@ export function SessionEditor({
   };
 
   const save = async (): Promise<EditOutcome> => {
-    if (!kind) return "종류를 골라 주세요.";
-    if (!numbered && !title.trim()) return "이름을 적어 주세요.";
-    if (!date) return "날짜를 골라 주세요.";
-    if (numbered && session && !(Number(number) >= 1)) return "회차를 1 이상으로 적어 주세요.";
-    if (weeks !== null && !(Number(weeks) >= 2)) return "추가할 회차 수를 2 이상으로 적어 주세요.";
+    if (!kind) return "종류를 선택해 주세요.";
+    if (!numbered && !title.trim()) return "이름을 입력해 주세요.";
+    if (!date) return "날짜를 선택해 주세요.";
+    if (numbered && session && !(Number(number) >= 1)) return "회차를 1 이상으로 입력해 주세요.";
+    if (weeks !== null && !(Number(weeks) >= 2))
+      return "추가할 회차 수를 2 이상으로 입력해 주세요.";
     if (!numbered && until && until <= date) {
-      return "종료일은 시작일보다 뒤여야 합니다. 하루 일정이면 비워 주세요.";
+      return "종료일은 시작일 이후여야 합니다. 하루 일정인 경우 비워 주세요.";
     }
     return session ? change(session) : add();
   };
@@ -228,7 +229,7 @@ export function SessionEditor({
       remove={
         session
           ? {
-              question: `${name}${objectParticle(name)} 삭제할까요?`,
+              question: `${name}${objectParticle(name)} 삭제하시겠습니까?`,
               consequence: () => sessionsRemoval({ session: session.id }),
               run: async () => {
                 const result = await runOp("sessions.remove", { session: session.id });
@@ -249,7 +250,7 @@ export function SessionEditor({
           onChange={(event) => setKind(event.target.value)}
         >
           <option value="" disabled>
-            {kinds.length ? "고르기" : "불러오는 중입니다…"}
+            {kinds.length ? "선택" : "불러오는 중입니다…"}
           </option>
           {groups.map((group) => {
             const rows = choices.filter((row) => row.program_name === group);
@@ -338,7 +339,7 @@ export function SessionEditor({
               checked={weeks !== null}
               onChange={(event) => setWeeks(event.target.checked ? "2" : null)}
             />
-            매주 여러 회차를 한 번에 추가
+            매주 여러 회차 일괄 추가
           </label>
           {weeks !== null ? (
             <TextField
@@ -356,7 +357,7 @@ export function SessionEditor({
       {numbered && moved ? (
         <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">
           <Checkbox checked={following} onChange={(event) => setFollowing(event.target.checked)} />
-          뒤 회차도 모두 {Math.abs(moved)}일 {moved > 0 ? "뒤로" : "앞으로"} 옮기기
+          이후 회차도 모두 {Math.abs(moved)}일 {moved > 0 ? "뒤로" : "앞으로"} 옮기기
         </label>
       ) : null}
     </EditorPeek>

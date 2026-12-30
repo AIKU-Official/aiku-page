@@ -33,11 +33,11 @@ export function SignupForm({ generations }: { generations: string[] }) {
       <div className="grid w-full max-w-[520px] gap-4 card p-7 max-sm:p-5">
         <div role="status">
           <h2 className="text-subheading">{confirmed.message}</h2>
-          <p className="mt-1 text-small text-muted">계정을 만들었습니다. 로그인해주세요.</p>
+          <p className="mt-1 text-small text-muted">계정을 만들었습니다. 로그인해 주세요.</p>
         </div>
         <div>
           <ButtonLink href="/login" variant="dark" size="sm">
-            로그인하러 가기
+            로그인
           </ButtonLink>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { storageFileUrl } from "@/lib/storage/file-url";
 import type { Member } from "@/lib/types";
 
 import { MemberTags } from "./MemberTags";
+import { HeadSigns } from "./RoleSigns";
 import { cardHoverBorderClassName, positionCardClassName } from "./tones";
 
 /** Directory entry laid out like a name card: picture on the left, name and tags beside it. */
@@ -38,22 +39,25 @@ export function MemberCard({
       />
       <div className="grid min-w-0 flex-1 gap-1.5">
         <h3 className="flex min-w-0 items-baseline text-[1rem] leading-[1.4] max-sm:flex-col max-sm:items-start max-sm:text-[0.9375rem]">
-          {onOpen ? (
-            // The button's ::after covers the card, so the whole card opens the profile.
-            <button
-              type="button"
-              onClick={(event) => {
-                const card = event.currentTarget.closest("article");
-                if (card) onOpen(card);
-              }}
-              aria-label={`${member.name} 프로필 보기`}
-              className="shrink-0 cursor-pointer font-[inherit] tracking-[inherit] after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
-            >
-              {member.name}
-            </button>
-          ) : (
-            <span className="shrink-0">{member.name}</span>
-          )}
+          <span className="flex shrink-0 items-center gap-1">
+            {onOpen ? (
+              // The button's ::after covers the card, so the whole card opens the profile.
+              <button
+                type="button"
+                onClick={(event) => {
+                  const card = event.currentTarget.closest("article");
+                  if (card) onOpen(card);
+                }}
+                aria-label={`${member.name} 프로필 보기`}
+                className="shrink-0 cursor-pointer font-[inherit] tracking-[inherit] after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
+              >
+                {member.name}
+              </button>
+            ) : (
+              <span className="shrink-0">{member.name}</span>
+            )}
+            <HeadSigns headOf={member.headOf} />
+          </span>
           {member.department ? (
             <span className="truncate text-small font-normal tracking-normal text-muted max-sm:max-w-full max-sm:text-[0.8125rem]">
               <span aria-hidden="true" className="mx-1.5 text-line-strong max-sm:hidden">

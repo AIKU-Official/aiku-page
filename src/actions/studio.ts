@@ -129,7 +129,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
     };
   } catch (error) {
     console.error("[studio]", error);
-    return { ok: false, message: "Dashboard를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "Dashboard를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -140,14 +140,14 @@ export async function getProgramSessions(
 ): Promise<ActionResult<ProgramSession[]>> {
   try {
     if (typeof slug !== "string" || !isProgram(slug))
-      return { ok: false, message: "없는 프로그램입니다." };
+      return { ok: false, message: "존재하지 않는 프로그램입니다." };
     const db = createAdminClient();
     const member = await signedInStudioMember(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     return { ok: true, message: "", data: await loadProgramSessions(db, slug, member.id) };
   } catch (error) {
     console.error("[studio program]", error);
-    return { ok: false, message: "일정을 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -160,17 +160,17 @@ export async function getProgramSession(
   try {
     const parsed = idSchema.safeParse(id);
     if (typeof slug !== "string" || !isProgram(slug) || !parsed.success)
-      return { ok: false, message: "없는 일정입니다." };
+      return { ok: false, message: "존재하지 않는 일정입니다." };
     const db = createAdminClient();
     const member = await signedInStudioMember(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     const [session] = await loadProgramSessions(db, slug, member.id, parsed.data);
     return session
       ? { ok: true, message: "", data: session }
-      : { ok: false, message: "없는 일정입니다." };
+      : { ok: false, message: "존재하지 않는 일정입니다." };
   } catch (error) {
     console.error("[studio session]", error);
-    return { ok: false, message: "일정을 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -183,7 +183,7 @@ export async function getMyTodos(accessToken: unknown): Promise<ActionResult<Tod
     return { ok: true, message: "", data: await loadTodos(db, member.id) };
   } catch (error) {
     console.error("[studio todo]", error);
-    return { ok: false, message: "TODO를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "TODO를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -209,6 +209,6 @@ export async function getMyCalendar(
     return { ok: true, message: "", data: calendarPath(key) };
   } catch (error) {
     console.error("[studio calendar]", error);
-    return { ok: false, message: "캘린더 주소를 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "캘린더 주소를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }

@@ -121,7 +121,7 @@ export const profileSchema = z.object({
     .pipe(
       z
         .array(z.string())
-        .max(PROFILE_LIMITS.focus, `키워드는 ${PROFILE_LIMITS.focus}개까지 넣을 수 있습니다.`),
+        .max(PROFILE_LIMITS.focus, `키워드는 ${PROFILE_LIMITS.focus}개까지 입력할 수 있습니다.`),
     ),
   interests: z
     .array(z.object({ title: text(80), description: text(400) }))
@@ -140,7 +140,7 @@ export const profileSchema = z.object({
 export const avatarUploadSchema = z.object({
   accessToken: z.string().min(1, "로그인이 필요합니다."),
   name: z.string().min(1).max(255),
-  size: z.number().int().positive("빈 파일은 올릴 수 없습니다."),
+  size: z.number().int().positive("빈 파일은 업로드할 수 없습니다."),
 });
 
 // Uploads ------------------------------------------------------------------
@@ -152,7 +152,7 @@ export const uploadRequestSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1).max(255),
-        size: z.number().int().positive("빈 파일은 올릴 수 없습니다."),
+        size: z.number().int().positive("빈 파일은 업로드할 수 없습니다."),
         kind: z.enum(["image", "presentation"]),
       }),
     )
@@ -182,13 +182,13 @@ export const talkSchema = talkTargetSchema.extend({
     .pipe(
       z
         .array(z.string())
-        .max(TALK_LIMITS.keywords, `키워드는 ${TALK_LIMITS.keywords}개까지 넣을 수 있습니다.`),
+        .max(TALK_LIMITS.keywords, `키워드는 ${TALK_LIMITS.keywords}개까지 입력할 수 있습니다.`),
     ),
 });
 
 export const talkUploadSchema = talkTargetSchema.extend({
   name: z.string().min(1).max(255),
-  size: z.number().int().positive("빈 파일은 올릴 수 없습니다."),
+  size: z.number().int().positive("빈 파일은 업로드할 수 없습니다."),
 });
 
 export const talkFileSchema = talkTargetSchema.extend({

@@ -35,6 +35,12 @@ describe("matchesQuery", () => {
     expect(matchesQuery({ ...member, name: "Alex Kim" }, "alexk")).toBe(true);
   });
 
+  it("matches a department the member heads", () => {
+    const head = { ...member, headOf: [{ generation: "8기", title: "기획부장" }] } as const;
+    expect(matchesQuery({ ...head, headOf: [...head.headOf] }, "8기 기획부장")).toBe(true);
+    expect(matchesQuery(member, "기획부장")).toBe(false);
+  });
+
   it("matches names by initial consonants", () => {
     expect(toChoseong("홍길동")).toBe("ㅎㄱㄷ");
     expect(matchesQuery(member, "ㅎㄱ")).toBe(true);
@@ -57,13 +63,13 @@ describe("matchesFilter", () => {
 
 describe("directoryStatusText", () => {
   it("describes the current view", () => {
-    expect(directoryStatusText(filter(), 0, 0)).toBe("아직 공개된 멤버가 없습니다.");
-    expect(directoryStatusText(filter(), 158, 158)).toBe("전체 멤버 158명을 보고 있습니다.");
+    expect(directoryStatusText(filter(), 0, 0)).toBe("공개된 멤버가 없습니다.");
+    expect(directoryStatusText(filter(), 158, 158)).toBe("전체 멤버 158명을 표시하고 있습니다.");
     expect(directoryStatusText(filter({ generation: "8기", grade: "junior" }), 18, 158)).toBe(
-      "8기 주니어 멤버 18명을 보고 있습니다.",
+      "8기 주니어 멤버 18명을 표시하고 있습니다.",
     );
     expect(directoryStatusText(filter({ query: " 회장 " }), 8, 158)).toBe(
-      '전체 멤버 중 "회장" 검색 결과 8명을 보고 있습니다.',
+      '전체 멤버 중 "회장" 검색 결과 8명을 표시하고 있습니다.',
     );
     expect(directoryStatusText(filter({ grade: "ob", query: "zz" }), 0, 158)).toBe(
       'OB 멤버 중 "zz"에 해당하는 멤버가 없습니다.',

@@ -124,7 +124,7 @@ export function SessionFace({
 
       {session.talks.length === 0 ? (
         <p className="text-small text-muted">
-          {upcoming ? "아직 발표가 정해지지 않았습니다." : "발표 기록이 없습니다."}
+          {upcoming ? "발표가 확정되지 않았습니다." : "발표 기록이 없습니다."}
         </p>
       ) : !session.tracks.length ? (
         <TalkList
@@ -306,7 +306,7 @@ function TalkItem({
       {missing ? (
         // Above a card's click layer.
         <IconNote
-          text="아직 발표자료가 업로드되지 않았습니다."
+          text="발표자료가 업로드되지 않았습니다."
           className="relative z-10 -my-1.5 align-[-0.15em]"
         >
           <WarningIcon className="size-[1.05em] fill-amber-100 text-amber-800" />

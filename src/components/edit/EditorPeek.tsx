@@ -6,13 +6,25 @@ import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { StickyFooter } from "@/components/ui/StickyFooter";
 
 /** What a save or a delete came to: null when it went through, else why not, in Korean. */
 export type EditOutcome = string | null;
 
+/** What is asked before an action runs. */
+type Question = {
+  /** "이 회차를 삭제하시겠습니까?" */
+  question: string;
+  /** What its button says, when not the word of the button that asked. */
+  action?: string;
+  /** What comes of it (what else is deleted), asked of the database first (a dry run). */
+  consequence: () => Promise<{ text: string } | { refused: string }>;
+};
+
 /**
  * The panel every editor of the site opens in: a title, its fields, 저장, and for
- * something that exists 삭제 at the right, asked once more with what goes with it.
+ * something that exists 삭제 at the right, asked once more with what goes with it
+ * (as a save with `confirm` is).
  * A refused save shakes the panel and says why; one that went through folds it
  * away. Closing it with something touched and not saved asks first. The fields
  * are disabled by a <fieldset> while something runs.
@@ -21,7 +33,9 @@ export function EditorPeek({
   title,
   about,
   width = "max-w-[640px]",
+  words = {},
   onSave,
+  confirm,
   remove,
   onClose,
   children,
@@ -30,23 +44,22 @@ export function EditorPeek({
   /** What is being edited, under the title: "12회 · 7월 30일 (목)". */
   about?: string;
   width?: string;
+  /** What the two buttons are called where they are not 저장 and 삭제: 승인, 거절. */
+  words?: { save?: string; remove?: string };
   onSave: () => Promise<EditOutcome>;
-  remove?: {
-    /** "이 회차를 삭제할까요?" */
-    question: string;
-    /** What else is deleted, asked of the database first (a dry run). */
-    consequence: () => Promise<{ text: string } | { refused: string }>;
-    run: () => Promise<EditOutcome>;
-  };
+  /** For a save that cannot be taken back: asked before onSave runs. */
+  confirm?: Question;
+  remove?: Question & { run: () => Promise<EditOutcome> };
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { save: saveWord = "저장", remove: removeWord = "삭제" } = words;
   // Which action runs; its button says so and the rest wait.
   const [task, setTask] = useState<"save" | "ask" | "remove" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [alarm, setAlarm] = useState(0);
   const [closing, setClosing] = useState(false);
-  const [asking, setAsking] = useState<string | null>(null);
+  const [asking, setAsking] = useState<{ what: "save" | "remove"; text: string } | null>(null);
   // Something was typed, chosen or pressed in the fields.
   const [touched, setTouched] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -63,15 +76,15 @@ export function EditorPeek({
     if (problem) refuse(problem);
     else setClosing(true);
   };
-  const ask = async () => {
-    if (!remove) return;
+  const ask = async (what: "save" | "remove", { consequence }: Question) => {
     setTask("ask");
     setError(null);
-    const answer = await remove.consequence();
+    const answer = await consequence();
     setTask(null);
     if ("refused" in answer) refuse(answer.refused);
-    else setAsking(answer.text);
+    else setAsking({ what, text: answer.text });
   };
+  const asked = asking?.what === "save" ? confirm : remove;
 
   return (
     <CenterPeek
@@ -96,9 +109,10 @@ export function EditorPeek({
           event.preventDefault();
           // A form in a panel opened from another form's panel is its own.
           event.stopPropagation();
-          if (!task) void run("save", onSave);
+          if (task) return;
+          void (confirm ? ask("save", confirm) : run("save", onSave));
         }}
-        className="grid gap-5"
+        className="relative grid gap-5"
       >
         <div>
           <h2 className="text-heading font-bold text-ink">{title}</h2>
@@ -118,11 +132,14 @@ export function EditorPeek({
         </fieldset>
         {/* Stays in sight at the bottom of a panel longer than the screen, what went wrong above the button.
             A little short of the panel's edges, where the ring of a refused save is drawn. */}
-        <div className="sticky -bottom-8 z-5 -mx-[calc(2rem-3px)] -mb-[calc(2rem-3px)] grid gap-4 bg-surface px-[calc(2rem-3px)] pt-1 pb-[calc(2rem-3px)] max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pb-5">
+        <StickyFooter
+          endClassName="-bottom-[calc(2rem-3px)] max-sm:-bottom-5"
+          className="-bottom-8 z-5 -mx-[calc(2rem-3px)] -mb-[calc(2rem-3px)] grid gap-4 px-[calc(2rem-3px)] pt-1 pb-[calc(2rem-3px)] max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pb-5"
+        >
           {error ? <ErrorNotice>{error}</ErrorNotice> : null}
           <div className="flex flex-wrap justify-between gap-2">
             <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={task !== null}>
-              {task === "save" ? "저장하는 중…" : "저장"}
+              {task === "save" ? `${saveWord} 중…` : saveWord}
             </Button>
             {remove ? (
               <Button
@@ -131,17 +148,17 @@ export function EditorPeek({
                 fullWidthOnMobile={false}
                 className="!text-danger"
                 disabled={task !== null}
-                onClick={() => void ask()}
+                onClick={() => void ask("remove", remove)}
               >
-                {task === "remove" ? "삭제하는 중…" : "삭제"}
+                {task === "remove" ? `${removeWord} 중…` : removeWord}
               </Button>
             ) : null}
           </div>
-        </div>
+        </StickyFooter>
       </form>
       {leaving ? (
         <ConfirmDialog
-          title="저장하지 않고 닫을까요?"
+          title="저장하지 않고 닫으시겠습니까?"
           confirmLabel="닫기"
           tone="danger"
           onCancel={() => setLeaving(false)}
@@ -150,21 +167,22 @@ export function EditorPeek({
             setClosing(true);
           }}
         >
-          바꾼 내용이 사라집니다.
+          변경한 내용이 저장되지 않습니다.
         </ConfirmDialog>
       ) : null}
-      {asking !== null && remove ? (
+      {asking && asked ? (
         <ConfirmDialog
-          title={remove.question}
-          confirmLabel="삭제"
+          title={asked.question}
+          confirmLabel={asked.action ?? (asking.what === "save" ? saveWord : removeWord)}
           tone="danger"
           onCancel={() => setAsking(null)}
           onConfirm={() => {
             setAsking(null);
-            void run("remove", remove.run);
+            if (asking.what === "save") void run("save", onSave);
+            else if (remove) void run("remove", remove.run);
           }}
         >
-          {asking}
+          {asking.text}
         </ConfirmDialog>
       ) : null}
     </CenterPeek>

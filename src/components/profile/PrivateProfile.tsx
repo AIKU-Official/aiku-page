@@ -21,7 +21,7 @@ export function PrivateProfile({ memberId }: { memberId: string }) {
     return (
       <>
         <p className="mb-6 rounded-control bg-surface-soft px-4 py-3 text-small text-muted">
-          비공개 프로필입니다. 관리자에게만 보입니다.
+          비공개 프로필입니다. 운영자에게만 보입니다.
         </p>
         <ProfileContent {...state.data} onSaved={() => void reload()} />
       </>

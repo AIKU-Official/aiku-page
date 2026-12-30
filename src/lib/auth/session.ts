@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { publicEnv } from "@/lib/env.public";
 import { serverEnv } from "@/lib/env.server";
-import { isSiteAdmin } from "@/lib/members/officers";
+import { accessLevel, isAdminLevel } from "@/lib/members/officers";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import { loginHref } from "./return-to";
@@ -21,17 +21,19 @@ import {
 } from "./token";
 
 // Admins are the roots and the newest generation's 회장 and 부회장
-// (isSiteAdmin). Signing in as one of them issues this session
+// (isAdminLevel). Signing in as one of them issues this session
 // (actions/auth.ts); it holds their member id and is honoured only while they
 // are still an admin.
 
-export type AdminSession = { memberId: string };
+/** `root`: may also open the database itself (/admin); the officers run the society from /manage. */
+export type AdminSession = { memberId: string; root: boolean };
 
 export async function getAdminSession(): Promise<AdminSession | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const memberId = await verifySessionToken(token, serverEnv().SESSION_SECRET);
   if (!memberId) return null;
-  return (await isSiteAdmin(createAdminClient(), memberId)) ? { memberId } : null;
+  const level = await accessLevel(createAdminClient(), memberId);
+  return isAdminLevel(level) ? { memberId, root: level === "root" } : null;
 }
 
 /** For the page at `path`: sends anyone who is not an admin to the member sign-in page. */
@@ -40,6 +42,13 @@ export async function requireAdmin(path: string): Promise<AdminSession> {
   if (!session) {
     redirect(loginHref(path));
   }
+  return session;
+}
+
+/** For the roots' own page at `path`: an officer who is not one is sent to the officers' page. */
+export async function requireRoot(path: string): Promise<AdminSession> {
+  const session = await requireAdmin(path);
+  if (!session.root) redirect("/manage");
   return session;
 }
 

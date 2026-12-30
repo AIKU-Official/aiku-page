@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { currentTitles, formatPositions, parsePositions } from "./positions";
+import { formatPositions, headPositions, parsePositions } from "./positions";
 
 describe("parsePositions", () => {
   it("reads a generation and a title", () => {
@@ -51,6 +51,15 @@ describe("formatPositions", () => {
     expect(formatPositions([row("9기", "기술학술부장")])).toBe("");
   });
 
+  it("leaves the heads of departments to headPositions", () => {
+    const rows = [row("9기", "기술학술부장"), row("8기", "부회장"), row("8기", "기획부장")];
+    expect(headPositions(rows)).toEqual([
+      { generation: "8기", title: "기획부장" },
+      { generation: "9기", title: "기술학술부장" },
+    ]);
+    expect(headPositions(undefined)).toEqual([]);
+  });
+
   it("is empty without titles", () => {
     expect(formatPositions([])).toBe("");
     expect(formatPositions(null)).toBe("");
@@ -61,20 +70,5 @@ describe("formatPositions", () => {
     const text = "7기 부회장, 8기 회장";
     const rows = parsePositions(text)!.map((p) => row(p.generation, p.title));
     expect(formatPositions(rows)).toBe(text);
-  });
-});
-
-describe("currentTitles", () => {
-  const row = (generation: string, title: string) => ({ title, generations: { name: generation } });
-
-  it("keeps the newest generation's titles, 기술학술부장 included, highest first", () => {
-    expect(
-      currentTitles([row("8기", "기술학술부장"), row("7기", "부회장"), row("8기", "회장")], 8),
-    ).toEqual(["회장", "기술학술부장"]);
-  });
-
-  it("is empty for a member without a title now", () => {
-    expect(currentTitles([row("7기", "회장")], 8)).toEqual([]);
-    expect(currentTitles(null, 8)).toEqual([]);
   });
 });

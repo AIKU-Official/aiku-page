@@ -6,31 +6,42 @@ import { useState } from "react";
 import { Checkbox } from "@/components/admin/ui";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { ManageButton } from "@/components/edit/ManageButton";
+import { ManageHead } from "@/components/manage/ManageHead";
 import { Pill } from "@/components/ui/Pill";
+import { formatDay } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
-import type { SeasonRow } from "@/lib/points/period";
+import type { SeasonDays } from "@/lib/points/load";
 import { seasonsAfter } from "@/lib/seasons/name";
 
 /** The seasons there are, newest first, with a "+" that adds the ones that follow. */
-export function SeasonList({ seasons }: { seasons: SeasonRow[] }) {
+export function SeasonList({ seasons, today }: { seasons: SeasonDays[]; today: string }) {
   const router = useRouter();
   const can = useCan();
   const [open, setOpen] = useState(false);
   const [newest] = seasons;
   return (
-    <section className="site-container grid gap-4 pt-12" aria-labelledby="season-list-title">
-      <div className="flex items-center gap-2">
-        <h2 id="season-list-title" className="text-heading text-ink">
-          시즌
-        </h2>
-        {newest && can("seasons:write") ? (
-          <ManageButton kind="add" label="시즌 추가" onClick={() => setOpen(true)} />
-        ) : null}
-      </div>
-      <ul className="flex flex-wrap gap-2">
+    <>
+      <ManageHead
+        title="시즌"
+        beside={
+          newest && can("seasons:write") ? (
+            <ManageButton kind="add" label="시즌 추가" onClick={() => setOpen(true)} />
+          ) : null
+        }
+      />
+      <ul className="divide-y divide-soft-line border-y border-line">
         {seasons.map((season) => (
-          <li key={season.name}>
-            <Pill>{season.name}</Pill>
+          <li key={season.name} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-4">
+            <span className="w-24 font-semibold text-ink">{season.name}</span>
+            <span className="text-small text-muted tabular-nums">
+              {formatDay(season.startsOn)} – {formatDay(season.endsOn)}
+            </span>
+            <span className="ml-auto flex gap-1.5">
+              {season.startsOn <= today && today <= season.endsOn ? <Pill>이번 시즌</Pill> : null}
+              {season.counts ? (
+                <Pill tone="bg-green-100 text-green-800">활동 점수 집계</Pill>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>
@@ -41,7 +52,7 @@ export function SeasonList({ seasons }: { seasons: SeasonRow[] }) {
           onClose={() => setOpen(false)}
         />
       ) : null}
-    </section>
+    </>
   );
 }
 
@@ -57,7 +68,7 @@ function NewSeasons({
 }) {
   const [chosen, setChosen] = useState<string[]>([names[0]]);
   const save = async (): Promise<EditOutcome> => {
-    if (!chosen.length) return "추가할 시즌을 골라 주세요.";
+    if (!chosen.length) return "추가할 시즌을 선택해 주세요.";
     const result = await runOp("seasons.add", { seasons: chosen });
     if (!result.ok) return result.message;
     onSaved();

@@ -48,8 +48,8 @@ export function TagEditor({
   }, []);
 
   const save = async (): Promise<EditOutcome> => {
-    if (!tag) return "수정할 태그를 골라 주세요.";
-    if (!name.trim()) return "이름을 적어 주세요.";
+    if (!tag) return "수정할 태그를 선택해 주세요.";
+    if (!name.trim()) return "이름을 입력해 주세요.";
     const renamed = {
       ...(name.trim() !== tag.name ? { name: name.trim() } : {}),
       ...(short.trim() !== (tag.abbreviation ?? "") ? { abbreviation: short.trim() } : {}),
@@ -69,12 +69,12 @@ export function TagEditor({
   return (
     <EditorPeek
       title="태그 수정"
-      about={tag ? uses(tag) || "쓰이는 곳이 없습니다" : undefined}
+      about={tag ? uses(tag) || "사용 중인 항목 없음" : undefined}
       onSave={save}
       remove={
         tag
           ? {
-              question: `${tag.name} 태그를 삭제할까요?`,
+              question: `${tag.name} 태그를 삭제하시겠습니까?`,
               consequence: async () => {
                 const plan = await runOp("tags.remove", {
                   tags: [tag.id],
@@ -84,7 +84,7 @@ export function TagEditor({
                 if (!plan.ok) return { refused: plan.message };
                 const used = uses(tag);
                 return {
-                  text: used ? `${used}에서 이 태그가 빠집니다.` : "쓰이는 곳이 없는 태그입니다.",
+                  text: used ? `${used}에서 이 태그가 제외됩니다.` : "사용되지 않는 태그입니다.",
                 };
               },
               run: async () => {
@@ -111,7 +111,7 @@ export function TagEditor({
         }}
       >
         <option value="" disabled>
-          {tags.length ? "고르기" : "불러오는 중입니다…"}
+          {tags.length ? "선택" : "불러오는 중입니다…"}
         </option>
         {tags.map((row) => (
           <option key={row.id} value={row.id}>
@@ -137,11 +137,11 @@ export function TagEditor({
             />
           </FieldPair>
           <SelectField
-            label="다른 태그로 합치기 (선택)"
+            label="다른 태그로 병합 (선택)"
             value={into}
             onChange={(event) => setInto(event.target.value)}
           >
-            <option value="">합치지 않음</option>
+            <option value="">병합하지 않음</option>
             {tags
               .filter((row) => row.id !== tag.id)
               .map((row) => (

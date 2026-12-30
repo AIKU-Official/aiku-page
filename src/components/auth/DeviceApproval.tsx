@@ -89,7 +89,7 @@ function DeviceSteps({
     const { request } = step;
     return (
       <ApprovalCard
-        title="이 기기를 내 AIKU 계정에 연결할까요?"
+        title="이 기기를 내 AIKU 계정에 연결하시겠습니까?"
         lead={`연결하면 이 기기의 AIKU CLI가 ${memberLabel} 회원의 권한으로 작업합니다.`}
         rows={[
           [
@@ -102,19 +102,19 @@ function DeviceSteps({
           ...(request.deviceName ? [["기기", request.deviceName] as [string, string]] : []),
           ["계정", memberLabel],
         ]}
-        note="터미널에 나온 코드와 같은지 확인하세요. 내가 시작하지 않은 연결이라면 거절하세요."
+        note="터미널에 표시된 코드와 같은지 확인하세요. 본인이 시작하지 않은 연결이라면 거절하세요."
         error={error}
         actions={
           <>
             <Button variant="dark" disabled={busy !== null} onClick={() => decide(request, true)}>
-              {busy === "approve" ? "연결하는 중…" : "연결"}
+              {busy === "approve" ? "연결 중…" : "연결"}
             </Button>
             <Button
               variant="secondary"
               disabled={busy !== null}
               onClick={() => decide(request, false)}
             >
-              {busy === "deny" ? "거절하는 중…" : "거절"}
+              {busy === "deny" ? "거절 중…" : "거절"}
             </Button>
           </>
         }
@@ -129,8 +129,8 @@ function DeviceSteps({
   return (
     <form onSubmit={submit} className="contents">
       <ApprovalCard
-        title="터미널에 나온 코드를 넣어 주세요"
-        lead="터미널에서 AIKU CLI로 로그인하면 여덟 글자 코드가 나옵니다."
+        title="터미널에 표시된 코드를 입력해 주세요"
+        lead="터미널에서 AIKU CLI로 로그인하면 8자리 코드가 표시됩니다."
         error={error}
         actions={
           <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2 max-sm:grid-cols-1">
@@ -148,7 +148,7 @@ function DeviceSteps({
               className="min-h-12 font-mono tracking-[0.12em] uppercase max-sm:min-h-11"
             />
             <Button type="submit" variant="dark" disabled={busy !== null}>
-              {busy === "show" ? "확인하는 중…" : "확인"}
+              {busy === "show" ? "확인 중…" : "확인"}
             </Button>
           </div>
         }

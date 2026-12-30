@@ -188,7 +188,7 @@ export function ProjectEditor({
 
   const save = async (): Promise<EditOutcome> => {
     if (!form || !before) return NOT_READ;
-    if (!form.title.trim()) return "제목을 적어 주세요.";
+    if (!form.title.trim()) return "제목을 입력해 주세요.";
     const tags = draftKeywords(form.tags, TAG_LIMITS);
     set({ tags: keywordDraft(tags) });
     const people = participants(form);
@@ -204,7 +204,7 @@ export function ProjectEditor({
       setMade(id);
     } else if (project) {
       const led = !samePeople(form.leaders, before.leaders);
-      if (led && !leaders.length) return "팀장을 한 명 이상 넣어 주세요.";
+      if (led && !leaders.length) return "팀장을 한 명 이상 입력해 주세요.";
       const args = {
         ...changedArgs(fieldsOf(before), fieldsOf(form)),
         ...(led || !samePeople(form.others, before.others)
@@ -236,7 +236,7 @@ export function ProjectEditor({
       remove={
         project
           ? {
-              question: `${project.title}${objectParticle(project.title)} 삭제할까요?`,
+              question: `${project.title}${objectParticle(project.title)} 삭제하시겠습니까?`,
               consequence: async () => {
                 const plan = await runOp<{ files_removed: number }>("projects.remove", {
                   project: project.id,
@@ -341,7 +341,7 @@ export function ProjectEditor({
                 drop={slides.drop}
                 added={slides.added}
                 limit={1}
-                tooMany="발표자료는 PDF 하나만 올릴 수 있습니다."
+                tooMany="발표자료는 PDF 하나만 업로드할 수 있습니다."
                 onChange={(change) => setSlides((all) => ({ ...all, ...change }))}
                 onError={setFileError}
               />

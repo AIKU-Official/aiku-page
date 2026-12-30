@@ -5,7 +5,6 @@ import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/pos
 
 import { ActionError } from "@/lib/actions/admin-action";
 import { revalidateContent } from "@/lib/cache/content-paths";
-import { currentTitles, POSITION_SELECT } from "@/lib/members/positions";
 import { oauthStore } from "@/lib/oauth/store";
 import { uploadsBucket } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
@@ -58,24 +57,20 @@ export async function memberRights(memberId: string): Promise<string[]> {
   return all.filter((capability) => allowed[capability] === true);
 }
 
-/** The member's grade and their titles in the newest generation, read through service_role. */
+/** The member's grade and their titles in the generation in office, read through service_role. */
 async function actorProfile(memberId: string): Promise<ActorProfile> {
   const db = createAdminClient();
-  const [member, newest] = await Promise.all([
-    db
-      .from("members")
-      .select(`grade, ${POSITION_SELECT}` as const)
-      .eq("id", memberId)
-      .single(),
-    db.from("generations").select("number").order("number", { ascending: false }).limit(1).single(),
+  const [member, titles] = await Promise.all([
+    db.from("members").select("grade").eq("id", memberId).single(),
+    db.rpc("member_titles", { p_member: memberId }),
   ]);
   if (member.error) throw member.error;
-  if (newest.error) throw newest.error;
+  if (titles.error) throw titles.error;
   const grade = member.data.grade as MemberGrade;
   return {
     grade,
     gradeLabel: MEMBER_GRADE_LABELS[grade] ?? grade,
-    positions: currentTitles(member.data.member_positions, newest.data.number),
+    positions: titles.data ?? [],
   };
 }
 

@@ -113,7 +113,7 @@ export default async function HomePage() {
           ) : (
             <>
               <SectionHead eyebrow="News" title="최근 소식" />
-              <EmptyNotice>등록된 소식이 아직 없습니다.</EmptyNotice>
+              <EmptyNotice>등록된 소식이 없습니다.</EmptyNotice>
             </>
           )}
         </div>

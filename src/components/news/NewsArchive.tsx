@@ -9,6 +9,7 @@ import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
 import { GroupHeading } from "@/components/ui/GroupHeading";
+import { LINE_TONES } from "@/components/ui/LineChart";
 import { PageSteps } from "@/components/ui/PageSteps";
 import {
   chosenNames,
@@ -24,7 +25,7 @@ import { useCan } from "@/lib/ops/client";
 import type { NewsItem } from "@/lib/types";
 
 import { NewsList } from "./NewsList";
-import { LINE_TONES, YearChart, type ChartLine } from "./YearChart";
+import { YearChart } from "./YearChart";
 
 // Downloaded only by those who open it; the page itself is for everyone.
 const NewsEditor = dynamic(() => import("./NewsEditor").then((module) => module.NewsEditor));
@@ -174,8 +175,8 @@ export function NewsArchive({
           </div>
           <FilterStatus active={names.length > 0} onReset={() => choose([])} action={add}>
             {names.length
-              ? `${names.length > 3 ? `선택한 ${filter.label} ${names.length}개의` : names.map(filter.nameOf).join(", ")} ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`
-              : `전체 ${filter.unit} ${shown.length}${filter.counter}을 보고 있습니다.`}
+              ? `${names.length > 3 ? `선택한 ${filter.label} ${names.length}개의` : names.map(filter.nameOf).join(", ")} ${filter.unit} ${shown.length}${filter.counter}을 표시하고 있습니다.`
+              : `전체 ${filter.unit} ${shown.length}${filter.counter}을 표시하고 있습니다.`}
           </FilterStatus>
         </div>
       ) : null}
@@ -225,7 +226,7 @@ function PaperChart({
   const years = yearsOf(items);
   if (years.length < 2) return null;
 
-  const lines: ChartLine[] = chosen.slice(0, LINE_TONES.length).flatMap((name, place) =>
+  const lines = chosen.slice(0, LINE_TONES.length).flatMap((name, place) =>
     name === null
       ? []
       : {

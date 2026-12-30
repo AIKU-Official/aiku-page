@@ -18,7 +18,7 @@ export async function runOp<T = Record<string, unknown>>(
   try {
     return (await runSiteOperation(await currentAccessToken(), name, args)) as ActionResult<T>;
   } catch {
-    return { ok: false, message: "서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 
@@ -49,7 +49,7 @@ export async function runOpWithFiles(
       );
     }
   } catch {
-    return { ok: false, message: "파일을 올리지 못했습니다. 다시 시도해 주세요." };
+    return { ok: false, message: "파일을 업로드하지 못했습니다. 다시 시도해 주세요." };
   }
   return runOp(name, shaped(items.map((item, i) => ({ ...item, path: placed[i].path }))));
 }

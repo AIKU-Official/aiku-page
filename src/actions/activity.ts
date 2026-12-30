@@ -154,6 +154,6 @@ export async function getActivity(
     return { ok: true, message: "", data: { ob: false, semesters: data } };
   } catch (error) {
     console.error("[activity]", error);
-    return { ok: false, message: "기록을 불러오지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }

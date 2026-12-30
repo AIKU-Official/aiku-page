@@ -407,7 +407,7 @@ export function StudioTimeline({
           </span>
           <span className="text-label text-muted">
             {dayDistance(hovered.date, today, hovered.until)}
-            {editable(hovered) ? " · 눌러서 수정" : hrefOf(hovered) ? " · 눌러서 보기" : ""}
+            {editable(hovered) ? " · 클릭하여 수정" : hrefOf(hovered) ? " · 클릭하여 보기" : ""}
           </span>
         </CursorTip>
       ) : null}

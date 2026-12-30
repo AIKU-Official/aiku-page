@@ -27,7 +27,7 @@ export function GenerationEditor({
   const [to, setTo] = useState({ grade: "senior", pinned: newest - generation >= 2 });
 
   const save = async (): Promise<EditOutcome> => {
-    if (from === to.grade) return "바꿀 등급이 지금 등급과 같습니다.";
+    if (from === to.grade) return "변경할 등급이 현재 등급과 같습니다.";
     const result = await runOp("members.update", {
       generation,
       ...(from ? { grade: from } : { include_ob: true }),
@@ -41,15 +41,10 @@ export function GenerationEditor({
   };
 
   return (
-    <EditorPeek
-      title="등급 한 번에 바꾸기"
-      about={`${generation}기`}
-      onSave={save}
-      onClose={onClose}
-    >
+    <EditorPeek title="등급 일괄 변경" about={`${generation}기`} onSave={save} onClose={onClose}>
       <FieldPair stack>
         <SelectField
-          label="지금 등급"
+          label="현재 등급"
           value={from}
           onChange={(event) => setFrom(event.target.value)}
         >
@@ -61,7 +56,7 @@ export function GenerationEditor({
           ))}
         </SelectField>
         <GradeFields
-          label="바꿀 등급"
+          label="변경할 등급"
           {...to}
           generation={generation}
           newest={newest}

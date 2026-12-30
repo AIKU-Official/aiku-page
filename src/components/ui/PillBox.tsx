@@ -60,7 +60,7 @@ export function PillBox({
             title={title ?? text}
             tone={tone}
             onRemove={disabled ? undefined : () => onRemove(index)}
-            removeLabel={`${text} 지우기`}
+            removeLabel={`${text} 삭제`}
           >
             {text}
           </Pill>

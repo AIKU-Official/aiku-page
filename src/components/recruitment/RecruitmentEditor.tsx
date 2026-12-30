@@ -48,9 +48,10 @@ export function RecruitmentEditor({
   const save = async (): Promise<EditOutcome> => {
     const { generation, ...rest } = form;
     const number = Number(generation);
-    if (!Number.isInteger(number) || number < 1) return "모집할 기수를 숫자로 적어 주세요. 예: 10";
-    if (!rest.opens_on || !rest.closes_on) return "지원 시작일과 마감일을 골라 주세요.";
-    if (!rest.apply_url.trim()) return "지원서 링크를 적어 주세요.";
+    if (!Number.isInteger(number) || number < 1)
+      return "리크루팅할 기수를 숫자로 입력해 주세요. 예: 10";
+    if (!rest.opens_on || !rest.closes_on) return "지원 시작일과 마감일을 선택해 주세요.";
+    if (!rest.apply_url.trim()) return "지원서 링크를 입력해 주세요.";
     const args = { ...rest, apply_url: rest.apply_url.trim() };
     const change = round ? changedArgs(before, args) : filledArgs(args);
     if (Object.keys(change).length) {
@@ -66,14 +67,27 @@ export function RecruitmentEditor({
 
   return (
     <EditorPeek
-      title={`모집 ${round ? "수정" : "추가"}`}
+      title={`리크루팅 ${round ? "수정" : "추가"}`}
       about={round ? `${round.generation}기` : undefined}
       onSave={save}
       remove={
         round
           ? {
-              question: `${round.generation}기 모집을 삭제할까요?`,
-              consequence: async () => ({ text: "홈과 Contact의 모집 안내도 함께 사라집니다." }),
+              question: `${round.generation}기 리크루팅을 삭제하시겠습니까?`,
+              consequence: async () => {
+                const plan = await runOp<{
+                  removed: { officers: { title: string; member: { name: string } }[] };
+                }>("recruitments.remove", { generation: round.generation, dry_run: true });
+                if (!plan.ok) return { refused: plan.message };
+                const officers = plan.data.removed.officers
+                  .map(({ title, member }) => `${title} ${member.name}`)
+                  .join(", ");
+                return {
+                  text: `홈과 Contact의 안내도 함께 삭제됩니다.${
+                    officers ? ` 지정된 ${round.generation}기 직책도 해제됩니다: ${officers}.` : ""
+                  }`,
+                };
+              },
               run: async () => {
                 const result = await runOp("recruitments.remove", { generation: round.generation });
                 if (!result.ok) return result.message;

@@ -112,7 +112,7 @@ export function TablePeek({
             <p className="text-small text-muted">
               {tableCaption(table.name)}
               {rows ? ` · ${rows.length}행` : ""}
-              {table.readOnly ? " · 다른 표에서 계산되는 보기라 고칠 수 없습니다" : ""}
+              {table.readOnly ? " · 다른 표에서 계산되는 보기이므로 수정할 수 없습니다" : ""}
             </p>
           </div>
           {editable ? (
@@ -124,7 +124,7 @@ export function TablePeek({
 
         {table.rowsHidden ? (
           <p className="rounded-control bg-surface-soft px-4 py-6 text-center text-small text-muted">
-            보안상 이 표의 데이터는 보여주지 않습니다. 구조만 캔버스에 표시됩니다.
+            보안상 이 표의 데이터는 표시하지 않습니다. 구조만 캔버스에 표시됩니다.
           </p>
         ) : (
           <div
@@ -142,7 +142,7 @@ export function TablePeek({
                     setQuery(event.target.value);
                     setPage(0);
                   }}
-                  placeholder="값으로 찾기"
+                  placeholder="값으로 검색"
                   className="h-10 w-full rounded-control border border-line bg-surface pr-3 pl-9 text-small outline-none focus:border-line-strong"
                 />
               </label>
@@ -152,7 +152,7 @@ export function TablePeek({
                 </p>
               ) : shown.length === 0 ? (
                 <p className="py-10 text-center text-small text-muted">
-                  {query ? "찾는 값이 있는 행이 없습니다." : "아직 행이 없습니다."}
+                  {query ? "검색 결과가 없습니다." : "등록된 행이 없습니다."}
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-control border border-line">

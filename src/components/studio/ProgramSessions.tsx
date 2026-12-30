@@ -170,7 +170,7 @@ function ProgramList({
   if (!season || !target) {
     return (
       <div className="grid gap-4">
-        <EmptyNotice>아직 등록된 일정이 없습니다.</EmptyNotice>
+        <EmptyNotice>등록된 일정이 없습니다.</EmptyNotice>
         {add ? <div className="justify-self-end">{add}</div> : null}
         {editor}
       </div>
@@ -228,7 +228,7 @@ function ProgramList({
               }
             />
             {rows.length === 0 ? (
-              <EmptyNotice>이 시즌에는 아직 일정이 없습니다.</EmptyNotice>
+              <EmptyNotice>이 시즌에는 등록된 일정이 없습니다.</EmptyNotice>
             ) : PROGRAMS[slug].lecture ? (
               cards
             ) : (

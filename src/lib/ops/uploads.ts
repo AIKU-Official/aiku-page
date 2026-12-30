@@ -123,7 +123,7 @@ export async function checkUploaded(
   if (missing) {
     throw new OpError(
       "OPS_INVALID_ARGS",
-      `파일이 아직 올라가지 않았습니다: ${typeof missing.name === "string" ? missing.name : missing.path}`,
+      `아직 업로드되지 않은 파일입니다: ${typeof missing.name === "string" ? missing.name : missing.path}`,
     );
   }
 }

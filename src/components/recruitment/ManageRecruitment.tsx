@@ -24,11 +24,11 @@ export function ManageRecruitment({ round }: { round: Recruitment | null }) {
         {round ? (
           <ManageButton
             kind="edit"
-            label={`${round.generation}기 모집 수정`}
+            label={`${round.generation}기 리크루팅 수정`}
             onClick={() => setOpen("edit")}
           />
         ) : null}
-        <ManageButton kind="add" label="모집 추가" onClick={() => setOpen("add")} />
+        <ManageButton kind="add" label="리크루팅 추가" onClick={() => setOpen("add")} />
       </span>
       {open ? (
         <RecruitmentEditor

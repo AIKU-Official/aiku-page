@@ -63,7 +63,7 @@ export function LoginCallback() {
 
   return (
     <p role="status" className="text-muted">
-      로그인하는 중입니다…
+      로그인 중입니다…
     </p>
   );
 }

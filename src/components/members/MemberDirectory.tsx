@@ -8,9 +8,9 @@ import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Section, SectionHead } from "@/components/layout/Section";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { SearchIcon } from "@/components/ui/icons";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { useMemberAccount } from "@/lib/auth/member";
 import {
   ALL,
@@ -119,28 +119,21 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
       {/* White like the first section of every other page; the list below continues it. */}
       <Section className="pb-0 max-lg:pb-0 max-sm:pb-0">
         <div className="site-container">
-          <SectionHead eyebrow="Directory" title="멤버 찾아보기">
+          <SectionHead eyebrow="Directory" title="멤버 조회">
             <p>
-              0기부터 지금까지 AIKU와 함께한 멤버를 한곳에 모았습니다. 이름이나 직책으로 검색하고,
-              등급과 기수로 좁혀보세요.
+              0기부터 현재까지 AIKU와 함께한 멤버입니다. 이름이나 직책으로 검색하고, 등급과 기수로
+              조회할 수 있습니다.
             </p>
           </SectionHead>
 
           {allMembers.length > 0 ? (
             <div className="grid gap-5 max-sm:gap-4">
-              <label className="relative block max-w-[480px]">
-                <span className="sr-only">멤버 검색</span>
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="이름, 학과, 직책으로 검색 (초성 가능)"
-                  autoComplete="off"
-                  enterKeyHint="search"
-                  className="h-12 w-full rounded-full border border-line bg-surface pr-5 pl-11 text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-green-500 focus:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus:outline-none"
-                />
-              </label>
+              <SearchInput
+                label="멤버 검색"
+                value={query}
+                placeholder="이름, 학과, 직책으로 검색 (초성 가능)"
+                onChange={setQuery}
+              />
 
               <div
                 className="grid grid-cols-4 gap-3 max-sm:grid-cols-2 max-sm:gap-2"
@@ -241,9 +234,9 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
             </section>
           ))}
           {allMembers.length > 0 && visibleCount === 0 ? (
-            <EmptyNotice>조건에 맞는 멤버가 없습니다. 검색어나 필터를 바꿔보세요.</EmptyNotice>
+            <EmptyNotice>조건에 맞는 멤버가 없습니다. 검색어나 필터를 변경해 주세요.</EmptyNotice>
           ) : null}
-          {allMembers.length === 0 ? <EmptyNotice>아직 공개된 멤버가 없습니다.</EmptyNotice> : null}
+          {allMembers.length === 0 ? <EmptyNotice>공개된 멤버가 없습니다.</EmptyNotice> : null}
         </div>
       </Section>
       {openProfile ? (

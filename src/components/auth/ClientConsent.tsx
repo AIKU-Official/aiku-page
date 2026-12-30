@@ -55,22 +55,22 @@ export function ClientConsent({
         const memberLabel = `${member.generation} ${member.name}`;
         return (
           <ApprovalCard
-            title={`${clientName}${subjectParticle(clientName)} 내 AIKU 계정으로 작업하도록 허용할까요?`}
+            title={`${clientName}${subjectParticle(clientName)} 내 AIKU 계정으로 작업하도록 허용하시겠습니까?`}
             lead={`허용하면 이 앱이 ${memberLabel} 회원의 권한으로 AIKU에서 작업할 수 있습니다.`}
             rows={[
               ["앱", clientName],
-              ["돌아갈 곳", redirectHost],
+              ["이동할 주소", redirectHost],
               ["계정", memberLabel],
             ]}
-            note="내가 시작하지 않은 연결이라면 거절하세요. 연결은 앱에서 로그아웃하면 끝납니다."
+            note="본인이 시작하지 않은 연결이라면 거절하세요. 연결은 앱에서 로그아웃하면 끝납니다."
             error={error}
             actions={
               <>
                 <Button variant="dark" disabled={busy !== null} onClick={allow}>
-                  {busy === "allow" ? "허용하는 중…" : "허용"}
+                  {busy === "allow" ? "허용 중…" : "허용"}
                 </Button>
                 <Button variant="secondary" disabled={busy !== null} onClick={deny}>
-                  {busy === "deny" ? "거절하는 중…" : "거절"}
+                  {busy === "deny" ? "거절 중…" : "거절"}
                 </Button>
               </>
             }

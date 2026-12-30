@@ -8,6 +8,7 @@ import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { forgetRoster } from "@/components/edit/PeopleInput";
 import { filledArgs } from "@/components/edit/use-edit-form";
 import { KeywordInput } from "@/components/ui/KeywordInput";
+import { formatDay } from "@/lib/activity/calendar";
 import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
 import { runOp } from "@/lib/ops/client";
 import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
@@ -17,6 +18,10 @@ const NAMES = { max: 100, length: 30 };
 /** What adding the next generation changes, from generations.add's dry run. */
 const consequenceOf = (plan: {
   retired_to_ob: { name: string }[];
+  generation: { name: string; starts_on: string | null };
+  /** Its officers have their rights already, the day having come. */
+  in_office: boolean;
+  /** Whose rights end by this. */
   officers_no_longer_current: { name: string; title: string }[];
 }) =>
   [
@@ -24,9 +29,12 @@ const consequenceOf = (plan: {
       ? `${plan.retired_to_ob.length}명이 OB가 됩니다: ${plan.retired_to_ob.map((row) => row.name).join(", ")}.`
       : "",
     plan.officers_no_longer_current.length
-      ? `새 직책을 정할 때까지 ${plan.officers_no_longer_current
+      ? `${plan.officers_no_longer_current
           .map((row) => `${row.title} ${row.name}`)
-          .join(", ")}님의 임원 권한이 없어집니다.`
+          .join(", ")}님의 임원 권한이 종료됩니다.`
+      : "",
+    !plan.in_office && plan.generation.starts_on
+      ? `임원 권한은 권한 전환일인 ${formatDay(plan.generation.starts_on)}에 ${plan.generation.name} 임원에게 전환됩니다.`
       : "",
   ]
     .filter(Boolean)
@@ -72,7 +80,7 @@ export function NewMembersEditor({
 
   const save = async (): Promise<EditOutcome> => {
     const list = draftKeywords(names, NAMES);
-    if (!list.length && !fresh) return "추가할 학회원의 이름을 적어 주세요.";
+    if (!list.length && !fresh) return "추가할 학회원의 이름을 입력해 주세요.";
     if (fresh) {
       const result = await runOp("generations.add", { number: generation });
       if (!result.ok) return result.message;

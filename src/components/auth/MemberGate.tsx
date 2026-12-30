@@ -57,12 +57,10 @@ export function MemberGate<T>({
   const inPlace =
     account === undefined || (member && state.status === "loading") ? (
       <p role="status" className="text-muted">
-        {account ? loading : "계정을 확인하는 중입니다…"}
+        {account ? loading : "계정을 확인 중입니다…"}
       </p>
     ) : account === null ? (
-      <Notice action={{ href: loginHref(currentAddress()), label: "로그인하러 가기" }}>
-        {signedOut}
-      </Notice>
+      <Notice action={{ href: loginHref(currentAddress()), label: "로그인" }}>{signedOut}</Notice>
     ) : state.status === "error" ? (
       <ErrorNotice>{state.message}</ErrorNotice>
     ) : (

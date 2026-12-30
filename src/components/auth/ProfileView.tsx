@@ -14,13 +14,13 @@ export function ProfileView() {
   if (account === undefined) {
     return (
       <p role="status" className="text-muted">
-        계정을 확인하는 중입니다…
+        계정을 확인 중입니다…
       </p>
     );
   }
   if (account === null) {
     return (
-      <Notice action={{ href: "/login", label: "로그인하러 가기" }}>
+      <Notice action={{ href: "/login", label: "로그인" }}>
         프로필은 로그인한 뒤에 볼 수 있습니다.
       </Notice>
     );
@@ -71,8 +71,8 @@ export function ProfileView() {
             {profile.isPublic ? "공개 중" : "비공개"}
           </span>
           {profile.isPublic
-            ? "Members 페이지에서 내 카드를 누르면 누구나 이 프로필을 볼 수 있습니다."
-            : "지금은 나만 볼 수 있습니다."}
+            ? "Members 페이지에서 누구나 이 프로필을 볼 수 있습니다."
+            : "현재 본인만 볼 수 있습니다."}
         </p>
         <ButtonLink href="/profile/edit" variant="secondary" size="sm">
           프로필 수정

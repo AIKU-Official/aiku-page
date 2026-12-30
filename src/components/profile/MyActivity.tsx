@@ -67,7 +67,7 @@ export function MyActivity({ memberId, name }: { memberId: string; name: string 
           onClick={() => setPage((value) => value - 1)}
         />
         <IconNote
-          text={isMe ? "본인에게만 보입니다." : "관리자에게만 보입니다."}
+          text={isMe ? "본인에게만 보입니다." : "운영자에게만 보입니다."}
           className="text-muted"
         >
           <LockIcon className="size-4" />

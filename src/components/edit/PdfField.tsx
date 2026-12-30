@@ -18,7 +18,7 @@ type SavedFile = { id: string; path: string; name: string; bytes: number | null 
 
 /**
  * A form's PDFs: the saved ones less those taken down (`drop`), and the ones picked
- * (`added`), which go up when the form is saved. 내리기 asks first. Up to `limit`
+ * (`added`), which go up when the form is saved. 삭제 asks first. Up to `limit`
  * files; at the limit there is nowhere to add another.
  */
 export function PdfField({
@@ -47,7 +47,7 @@ export function PdfField({
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  // The PDF whose 내리기 was pressed, until that is confirmed.
+  // The PDF whose 삭제 was pressed, until that is confirmed.
   const [removing, setRemoving] = useState<{
     name: string;
     saved: boolean;
@@ -60,10 +60,10 @@ export function PdfField({
     onError(null);
     const picked = [...(files ?? [])];
     for (const file of picked) {
-      if (fileExtension(file.name) !== ".pdf") return onError("발표자료는 PDF로 올려주세요.");
+      if (fileExtension(file.name) !== ".pdf") return onError("발표자료는 PDF로 업로드해 주세요.");
       if (file.size > MAX_PRESENTATION_BYTES) {
         return onError(
-          `${file.name}이 너무 큽니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
+          `${file.name}의 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
         );
       }
     }
@@ -97,7 +97,7 @@ export function PdfField({
               key={`${index}:${file.name}`}
               name={file.name}
               size={file.size}
-              note="저장하면 올라갑니다"
+              note="저장 시 업로드"
               disabled={disabled}
               onRemove={() =>
                 setRemoving({
@@ -136,7 +136,7 @@ export function PdfField({
             "data-invalid:border-danger data-invalid:text-danger",
           )}
         >
-          PDF를 여기에 끌어 놓거나 눌러서 고르세요
+          PDF를 여기에 끌어 놓거나 클릭하여 선택하세요
         </button>
       ) : null}
       <input
@@ -154,8 +154,8 @@ export function PdfField({
       />
       {removing ? (
         <ConfirmDialog
-          title="발표자료를 내릴까요?"
-          confirmLabel="내리기"
+          title="발표자료를 삭제하시겠습니까?"
+          confirmLabel="삭제"
           tone="danger"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
@@ -166,15 +166,15 @@ export function PdfField({
           <span className="font-semibold break-all text-ink">{removing.name}</span>
           <br />
           {removing.saved
-            ? "저장하면 이 파일은 지워지고 되살릴 수 없습니다. 저장하기 전까지는 그대로 남아 있습니다."
-            : "고른 파일을 목록에서 뺍니다. 아직 올라가지 않은 파일입니다."}
+            ? "저장 시 이 파일은 삭제되며 복원할 수 없습니다. 저장 전까지는 유지됩니다."
+            : "선택한 파일을 목록에서 제외합니다. 아직 업로드되지 않은 파일입니다."}
         </ConfirmDialog>
       ) : null}
     </>
   );
 }
 
-/** One PDF in the form: its name (a download once saved), size, and 내리기 to take it down. */
+/** One PDF in the form: its name (a download once saved), size, and 삭제 to take it down. */
 function FileRow({
   name,
   href,
@@ -210,7 +210,7 @@ function FileRow({
         onClick={onRemove}
         className="shrink-0 cursor-pointer font-medium text-danger underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50"
       >
-        내리기
+        삭제
       </button>
     </li>
   );

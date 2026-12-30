@@ -187,16 +187,17 @@ function AddTalk({
     <section className="grid gap-3 border-t border-soft-line pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-small text-muted">
-          이 회차에 발표한다면 발표자로 나를 추가하고 제목, 키워드, 발표자료(PDF)를 채워 주세요.
+          이 회차에 발표하는 경우 발표자로 본인을 추가하고 제목, 키워드, 발표자료(PDF)를 입력해
+          주세요.
         </p>
         <Button type="button" variant="secondary" size="sm" disabled={adding} onClick={ask}>
-          {adding ? "추가하는 중…" : "내 발표 추가"}
+          {adding ? "추가 중…" : "내 발표 추가"}
         </Button>
       </div>
       {error ? <ErrorNotice>{error}</ErrorNotice> : null}
       {confirming ? (
         <ConfirmDialog
-          title="이 회차 발표자로 나를 추가할까요?"
+          title="이 회차의 발표자로 본인을 추가하시겠습니까?"
           confirmLabel="발표자로 추가"
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
@@ -204,8 +205,8 @@ function AddTalk({
             void add();
           }}
         >
-          발표 목록에 내 이름이 올라가고, 제목과 키워드, 발표자료를 채울 수 있습니다. 잘못
-          추가했다면 운영진에게 알려 주세요.
+          발표 목록에 본인 이름이 등록되며, 제목과 키워드, 발표자료를 입력할 수 있습니다. 잘못
+          추가한 경우 운영진에게 문의해 주세요.
           {session.tracks.length ? (
             <span className="mt-4 grid gap-2">
               <span className="text-small font-semibold text-ink">발표할 트랙</span>

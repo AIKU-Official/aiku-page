@@ -117,7 +117,7 @@ export function MemberTile({
 
       <button
         type="button"
-        aria-label={`${member.name} 출결 상태 바꾸기, 지금 ${label}`}
+        aria-label={`${member.name} 출결 상태 변경, 현재 ${label}`}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={locked}

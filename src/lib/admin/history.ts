@@ -111,6 +111,6 @@ export function revertBlocked(entries: LogEntry[]): string | null {
       Boolean(emailToLoginId(String(entry.old_row?.email ?? ""))),
   );
   return removedLogin
-    ? "AIKU ID 가입 요청을 거절한 변경은 로그인 계정이 함께 지워져서 되돌릴 수 없습니다."
+    ? "AIKU ID 가입 요청을 거절한 변경은 로그인 계정이 함께 삭제되어 되돌릴 수 없습니다."
     : null;
 }

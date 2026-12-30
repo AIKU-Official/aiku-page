@@ -70,7 +70,7 @@ describe("uploadProblem", () => {
       "지원하지 않는 파일 형식입니다: .pptx",
     );
     expect(uploadProblem("photo.png", 11 * 1024 * 1024, "image")).toBe(
-      "photo.png 파일이 너무 큽니다. (최대 10MB)",
+      "photo.png 파일 용량이 제한을 초과했습니다. (최대 10MB)",
     );
     expect(uploadProblem("README", 1, "image")).toBe("지원하지 않는 파일 형식입니다: README");
   });

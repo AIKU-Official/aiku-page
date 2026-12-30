@@ -57,19 +57,19 @@ const STAGE_HEIGHT = "h-[calc(100dvh-var(--header-height)-5rem)] min-h-[32rem]";
 const HOW_TO = [
   {
     title: "둘러보기",
-    body: "빈 곳을 끌어 옮기고, ⌘ 또는 Ctrl을 누른 채 스크롤하거나 오른쪽 위 +, − 로 확대·축소하고, 그 아래 마지막 버튼으로 캔버스를 크게 띄웁니다. 표를 끌면 자리를 옮길 수 있습니다.",
+    body: "빈 영역을 끌어 이동하고, ⌘ 또는 Ctrl을 누른 채 스크롤하거나 오른쪽 위 +, − 로 확대·축소하고, 그 아래 마지막 버튼으로 캔버스를 크게 띄웁니다. 표를 끌면 위치를 변경할 수 있습니다.",
   },
   {
     title: "표 열기",
-    body: "표를 누르면 행 목록이 열립니다. 값으로 찾고, 행을 눌러 고치거나, 행 추가로 새 행을 만듭니다.",
+    body: "표를 누르면 행 목록이 열립니다. 값으로 찾고, 행을 눌러 수정하거나, 행 추가로 새 행을 만듭니다.",
   },
   {
-    title: "고치기",
-    body: "바꾼 내용은 바로 저장되지 않고 쌓입니다. 바뀐 표에는 개수가 표시되고, ⌘Z로 실행 취소하거나 취소로 모두 버릴 수 있습니다.",
+    title: "수정",
+    body: "변경한 내용은 즉시 저장되지 않고 대기 상태로 유지됩니다. 변경된 표에는 개수가 표시되고, ⌘Z로 실행 취소하거나 취소로 모두 폐기할 수 있습니다.",
   },
   {
     title: "DB 업데이트",
-    body: "아래 도구 막대의 DB 업데이트를 누르면 쌓인 내용이 한 번에 반영됩니다. 하나라도 실패하면 아무것도 바뀌지 않고, 반영한 것은 아래 변경 기록에서 되돌릴 수 있습니다.",
+    body: "하단 도구 막대의 DB 업데이트를 누르면 대기 중인 내용이 일괄 반영됩니다. 하나라도 실패하면 전체가 반영되지 않으며, 반영한 내용은 아래 변경 기록에서 되돌릴 수 있습니다.",
   },
 ] as const;
 
@@ -446,13 +446,13 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
       ) : null}
       {asking === "commit" ? (
         <ConfirmDialog
-          title="DB를 업데이트할까요?"
+          title="DB를 업데이트하시겠습니까?"
           confirmLabel={`${pendingCount}건 DB 업데이트`}
           onConfirm={() => void commit()}
           onCancel={() => setAsking(null)}
         >
           <p>
-            누르는 순간 운영 데이터베이스와 사이트가 바로 바뀝니다. 잘못 반영했으면 아래 변경
+            운영 데이터베이스와 사이트에 즉시 반영됩니다. 잘못 반영한 경우 운영자 페이지의 변경
             기록에서 되돌릴 수 있습니다.
           </p>
           <p className="mt-2 font-mono text-label text-body">
@@ -464,8 +464,8 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
       ) : null}
       {asking === "discard" ? (
         <ConfirmDialog
-          title="변경을 모두 버릴까요?"
-          confirmLabel="모두 버리기"
+          title="변경 사항을 모두 취소하시겠습니까?"
+          confirmLabel="모두 취소"
           tone="danger"
           onConfirm={() => {
             setAsking(null);
@@ -473,7 +473,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
           }}
           onCancel={() => setAsking(null)}
         >
-          <p>아직 DB에 업데이트하지 않은 변경 {pendingCount}건이 사라집니다.</p>
+          <p>아직 DB에 업데이트하지 않은 변경 {pendingCount}건이 삭제됩니다.</p>
         </ConfirmDialog>
       ) : null}
     </section>

@@ -1,4 +1,4 @@
-import { formatPositions, type PositionRow } from "@/lib/members/positions";
+import { formatPositions, headPositions, type PositionRow } from "@/lib/members/positions";
 import type { Tables } from "@/lib/supabase/database.types";
 import {
   MEMBER_GRADES,
@@ -141,6 +141,7 @@ export const mapMember = (
     grade: MEMBER_GRADES.includes(row.grade as MemberGrade) ? (row.grade as MemberGrade) : "ob",
     gradePinned: row.grade_pinned,
     position: formatPositions(row.member_positions),
+    headOf: headPositions(row.member_positions),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),
   };

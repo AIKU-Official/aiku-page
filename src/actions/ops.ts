@@ -37,7 +37,7 @@ export async function runSiteOperation(
   } catch (error) {
     if (error instanceof ActionError) return { ok: false, message: plainRefusal(error.message) };
     console.error("[site operation]", name, error);
-    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
 

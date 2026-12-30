@@ -187,7 +187,7 @@ select is(jsonb_array_length(ops.attendance_get('00000000-0000-4000-8000-0000000
 -- positions
 
 select is(ops.positions_list('00000000-0000-4000-8000-0000000000b1', '{}') -> 'titles',
-  '["회장", "부회장", "기술학술부장"]'::jsonb, 'positions.list names the titles the table allows');
+  '["회장", "부회장", "기획부장", "재정총무부장", "대외협력부장", "홍보전략부장", "기술학술부장"]'::jsonb, 'positions.list names the titles the table allows');
 select throws_ok($$ select ops.positions_set('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트회원","title":"총무"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an unknown title is refused');
 select is((select jsonb_agg(jsonb_build_array(x ->> 'title', x -> 'member' ->> 'name'))

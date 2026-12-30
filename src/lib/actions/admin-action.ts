@@ -43,6 +43,8 @@ export type { ContentKind } from "@/lib/cache/content-paths";
 type AdminActionOptions<S extends z.ZodType> = {
   schema: S;
   input: unknown;
+  /** Only for roots: what reads or writes the database's tables as they are. */
+  root?: boolean;
   /** Public pages to refresh after a successful change. */
   revalidate?: ContentKind[];
 };
@@ -54,7 +56,7 @@ type AdminActionOptions<S extends z.ZodType> = {
  * message for the admin.
  */
 export async function adminAction<S extends z.ZodType, T = undefined>(
-  { schema, input, revalidate = [] }: AdminActionOptions<S>,
+  { schema, input, root = false, revalidate = [] }: AdminActionOptions<S>,
   run: (
     data: z.output<S>,
     db: AdminDb,
@@ -65,6 +67,9 @@ export async function adminAction<S extends z.ZodType, T = undefined>(
   if (!session) {
     return { ok: false, message: "로그인이 필요합니다." };
   }
+  if (root && !session.root) {
+    return { ok: false, message: "루트 권한이 있는 회원만 할 수 있습니다." };
+  }
 
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
@@ -74,14 +79,15 @@ export async function adminAction<S extends z.ZodType, T = undefined>(
   try {
     const result = await run(parsed.data, createAdminClient(), session);
     revalidateContent(revalidate);
-    // Re-render the admin page itself in the same response.
+    // Re-render the admins' own pages in the same response.
     revalidatePath("/admin");
+    revalidatePath("/manage", "layout");
     return { ok: true, message: result.message, data: result.data as T };
   } catch (error) {
     if (error instanceof ActionError) {
       return { ok: false, message: error.message };
     }
     console.error("[admin action]", error);
-    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요." };
+    return { ok: false, message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }

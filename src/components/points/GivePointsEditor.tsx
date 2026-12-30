@@ -68,15 +68,15 @@ export function GivePointsEditor({
 
   const save = async (): Promise<EditOutcome> => {
     if (!form) return NOT_READ;
-    if (!form.to && !form.people.length) return "점수를 줄 학회원을 골라 주세요.";
+    if (!form.to && !form.people.length) return "점수를 부여할 학회원을 선택해 주세요.";
     const amount = Number(form.amount);
     const byHand = form.kind === BONUS || form.kind === PENALTY;
     if (byHand && !(amount > 0 && Number.isInteger(amount * 2)))
-      return "점수는 0.5 단위로 적어 주세요. 예: 1.5";
+      return "점수는 0.5 단위로 입력해 주세요. 예: 1.5";
     if (!byHand && !(amount > 0 && Number.isInteger(amount)))
-      return "횟수를 1 이상으로 적어 주세요.";
-    if (!form.title.trim()) return "사유를 적어 주세요.";
-    if (!form.date) return "날짜를 골라 주세요.";
+      return "횟수를 1 이상으로 입력해 주세요.";
+    if (!form.title.trim()) return "사유를 입력해 주세요.";
+    if (!form.date) return "날짜를 선택해 주세요.";
     const result = await runOp("points.add", {
       ...(form.to ? GROUPS[form.to].args : { members: form.people.map((person) => person.ref) }),
       ...(byHand
@@ -91,7 +91,7 @@ export function GivePointsEditor({
   };
 
   return (
-    <EditorPeek title="활동 점수 주기" onSave={save} onClose={onClose}>
+    <EditorPeek title="활동 점수 부여" onSave={save} onClose={onClose}>
       <EditFields form={form} problem={problem}>
         {(now) => (
           <>
@@ -100,7 +100,7 @@ export function GivePointsEditor({
               value={now.to}
               onChange={(event) => set({ to: event.target.value })}
             >
-              <option value="">이름으로 고르기</option>
+              <option value="">이름으로 선택</option>
               {Object.entries(GROUPS).map(([value, { label }]) => (
                 <option key={value} value={value}>
                   {label}

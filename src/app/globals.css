@@ -102,6 +102,9 @@
   --color-gray-100: #eeeeee;
   --color-gray-800: #4b4b4b;
 
+  /* The brand green's darker partner in a plot of two generations, apart from it for colour-blind readers too. */
+  --color-brand-deep: #1f6e4a; /* +55% black */
+
   /*
    * Lines of a chart, in this fixed order: neighbours stay apart for
    * colour-blind readers in both themes. Never used for text.
@@ -263,6 +266,7 @@
   --color-surface: #161616;
   --color-surface-soft: #202020;
 
+  --color-brand-deep: #1f7f54;
   --color-series-1: #338ced;
   --color-series-2: #e76624;
   --color-series-3: #00a888;

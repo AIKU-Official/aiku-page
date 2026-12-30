@@ -36,7 +36,7 @@ let sentOn = false;
 export function MemberLogin({ error, next }: { error?: string; next?: string }) {
   const account = useMemberAccount({ eager: true });
   const [status, setStatus] = useState<Status>(
-    error ? { tone: "error", message: "로그인하지 못했습니다. 다시 시도해주세요." } : null,
+    error ? { tone: "error", message: "로그인하지 못했습니다. 다시 시도해 주세요." } : null,
   );
   // Which action is running; its button shows the progress and all are disabled meanwhile.
   const [busy, setBusy] = useState<MemberAuthProvider | "password" | "signout" | null>(null);
@@ -69,7 +69,7 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
       setBusy(null);
       setStatus({
         tone: "error",
-        message: "로그인을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+        message: "로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       });
     }
   };
@@ -127,7 +127,7 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
                 </p>
               ) : next ? (
                 <ButtonLink href={next} variant="dark">
-                  하던 일로 돌아가기
+                  이전 작업으로 돌아가기
                 </ButtonLink>
               ) : null}
             </>

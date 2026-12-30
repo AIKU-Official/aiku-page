@@ -38,7 +38,7 @@ export function useEditForm<T extends object>(
 }
 
 /** What a save says while the thing is not read yet. */
-export const NOT_READ = "내용을 아직 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
+export const NOT_READ = "내용을 아직 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 /** The arguments whose value is not what it was: what an update is given. */
 export function changedArgs(

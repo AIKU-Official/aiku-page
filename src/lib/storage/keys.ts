@@ -42,7 +42,7 @@ export function uploadProblem(name: string, bytes: number, kind: UploadKind): st
   }
   const maxBytes = kind === "presentation" ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES;
   if (bytes > maxBytes) {
-    return `${name} 파일이 너무 큽니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`;
+    return `${name} 파일 용량이 제한을 초과했습니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`;
   }
   return null;
 }

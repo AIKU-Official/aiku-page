@@ -12,7 +12,8 @@ export type DirectoryFilter = {
   query: string;
 };
 
-type Searchable = Pick<Member, "name" | "department" | "position" | "grade">;
+type Searchable = Pick<Member, "name" | "department" | "position"> &
+  Partial<Pick<Member, "headOf">>;
 
 const CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const HANGUL_START = 0xac00;
@@ -42,13 +43,14 @@ export function matchesQuery(member: Searchable, query: string): boolean {
   if (!needle) return true;
   const name = normalize(member.name);
   if (isChoseongOnly(needle)) return toChoseong(name).includes(needle);
-  return [name, normalize(member.department), normalize(member.position)].some((field) =>
+  const heads = (member.headOf ?? []).map(({ generation, title }) => `${generation}${title}`);
+  return [name, normalize(member.department), normalize(member.position), ...heads].some((field) =>
     field.includes(needle),
   );
 }
 
 export function matchesFilter(
-  member: Searchable,
+  member: Searchable & Pick<Member, "grade">,
   generationName: string,
   filter: DirectoryFilter,
 ): boolean {
@@ -65,7 +67,7 @@ export function directoryStatusText(
   totalCount: number,
 ): string {
   if (!totalCount) {
-    return "아직 공개된 멤버가 없습니다.";
+    return "공개된 멤버가 없습니다.";
   }
   const scope =
     [
@@ -77,11 +79,11 @@ export function directoryStatusText(
   const query = filter.query.trim();
   if (query) {
     return visibleCount
-      ? `${scope} 멤버 중 "${query}" 검색 결과 ${visibleCount}명을 보고 있습니다.`
+      ? `${scope} 멤버 중 "${query}" 검색 결과 ${visibleCount}명을 표시하고 있습니다.`
       : `${scope} 멤버 중 "${query}"에 해당하는 멤버가 없습니다.`;
   }
   return visibleCount
-    ? `${scope} 멤버 ${visibleCount}명을 보고 있습니다.`
+    ? `${scope} 멤버 ${visibleCount}명을 표시하고 있습니다.`
     : `${scope} 조건에 해당하는 멤버가 없습니다.`;
 }
 

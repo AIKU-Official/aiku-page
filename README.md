@@ -33,7 +33,9 @@
 | **Publications** | 학회원이 발표한 논문을 연도별로, 한 번에 20편씩 제공합니다. 학회별로 필터링할 수 있고, 연도별 논문 수를 곡선 그래프로 표시합니다. 논문마다 arXiv, Hugging Face, GitHub, 프로젝트 페이지 중 등록된 링크를 아이콘으로 제공합니다. 학회원이 아닌 공동 저자는 "외 N인"으로 표시합니다. |
 | **Dashboard** | 인증된 학회원 전용 페이지(`/dashboard`)입니다. 시즌 일정, DeepIntoDeep·Seminar·Momentum(주니어·시니어) 세션, 발표자료 업로드, 본인의 출석과 활동 점수 조회를 제공합니다. |
 | **회원 로그인과 프로필** | AIKU 아이디, Google, GitHub로 로그인하며, 최초 로그인 시 이름·기수·학번으로 본인을 확인합니다. 하나의 회원에 여러 로그인 방법을 연결할 수 있습니다. 프로필의 내용과 공개 여부는 본인이 설정하고, 참여한 AIKUTHON, 발표한 논문과 수상 실적은 자동으로 표시됩니다. 참여한 프로젝트는 로그인한 학회원에게만 표시됩니다. |
-| **관리자 페이지** | 회장단이 전체 테이블을 단일 화면에서 관리합니다(`/admin`). 모든 변경은 행 단위로 기록되며 배치 단위로 롤백할 수 있습니다. |
+| **운영자 페이지** | 회장단이 출석부, 활동 점수, 회원(조직도·권한·가입 요청), 시즌을 관리하고, 기수별 출석률과 활동 점수·무단결석·발표 분포를 그래프로 확인합니다(`/manage`). 모든 변경은 행 단위로 기록되며 배치 단위로 롤백할 수 있습니다. |
+| **리크루팅** | 현재 기수와 차기 기수의 회장단·기술학술부장, 그리고 권한을 배정받은 회원이 리크루팅 일정을 관리합니다(`/recruiting`). |
+| **관리자 페이지** | 루트가 전체 테이블을 단일 화면에서 직접 관리하고, 변경 기록을 조회하거나 되돌립니다(`/admin`). |
 | **CLI와 MCP** | 터미널의 `aiku` 명령 또는 Claude 등 AI 에이전트에서 운영 연산을 실행합니다. 복수의 회원과 회차를 일괄 처리하며, 저장 전에 변경 내용을 검증(dry run)합니다. |
 
 ## 화면
@@ -97,12 +99,12 @@ pnpm dev                      # http://localhost:3000
 src/
   app/(public)/        공개 페이지 (about, activities, projects, aikuthon, members, news, publications, contact, privacy)
                        와 로그인한 회원의 페이지 (dashboard, profile)
-  app/(admin)/         로그인, 관리자 페이지, aiku 명령 연결(/cli), MCP 로그인 동의(/oauth)
+  app/(admin)/         로그인, 운영자 페이지(/manage), 리크루팅(/recruiting), 관리자 페이지(/admin), aiku 명령 연결(/cli), MCP 로그인 동의(/oauth)
   app/api/             ops 게이트웨이, OAuth 토큰, 페이지 재생성, keepalive cron
   actions/             Server Actions (콘텐츠 저장, 회원 확인과 계정 연결, 프로필, 발표, 업로드)
   components/          화면 컴포넌트 (layout, home, projects, aikuthon, members, studio, profile, admin, ui …)
   lib/                 데이터 조회, 인증과 권한, OAuth, 시즌 규칙, 마크다운, 파일 버킷, 페이지 재생성 목록
-  proxy.ts             관리자 세션이 없는 /admin 요청을 /login으로 리다이렉트
+  proxy.ts             관리자 세션이 없는 /admin, /manage 요청을 /login으로 리다이렉트
 supabase/migrations/   DB 스키마, 권한(RLS), ops 함수
 supabase/tests/        DB 함수 테스트 (pgTAP)
 tools/aiku-cli/        submodule: @aiku/core (연산 카탈로그), aiku 명령 (Rust)
@@ -129,9 +131,10 @@ seasons ──< projects ──< project_members >── members >── generat
 members ├── member_profiles      본인이 쓰는 프로필 (공개 여부 선택)
         ├── member_student_ids   본인 확인용 학번 해시 (원문은 저장하지 않음)
         ├── member_accounts      한 회원에 로그인 방법 여러 개
-        └── member_positions     기수별 직책 (회장, 부회장, 기술학술부장 …)
+        └── member_positions     기수별 직책 (회장, 부회장, 부서장 5명)
 
-recruitments                     모집 공고
+recruitments                     리크루팅 회차 → recruitment_officers(차기 기수 직책)
+generation_handovers             차기 기수의 권한 전환일 (미지정 시 첫 시즌 시작일)
 news ──< news_members >── members   논문, 수상, 소식과 해당 학회원 (/news, /publications, 홈의 최근 소식)
 admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 모든 저장 기록 (롤백용)
 ```
@@ -147,22 +150,23 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 
 ## 권한
 
-권한은 네 단계로 구분하며, DB의 `public.member_access_level`에서 판정합니다.
+권한은 다섯 단계로 구분하며, DB의 `public.member_access_level`에서 판정합니다.
 
 | 단계 | 대상 | 범위 |
 | --- | --- | --- |
-| 루트 | `access.roots`에 등록된 회원 | 전체 권한. 직책 변경의 영향을 받지 않습니다. |
-| 회장단 | 최신 기수의 회장·부회장 | 루트 지정을 제외한 전체 권한. 사이트 관리자에 해당합니다. |
-| 기술학술부장 | 최신 기수의 기술학술부장 | 회원 개인 기록(활동 점수, 출석, 프로필, 계정)을 제외한 전체 권한. 명단은 조회만 가능합니다. |
+| 루트 | `access.roots`에 등록된 회원 | 전체 권한. 직책 변경의 영향을 받지 않으며, 본인이 다른 회원에게 이전할 때까지 유지됩니다. |
+| 회장단 | 현재 기수의 회장·부회장 | 관리자 페이지(`/admin`), 변경 기록 전체 삭제, 루트 이전을 제외한 전체 권한. |
+| 기술학술부장 | 현재 기수의 기술학술부장 | 회원 개인 기록(활동 점수, 출석, 프로필, 계정)을 제외한 전체 권한. 명단은 조회만 가능합니다. |
+| 리크루팅 | 차기 기수의 회장·부회장·기술학술부장. 차기 기수가 명단에 추가되기 전까지는 이전 기수의 회장·부회장·기술학술부장 포함 | 학회원 권한과 리크루팅 페이지(`/recruiting`) |
 | 학회원 | 명단에 등록된 회원 | 본인 기록과 공개 정보의 조회 |
 
-별도의 관리자 계정은 없습니다. 회장단은 회원 계정으로 로그인하면 관리자 권한을 가지며, 새 기수의 회장단이 등록되면 이전 회장단의 권한은 자동으로 해제됩니다.
+별도의 관리자 계정은 없습니다. 회장단은 회원 계정으로 로그인하면 운영자 권한을 가지며, 이전 회장단의 권한은 차기 기수의 권한 전환일에 자동으로 종료됩니다. 전환일은 차기 기수의 첫 시즌 시작일이며, `aiku generations handover`로 변경할 수 있습니다. 차기 기수의 직책은 `aiku positions set`의 `--generation`으로 사전에 등록하며 웹에는 표시하지 않습니다. 기수를 명단에 추가하는 시점과는 무관합니다. 기획부장, 재정총무부장, 대외협력부장, 홍보전략부장에는 별도 권한이 없습니다. 직책이 없는 회원에게도 회장단, 기술학술부장 또는 리크루팅 권한을 배정할 수 있고(`member_access_grants`), 배정된 권한 역시 전환일에 종료됩니다.
 
 ## 콘텐츠 관리
 
-**관리자 페이지(`/admin`):** 계정 메뉴의 `관리자`에서 전체 테이블을 관리합니다.
+**관리자 페이지(`/admin`):** 루트의 계정 메뉴에 표시되는 `관리자`에서 전체 테이블을 관리합니다.
 
-- **변경 기록:** 각 저장은 하나의 배치로 기록되며, 변경 기록에서 배치 단위로 롤백할 수 있습니다.
+- **변경 기록:** 각 저장은 하나의 배치로 기록되며, 관리자 페이지의 변경 기록에서 배치 단위로 롤백할 수 있습니다.
 - **공개 페이지 반영:** 저장 시 변경된 테이블에 해당하는 페이지를 즉시 재생성합니다. Supabase 대시보드에서 직접 수정한 내용은 최대 1시간 후에 반영됩니다.
 - **파일:**
   - 발표자료는 PDF, 이미지는 PNG, JPG, WebP, GIF를 지원합니다.
@@ -173,7 +177,7 @@ python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
 
 ## CLI와 MCP
 
-학회 운영 업무(명단, 직책, 일정, 출석, 활동 점수, 발표와 발표자료, 프로젝트와 그 파일, 태그, 논문, 소식, 모집, 시즌, AIKUTHON, 변경 기록, 본인의 TODO와 캘린더 구독)는 69개의 **연산**으로 정의되어 있습니다. 각 연산은 DB `ops` 스키마의 함수 하나에 대응하며, 해당 함수가 회원의 권한을 검증하고 변경을 기록합니다. `aiku` 명령과 MCP 도구는 aiku.kr의 게이트웨이(`/api/ops`)를 통해 이 함수를 호출합니다.
+학회 운영 업무(명단, 직책, 권한, 가입 요청, 일정, 출석, 활동 점수, 발표와 발표자료, 프로젝트와 그 파일, 태그, 논문, 소식, 리크루팅, 시즌, AIKUTHON, 변경 기록, 운영 현황, 본인의 TODO와 캘린더 구독)는 80개의 **연산**으로 정의되어 있습니다. 각 연산은 DB `ops` 스키마의 함수 하나에 대응하며, 해당 함수가 회원의 권한을 검증하고 변경을 기록합니다. `aiku` 명령과 MCP 도구는 aiku.kr의 게이트웨이(`/api/ops`)를 통해 이 함수를 호출합니다.
 
 ```sh
 brew install aiku-official/aiku/aiku     # macOS, Linux (Windows는 aiku-cli의 Releases)
@@ -242,7 +246,7 @@ MCP 서버(`tools/aiku-mcp`)는 별도의 Vercel 프로젝트로, 도메인 `mcp
   - Vercel, Supabase, Cloudflare 공식 계정 로그인 정보와 2단계 인증 복구 코드
   - 도메인 `aiku.kr` 계정 (2027년 12월 20일 만료, 갱신 필요)
   - 이 정보들은 운영진 공유 드라이브에 보관하고, 레포에는 절대 넣지 않습니다.
-- **관리자 인계:** 새 기수의 회장·부회장을 관리자 페이지에서 직책으로 등록하면 관리자 권한이 부여됩니다. 모든 관리자 세션을 종료하려면 Vercel에서 `SESSION_SECRET`을 새 값으로 바꾸고 재배포합니다.
+- **관리자 인계:** 리크루팅 페이지에서 차기 기수의 직책을 미리 지정하면 새 기수가 추가될 때 자동으로 적용됩니다. 지정하지 않은 경우 새 기수의 회장·부회장을 운영자 페이지의 회원에서 직책으로 등록하면 운영자 권한이 부여됩니다. 루트 권한은 자동으로 이전되지 않으므로, 루트가 같은 화면의 권한 항목에서 직접 이전합니다. 모든 관리자 세션을 종료하려면 Vercel에서 `SESSION_SECRET`을 새 값으로 바꾸고 재배포합니다.
 - **Supabase 무료 플랜:** 약 7일간 DB 활동이 없으면 일시정지됩니다. keepalive cron이 이를 방지하므로 `CRON_SECRET` 설정을 확인합니다.
 - **백업과 파일 정리:** GitHub Actions가 매주 운영 DB를 비공개 R2 버킷 `aiku-backups`에 백업하고(`backup.yml`), 매일 참조되지 않는 파일을 삭제합니다(`storage-gc.yml`). 실패 알림을 받으면 Actions 탭에서 로그를 확인합니다.
 - **스키마 변경:**
@@ -253,7 +257,7 @@ MCP 서버(`tools/aiku-mcp`)는 별도의 Vercel 프로젝트로, 도메인 `mcp
 
 ## 보안
 
-- **권한 검사:** 관리자 권한은 모든 Server Action과 관리자 페이지에서 직접 확인합니다(`src/lib/actions/admin-action.ts`). `proxy.ts`는 편의상 리다이렉트만 합니다.
+- **권한 검사:** 관리자 권한은 모든 Server Action과 운영자·관리자 페이지에서 직접 확인합니다(`src/lib/actions/admin-action.ts`). `proxy.ts`는 편의상 리다이렉트만 합니다.
 - **DB 접근:** 방문자는 publishable key로 공개 콘텐츠를 **읽기만** 할 수 있습니다(RLS). 사이트의 쓰기는 서버에서만 합니다. `aiku` 명령과 AI 에이전트는 테이블에 직접 접근할 수 없으며, `aiku_agent` 역할로 `ops` 함수만 호출합니다.
 - **로그인 토큰:** `aiku` 명령과 MCP의 토큰은 aiku.kr이 발급하고, DB에는 SHA-256 해시로만 저장합니다. 명단의 회원만 연결을 승인할 수 있습니다.
 - **개인정보:** 학번은 키를 건 해시로만 저장합니다. `data/`와 `.env*.local`은 git에 커밋하지 않습니다.

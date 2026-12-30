@@ -1,0 +1,124 @@
+-- The day rights pass to the next generation's officers (20261231000080_handover.sql).
+-- Run with `pnpm db:test`. One transaction, rolled back, with made-up members in a
+-- made-up generation (99기) that recruits 100기, whose season's start is moved past.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = extensions, public;
+
+select plan(40);
+
+create function pg_temp.who(p_member text) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
+$$;
+create function pg_temp.level(p_member text) returns text language sql as $$
+  select public.member_access_level(pg_temp.who(p_member))
+$$;
+-- 99기's first season holds the day so many months ago, so 100기's is six months on.
+create function pg_temp.joined(p_months integer) returns void language sql as $$
+  update public.generations set season_id = public.season_for_date(
+    ((now() at time zone 'Asia/Seoul')::date - make_interval(months => p_months))::date, true)
+  where name = '99기'
+$$;
+
+insert into public.generations (name) values ('99기');
+insert into public.members (id, generation_id, name, grade)
+select pg_temp.who(x.id), g.id, x.name, 'junior'
+from (values ('e1', '테스트회장'), ('e2', '테스트기학'), ('e3', '테스트차기회장'), ('e4', '테스트위임'),
+             ('e5', '테스트루트'), ('e6', '테스트기획'), ('e7', '테스트차기기획')) as x (id, name)
+cross join public.generations g where g.name = '99기';
+insert into public.member_positions (member_id, generation_id, title)
+select pg_temp.who(x.id), g.id, x.title
+from (values ('e1', '회장'), ('e2', '기술학술부장'), ('e6', '기획부장')) as x (id, title)
+cross join public.generations g where g.name = '99기';
+delete from access.roots where true;
+insert into access.roots (member_id) values (pg_temp.who('e5'));
+insert into public.recruitments (generation_number, opens_on, closes_on, apply_url)
+values (100, '2098-12-01', '2099-01-03', 'https://example.com/100');
+
+select is(pg_temp.level('e6'), 'member', 'the head of another department has a member''s rights');
+select is(ops.positions_set(pg_temp.who('e1'), '{"member":"테스트기획","title":"planning"}') ->> 'already_held', 'true',
+  'and their title is written in English in a command');
+
+-- Before the season.
+select pg_temp.joined(0);
+select is(public.generation_in_office(), 99, 'before the next season the present generation is in office');
+do $$ begin
+  perform ops.positions_set(pg_temp.who('e1'), '{"member":"테스트차기회장","title":"president","generation":100}');
+  perform ops.positions_set(pg_temp.who('e1'), '{"member":"테스트차기기획","title":"planning","generation":100}');
+  perform ops.access_set(pg_temp.who('e1'), '{"members":"테스트위임","level":"president"}');
+end $$;
+select is(pg_temp.level('e1'), 'president', 'its president has their rights');
+select is(pg_temp.level('e3'), 'recruiting', 'the next one those of the recruiting');
+select is(pg_temp.level('e7'), 'member', 'and the next head of another department none');
+select is(pg_temp.level('e4'), 'president', 'a grant counts');
+select is(ops.positions_list(pg_temp.who('e1'), '{}') ->> 'next_generation', '100기', 'positions.list names the next one');
+select ok((ops.positions_list(pg_temp.who('e1'), '{"generation":100}') ->> 'starts_on')::date > ops.today(),
+  'and the day it takes over');
+select is(ops.access_list(pg_temp.who('e1'), '{}') ->> 'handover_on',
+  ops.positions_list(pg_temp.who('e1'), '{"generation":100}') ->> 'starts_on', 'which access.list says too');
+
+-- Added before the season: nobody's rights end by it.
+create temporary table early as select ops.generations_add(pg_temp.who('e1'), '{"number":100}') as answer;
+select is((select answer -> 'officers_no_longer_current' from early), '[]'::jsonb,
+  'the president adds the next generation early and nobody''s rights end');
+select is((select answer ->> 'in_office' from early), 'false', 'it is not in office yet');
+select is(pg_temp.level('e1'), 'president', 'the president keeps theirs');
+select is(pg_temp.level('e3'), 'recruiting', 'and the next one waits');
+select is((select x ->> 'name' from jsonb_array_elements(ops.members_roster(pg_temp.who('e1'), '{"generation":99}') -> 'members') x
+  where x ->> 'title' = '회장'), '테스트회장', 'the roster''s titles are those in office');
+do $$ begin
+  perform ops.history_undo(pg_temp.who('e1'), jsonb_build_object('batch', (select answer ->> 'batch' from early)));
+end $$;
+
+-- The society's own day (20261231000090_handover_day.sql).
+select throws_ok($$ select ops.generations_handover(pg_temp.who('e3'), '{"day":"2027-01-09"}') $$, '42501', null,
+  'the next president cannot bring their rights forward');
+select throws_ok($$ select ops.generations_handover(pg_temp.who('e1'), '{"generation":101,"day":"2027-01-09"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a day is set for the next generation only');
+select throws_ok($$ select ops.generations_handover(pg_temp.who('e1'), '{}') $$, '22023', 'OPS_INVALID_ARGS', 'and has to be named');
+select is(ops.generations_handover(pg_temp.who('e1'), jsonb_build_object('day', ops.today() + 1)) ->> 'in_office', 'false',
+  'the day before, nothing passes');
+select is(ops.positions_list(pg_temp.who('e1'), '{"generation":100}') ->> 'starts_on', (ops.today() + 1)::text,
+  'positions.list says the day chosen');
+create temporary table passed as
+  select ops.generations_handover(pg_temp.who('e1'), jsonb_build_object('day', ops.today())) as answer;
+select is((select answer #>> '{your_access,after}' from passed), 'recruiting', 'on the day the rights pass, and the answer says so');
+select is(pg_temp.level('e3'), 'president', 'to the next president');
+do $$ begin
+  perform ops.history_undo(pg_temp.who('e3'), jsonb_build_object('batch', (select answer ->> 'batch' from passed)));
+  perform ops.generations_handover(pg_temp.who('e1'), '{"day":""}');
+end $$;
+select is((select count(*)::int from public.generation_handovers where generation_number = 100), 0,
+  'undone and emptied, the season''s first day counts again');
+select is(pg_temp.level('e1'), 'president', 'and the present president has their rights');
+
+-- The season has begun while the recruiting still runs.
+select pg_temp.joined(12);
+select is(public.generation_in_office(), 100, 'on the first day of its season the next generation is in office');
+select is(pg_temp.level('e3'), 'president', 'its president has the rights without a row of the generation');
+select is(pg_temp.level('e1'), 'recruiting', 'the former one only those of the recruiting');
+select is(pg_temp.level('e2'), 'recruiting', 'as the former tech officer');
+select is(pg_temp.level('e4'), 'recruiting', 'and whoever was given rights');
+select is(pg_temp.level('e6'), 'member', 'the former head of another department none');
+select throws_ok($$ select ops.positions_list(pg_temp.who('e1'), '{}') $$, '42501', null, 'the former president reads no positions');
+select is(ops.positions_list(pg_temp.who('e3'), '{}') ->> 'generation', '100기', 'positions.list is about the new one');
+select is(ops.positions_set(pg_temp.who('e3'), '{"member":"테스트기학","title":"tech"}') ->> 'generation', '100기',
+  'whose president names its officers');
+select is(pg_temp.level('e2'), 'tech', 'who have their rights at once');
+do $$ begin perform ops.access_set(pg_temp.who('e3'), '{"members":"테스트위임","level":"tech"}'); end $$;
+select is(pg_temp.level('e4'), 'tech', 'and gives rights for the new generation');
+
+-- And once its members have joined.
+do $$ begin perform ops.generations_add(pg_temp.who('e3'), '{"number":100}'); end $$;
+select is(pg_temp.level('e3'), 'president', 'the president stays one when the generation is added');
+select is(pg_temp.level('e4'), 'tech', 'a grant stays too');
+select is(pg_temp.level('e1'), 'member', 'and the former president is a member');
+
+set local role anon;
+select ok(exists (select 1 from public.member_positions where title = '기획부장'),
+  'the public reads the heads of departments, as Members shows them');
+select throws_ok('select 1 from public.recruitment_officers', '42501', null, 'but not who is named for the next generation');
+
+select * from finish();
+rollback;

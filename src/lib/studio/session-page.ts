@@ -7,7 +7,8 @@ import { addDays } from "@/lib/studio/timeline";
 export const TALK_LIMITS = { title: 200, keyword: 40, keywords: 8 } as const;
 
 /** A presenter keeps one PDF to a talk: another goes up once it is taken down. (Some older talks have more.) */
-export const ONE_TALK_FILE = "발표자료는 하나만 올릴 수 있습니다. 바꾸려면 먼저 내려 주세요.";
+export const ONE_TALK_FILE =
+  "발표자료는 하나만 업로드할 수 있습니다. 변경하려면 기존 파일을 먼저 삭제해 주세요.";
 
 type PageSession = {
   /** ISO date it is held. */

@@ -8,15 +8,21 @@ import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import { type SeasonRow } from "./period";
 
-export async function loadSeasons(): Promise<SeasonRow[]> {
+/** A stored season with its last day too, as the list of seasons shows it. */
+export type SeasonDays = SeasonRow & { endsOn: string };
+
+export async function loadSeasons(): Promise<SeasonDays[]> {
   const rows = unwrap(
-    await createAdminClient().from("seasons").select("name, year, term, starts_on, counts_points"),
+    await createAdminClient()
+      .from("seasons")
+      .select("name, year, term, starts_on, ends_on, counts_points"),
   );
   return (rows ?? []).map((row) => ({
     name: row.name,
     year: row.year,
     term: row.term as SeasonTerm,
     startsOn: row.starts_on,
+    endsOn: row.ends_on,
     counts: row.counts_points,
   }));
 }

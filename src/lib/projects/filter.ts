@@ -41,16 +41,16 @@ export function filterStatusText(
   narrowed = false,
 ): string {
   if (!totalCount) {
-    return "아직 공개된 프로젝트가 없습니다.";
+    return "공개된 프로젝트가 없습니다.";
   }
   const scope = filter === ALL_PROJECTS ? "전체" : filter;
   return narrowed
-    ? `${scope} 프로젝트 중 조건에 맞는 ${visibleCount}개를 보고 있습니다.`
-    : `${scope} 프로젝트 ${visibleCount}개를 보고 있습니다.`;
+    ? `${scope} 프로젝트 중 조건에 맞는 ${visibleCount}개를 표시하고 있습니다.`
+    : `${scope} 프로젝트 ${visibleCount}개를 표시하고 있습니다.`;
 }
 
 export function emptyFilterText(filter: string): string {
   return filter === ALL_PROJECTS
-    ? "아직 공개된 프로젝트가 없습니다."
-    : `${filter} 시즌에 공개된 프로젝트가 아직 없습니다.`;
+    ? "공개된 프로젝트가 없습니다."
+    : `${filter} 시즌에 공개된 프로젝트가 없습니다.`;
 }

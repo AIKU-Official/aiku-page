@@ -36,7 +36,7 @@ export async function saveAttendance(input: unknown): Promise<ActionResult<SaveA
           return { message: "", data: { sheet, conflict: true } };
       }
       await runOperation(admin.memberId, "attendance.take", takeArgs(session, marks));
-      revalidatePath("/attendance");
+      revalidatePath("/manage/attendance");
       return {
         message: "",
         data: { sheet: await loadSheet(admin.memberId, session), conflict: false },
@@ -49,7 +49,7 @@ export async function saveAttendance(input: unknown): Promise<ActionResult<SaveA
 export async function clearAttendance(input: unknown): Promise<ActionResult<Sheet>> {
   return adminAction({ schema: idSchema, input }, async (session, _, admin) => {
     await runOperation(admin.memberId, "attendance.take", takeArgs(session, {}));
-    revalidatePath("/attendance");
+    revalidatePath("/manage/attendance");
     return { message: "", data: await loadSheet(admin.memberId, session) };
   });
 }

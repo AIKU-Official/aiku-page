@@ -147,10 +147,10 @@ function ProjectList({
       {/* White like the first section of every other page; the list below continues it. */}
       <Section className="pb-0 max-lg:pb-0 max-sm:pb-0">
         <div className="site-container">
-          <SectionHead eyebrow="Filter" title="프로젝트 살펴보기">
+          <SectionHead eyebrow="Filter" title="프로젝트 조회">
             <p>
-              시즌을 고르고, 수상작이나 관심 분야 태그로 좁혀 프로젝트의 문제의식, 접근 방식,
-              발표자료, GitHub 링크를 확인해보세요.
+              시즌, 수상, 분야 태그로 프로젝트를 조회하고 문제의식, 접근 방식, 발표자료, GitHub
+              링크를 확인할 수 있습니다.
             </p>
           </SectionHead>
           {projects.length > 0 ? <p className={groupLabelClassName}>시즌</p> : null}

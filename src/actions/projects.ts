@@ -17,7 +17,7 @@ import type { Project } from "@/lib/types";
 import { idSchema } from "@/lib/validators";
 
 const NOT_A_MEMBER = "프로젝트는 로그인한 학회원만 볼 수 있습니다.";
-const FAILED = "프로젝트를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
+const FAILED = "프로젝트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 /** Every project with its season, for /projects. Members of the roster only, OB included. */
 export async function getProjects(accessToken: unknown): Promise<ActionResult<ProjectArchive>> {
@@ -48,7 +48,7 @@ export async function getProject(
     ]);
     return project
       ? { ok: true, message: "", data: { project, seasons } }
-      : { ok: false, message: "없는 프로젝트입니다." };
+      : { ok: false, message: "존재하지 않는 프로젝트입니다." };
   } catch (error) {
     console.error("[project]", error);
     return { ok: false, message: FAILED };

@@ -40,6 +40,10 @@ export type MemberAccount = {
   pending: boolean;
   /** An admin (a root, or the current 회장 or 부회장); their admin session is set. */
   admin: boolean;
+  /** A root, who may also open the database itself (/admin). */
+  root: boolean;
+  /** Works on the recruiting (/recruiting). */
+  recruiting: boolean;
 };
 
 const toAccount = (user: User): MemberAccount => {
@@ -56,6 +60,8 @@ const toAccount = (user: User): MemberAccount => {
     member: null,
     pending: false,
     admin: false,
+    root: false,
+    recruiting: false,
   };
 };
 
@@ -147,8 +153,8 @@ export function watchMemberAccount() {
         // 부회장), sets or clears the admin session; the account learns whether it is one.
         if (account.member) {
           const { syncAdminSession } = await import("@/actions/auth");
-          const admin = await syncAdminSession(session.access_token);
-          if (turn === latest && state) publish({ ...state, admin });
+          const rights = await syncAdminSession(session.access_token);
+          if (turn === latest && state) publish({ ...state, ...rights });
         }
       }, 0);
     });

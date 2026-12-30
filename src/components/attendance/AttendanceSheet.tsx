@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { GroupHeading } from "@/components/ui/GroupHeading";
+import { StickyFooter } from "@/components/ui/StickyFooter";
 import { ATTENDANCE_LABELS, ATTENDANCE_TONES } from "@/lib/activity/calendar";
 import type { Deductions } from "@/lib/attendance/load";
 import {
@@ -152,7 +153,7 @@ export function AttendanceSheet({
         ))}
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-8 grid gap-3 border-t border-line bg-surface pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <StickyFooter className="bottom-0 z-10 mt-8 grid gap-3 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {error ? <ErrorNotice>{error}</ErrorNotice> : null}
         <div className="flex items-center justify-between gap-x-6 gap-y-3 max-sm:flex-col max-sm:items-stretch">
           <Totals marks={marks} ahead={ahead} />
@@ -163,7 +164,7 @@ export function AttendanceSheet({
               disabled={busy !== null || !(saved || changed)}
               onClick={() => setAsking("clear")}
             >
-              {busy === "clear" ? "초기화하는 중…" : "초기화"}
+              {busy === "clear" ? "초기화 중…" : "초기화"}
             </Button>
             {saved && draft ? (
               <Button
@@ -184,7 +185,7 @@ export function AttendanceSheet({
                 disabled={busy !== null || ((sheet.taken || ahead) && !changed)}
                 onClick={() => void save()}
               >
-                {busy === "save" ? "저장하는 중…" : "저장"}
+                {busy === "save" ? "저장 중…" : "저장"}
               </Button>
             ) : (
               <Button
@@ -197,19 +198,19 @@ export function AttendanceSheet({
             )}
           </div>
         </div>
-      </div>
+      </StickyFooter>
 
       {asking === "clear" ? (
         <ConfirmDialog
-          title={saved ? "저장된 출석부를 초기화할까요?" : "처음부터 다시 확인할까요?"}
+          title={saved ? "저장된 출석부를 초기화하시겠습니까?" : "처음부터 다시 확인하시겠습니까?"}
           confirmLabel="초기화"
           tone="danger"
           onCancel={() => setAsking(null)}
           onConfirm={() => void clear()}
         >
           {saved
-            ? "이 일정의 출결 기록이 모두 지워지고, 활동 점수에도 반영됩니다. 관리자 페이지의 변경 기록에서 되돌릴 수 있습니다."
-            : `지금까지 표시한 내용이 지워지고 모두 ${ahead ? "참석 예정" : "출석"}으로 돌아갑니다.`}
+            ? "이 일정의 출결 기록이 모두 삭제되고, 활동 점수에도 반영됩니다. 복구는 루트만 할 수 있습니다."
+            : `지금까지 표시한 내용이 삭제되고 모두 ${ahead ? "참석 예정" : "출석"}으로 돌아갑니다.`}
         </ConfirmDialog>
       ) : null}
       {asking === "conflict" && theirs ? (

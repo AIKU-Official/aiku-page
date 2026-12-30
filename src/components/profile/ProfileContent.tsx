@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { ManageMember } from "@/components/members/ManageMembers";
 import { MemberTags } from "@/components/members/MemberTags";
+import { HeadSigns } from "@/components/members/RoleSigns";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   GitHubIcon,
@@ -102,6 +103,7 @@ export function ProfileContent({
             <div>
               <div className="flex items-center gap-1.5">
                 <h2 className="text-title">{subject.name}</h2>
+                <HeadSigns headOf={subject.headOf} />
                 <ManageMember
                   id={subject.id}
                   name={subject.name}

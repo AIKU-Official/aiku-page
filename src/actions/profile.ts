@@ -22,7 +22,7 @@ import {
   isObjectKeyOf,
   type SignedUpload,
 } from "@/lib/storage/keys";
-import { formatPositions, POSITION_SELECT } from "@/lib/members/positions";
+import { formatPositions, headPositions, POSITION_SELECT } from "@/lib/members/positions";
 import { getAdminSession } from "@/lib/auth/session";
 import { signedInMember } from "@/lib/members/signed-in";
 import { removeObjects, signedUpload } from "@/lib/storage/server";
@@ -51,7 +51,7 @@ type Db = ReturnType<typeof createAdminClient>;
 
 const FAILED: ActionResult<never> = {
   ok: false,
-  message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.",
+  message: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
 /**
@@ -140,6 +140,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
       department: row.department,
       grade: MEMBER_GRADES.includes(row.grade as MemberGrade) ? (row.grade as MemberGrade) : "ob",
       position: formatPositions(row.member_positions),
+      headOf: headPositions(row.member_positions),
     },
     profile: row.member_profiles ? mapProfile(row.member_profiles) : emptyProfile,
   };
@@ -147,7 +148,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
 
 const NOT_A_MEMBER: ActionResult<never> = {
   ok: false,
-  message: "학회원으로 확인된 계정만 프로필을 쓸 수 있습니다.",
+  message: "학회원으로 확인된 계정만 프로필을 이용할 수 있습니다.",
 };
 
 /** The signed-in member's own profile, public or not. */
@@ -216,12 +217,12 @@ export async function requestAvatarUpload(input: unknown): Promise<ActionResult<
   const { accessToken, name, size } = parsed.data;
   const extension = fileExtension(name);
   if (!(IMAGE_EXTENSIONS as readonly string[]).includes(extension)) {
-    return { ok: false, message: "PNG, JPG, WEBP, GIF 이미지만 올릴 수 있습니다." };
+    return { ok: false, message: "PNG, JPG, WEBP, GIF 이미지만 업로드할 수 있습니다." };
   }
   if (size > MAX_AVATAR_BYTES) {
     return {
       ok: false,
-      message: `사진이 너무 큽니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
+      message: `사진 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
     };
   }
 
@@ -261,7 +262,7 @@ export async function saveMyProfile(input: unknown): Promise<ActionResult<Profil
     // undefined keeps the current picture; a new key must be in this member's own folder.
     const nextAvatar = avatarPath === undefined ? (previous?.avatar_path ?? null) : avatarPath;
     if (nextAvatar && !isObjectKeyOf(nextAvatar, "members", memberId)) {
-      return { ok: false, message: "프로필 사진을 다시 올려주세요." };
+      return { ok: false, message: "프로필 사진을 다시 업로드해 주세요." };
     }
 
     unwrap(

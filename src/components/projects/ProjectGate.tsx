@@ -19,7 +19,7 @@ export function ProjectGate<T>(props: {
       signedOut="프로젝트는 로그인한 학회원만 볼 수 있습니다."
       refused={{
         text: "학회원으로 확인된 계정만 프로젝트를 볼 수 있습니다.",
-        action: { href: "/login", label: "학회원 확인하기" },
+        action: { href: "/login", label: "학회원 확인" },
       }}
     />
   );

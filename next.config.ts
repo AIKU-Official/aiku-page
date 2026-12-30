@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       // The members' home was called Studio before it became the Dashboard.
       { source: "/studio", destination: "/dashboard", permanent: true },
       { source: "/studio/:program", destination: "/dashboard/:program", permanent: true },
+      // The officers' pages are gathered under 운영자.
+      { source: "/attendance", destination: "/manage/attendance", permanent: true },
+      { source: "/points", destination: "/manage/points", permanent: true },
       // Every Momentum before Junior Momentum began was the seniors'.
       { source: "/dashboard/momentum", destination: "/dashboard/senior-momentum", permanent: true },
       {

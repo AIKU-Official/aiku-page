@@ -12,8 +12,9 @@ import { LABEL_COLUMNS, rowsHidden } from "@/lib/admin/table-policy";
 import { emailToLoginId } from "@/lib/auth/login-id";
 import { CONTENT_KINDS } from "@/lib/cache/content-paths";
 
-// Server side of the admin canvas. Every action goes through adminAction,
-// which checks the admin session (a current officer) before anything runs.
+// Server side of the admin canvas and of the change history, both on /admin, for
+// roots only. Every action goes through adminAction, which checks the admin session
+// before anything runs.
 
 const MAX_ROWS = 2000;
 
@@ -21,13 +22,13 @@ const tableSchema = z.string().regex(/^[a-z_]+$/, "표 이름이 올바르지 �
 
 async function knownTable(name: string) {
   const table = (await loadSchema()).find((candidate) => candidate.name === name);
-  if (!table) throw new ActionError("없는 표입니다.");
+  if (!table) throw new ActionError("존재하지 않는 표입니다.");
   return table;
 }
 
 /** The rows of one table, for its panel. Tables holding secrets send none. */
 export async function getTableRows(input: unknown): Promise<ActionResult<Row[]>> {
-  return adminAction({ schema: tableSchema, input }, async (name, db) => {
+  return adminAction({ schema: tableSchema, input, root: true }, async (name, db) => {
     const table = await knownTable(name);
     if (table.rowsHidden) return { message: "", data: [] };
     let query = db
@@ -45,7 +46,11 @@ export type RowOption = { value: Json; label: string };
 /** Choices for a column that points at another table: key and a readable label. */
 export async function getRowOptions(input: unknown): Promise<ActionResult<RowOption[]>> {
   return adminAction(
-    { schema: z.object({ table: tableSchema, column: z.string().regex(/^[a-z_]+$/) }), input },
+    {
+      schema: z.object({ table: tableSchema, column: z.string().regex(/^[a-z_]+$/) }),
+      input,
+      root: true,
+    },
     async ({ table: name, column }, db) => {
       const table = await knownTable(name);
       if (table.rowsHidden) return { message: "", data: [] };
@@ -86,9 +91,9 @@ const changesSchema = z
 const DB_MESSAGES: { match: RegExp; message: (detail: string) => string }[] = [
   {
     match: /ADMIN_ROW_NOT_FOUND/,
-    message: () => "그사이 바뀌었거나 지워진 행이 있습니다. 새로고침한 뒤 다시 시도하세요.",
+    message: () => "편집 중 변경되었거나 삭제된 행이 있습니다. 새로고침한 후 다시 시도해 주세요.",
   },
-  { match: /ADMIN_TABLE_NOT_ALLOWED/, message: () => "이 표는 직접 고칠 수 없습니다." },
+  { match: /ADMIN_TABLE_NOT_ALLOWED/, message: () => "이 표는 직접 수정할 수 없습니다." },
   {
     match: /violates foreign key constraint/,
     message: (d) => `다른 표가 이 행을 가리키고 있거나, 가리키는 행이 없습니다. (${d})`,
@@ -105,19 +110,18 @@ const DB_MESSAGES: { match: RegExp; message: (detail: string) => string }[] = [
   },
   {
     match: /ADMIN_REVERT_STALE/,
-    message: () =>
-      "그 뒤에 다시 바뀐 행이 있어 되돌릴 수 없습니다. 그 변경을 먼저 되돌리거나 캔버스에서 직접 고치세요.",
+    message: () => "이후 다시 변경된 행이 있어 되돌릴 수 없습니다. 그 변경을 먼저 되돌리세요.",
   },
   { match: /ADMIN_ALREADY_REVERTED/, message: () => "이미 되돌린 변경입니다." },
   {
     match: /SESSION_NUMBER_REQUIRED/,
     message: () =>
-      "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 넣을 수 있습니다. OT나 개강총회 같은 행사는 일정에 행사로 넣으세요.",
+      "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 입력할 수 있습니다. OT나 개강총회 같은 행사는 일정에 행사로 등록해 주세요.",
   },
   {
     match: /SEASON_NAME_FORMAT/,
     message: () =>
-      "시즌 이름은 26-1, 26-여름, 26-2, 26-겨울처럼 입력하세요. 2026-S, 26-W처럼 써도 됩니다.",
+      "시즌 이름은 26-1, 26-여름, 26-2, 26-겨울 형식으로 입력해 주세요. 2026-S, 26-W 형식도 사용할 수 있습니다.",
   },
 ];
 
@@ -137,10 +141,10 @@ function throwDbError(error: { message: string; details?: string | null }): neve
  */
 export async function commitChanges(input: unknown): Promise<ActionResult<{ applied: number }>> {
   return adminAction(
-    { schema: changesSchema, input, revalidate: [...CONTENT_KINDS] },
+    { schema: changesSchema, input, root: true, revalidate: [...CONTENT_KINDS] },
     async (changes, db, session) => {
       if (changes.some((change) => rowsHidden(change.table))) {
-        throw new ActionError("이 표는 직접 고칠 수 없습니다.");
+        throw new ActionError("이 표는 직접 수정할 수 없습니다.");
       }
       const rejected = changes
         .filter((change) => change.op === "delete" && change.table === "member_signup_requests")
@@ -171,16 +175,19 @@ export async function commitChanges(input: unknown): Promise<ActionResult<{ appl
 
 /** One page (from 0) of the change history, for the list's 이전 and 다음. */
 export async function getHistoryPage(input: unknown): Promise<ActionResult<HistoryPage>> {
-  return adminAction({ schema: z.number().int().min(0).max(100_000), input }, async (page, db) => ({
-    message: "",
-    data: await loadHistory(db, page),
-  }));
+  return adminAction(
+    { schema: z.number().int().min(0).max(100_000), input, root: true },
+    async (page, db) => ({
+      message: "",
+      data: await loadHistory(db, page),
+    }),
+  );
 }
 
 /** Undoes one save: every row it wrote goes back as it was, all or nothing. */
 export async function revertBatch(input: unknown): Promise<ActionResult> {
   return adminAction(
-    { schema: z.string().uuid(), input, revalidate: [...CONTENT_KINDS] },
+    { schema: z.string().uuid(), input, root: true, revalidate: [...CONTENT_KINDS] },
     async (batch, db, session) => {
       const entries = unwrap(
         await db.from("admin_change_log").select("table_name, op, old_row").eq("batch_id", batch),

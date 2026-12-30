@@ -537,6 +537,27 @@ export type Database = {
           },
         ]
       }
+      generation_handovers: {
+        Row: {
+          created_at: string
+          generation_number: number
+          handover_on: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          generation_number: number
+          handover_on: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          generation_number?: number
+          handover_on?: string
+          id?: string
+        }
+        Relationships: []
+      }
       generations: {
         Row: {
           created_at: string
@@ -592,6 +613,38 @@ export type Database = {
           ip?: string
         }
         Relationships: []
+      }
+      member_access_grants: {
+        Row: {
+          created_at: string
+          generation_number: number
+          id: string
+          level: string
+          member_id: string
+        }
+        Insert: {
+          created_at?: string
+          generation_number: number
+          id?: string
+          level: string
+          member_id: string
+        }
+        Update: {
+          created_at?: string
+          generation_number?: number
+          id?: string
+          level?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_access_grants_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_accounts: {
         Row: {
@@ -1276,6 +1329,45 @@ export type Database = {
           },
         ]
       }
+      recruitment_officers: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          recruitment_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          recruitment_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          recruitment_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_officers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruitment_officers_recruitment_id_fkey"
+            columns: ["recruitment_id"]
+            isOneToOne: false
+            referencedRelation: "recruitments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recruitments: {
         Row: {
           announced_from: string
@@ -1588,6 +1680,24 @@ export type Database = {
       calendar_feed_member: { Args: { p_key: string }; Returns: string }
       calendar_feed_renew: { Args: { p_member: string }; Returns: string }
       check_run_tracks: { Args: { run: string }; Returns: undefined }
+      generation_in_office: { Args: never; Returns: number }
+      generation_officers: {
+        Args: never
+        Returns: {
+          generation_number: number
+          member_id: string
+          title: string
+        }[]
+      }
+      generation_terms: {
+        Args: never
+        Returns: {
+          begun: boolean
+          number: number
+          seated: boolean
+          starts_on: string
+        }[]
+      }
       grade_on: {
         Args: {
           p_day: string
@@ -1597,6 +1707,7 @@ export type Database = {
       }
       kind_asks: { Args: { p_grade: string; p_kind: string }; Returns: boolean }
       member_access_level: { Args: { p_member: string }; Returns: string }
+      member_titles: { Args: { p_member: string }; Returns: string[] }
       member_todos: { Args: { p_member: string }; Returns: Json }
       oauth_client: {
         Args: { p_client_id: string }

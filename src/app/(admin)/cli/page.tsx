@@ -20,7 +20,7 @@ export default async function CliPage({ searchParams }: PageProps<"/cli">) {
       <PageHero
         eyebrow="CLI"
         title="터미널 연결"
-        lead="AIKU CLI를 내 계정에 연결합니다. 터미널에 나온 코드를 확인하고 연결하세요."
+        lead="AIKU CLI를 내 계정에 연결합니다. 터미널에 표시된 코드를 확인하고 연결하세요."
       />
       <Section>
         <div className="site-container">

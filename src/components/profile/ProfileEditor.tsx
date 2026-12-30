@@ -258,7 +258,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     if (file.size > MAX_AVATAR_BYTES) {
       setStatus({
         tone: "error",
-        message: `사진이 너무 큽니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
+        message: `사진 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
       });
       return;
     }
@@ -280,12 +280,12 @@ function EditorForm({ page }: { page: ProfilePage }) {
     );
     setTask(null);
     if (!uploaded) {
-      setStatus({ tone: "error", message: "사진을 올리지 못했습니다. 다시 시도해주세요." });
+      setStatus({ tone: "error", message: "사진을 업로드하지 못했습니다. 다시 시도해 주세요." });
       return;
     }
     set("avatarPath", request.data.path);
     setPreview(URL.createObjectURL(file));
-    setStatus({ tone: "info", message: "사진을 올렸습니다. 저장을 눌러야 반영됩니다." });
+    setStatus({ tone: "info", message: "사진을 업로드했습니다. 저장해야 반영됩니다." });
   };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -313,7 +313,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     <form onSubmit={onSubmit} className="mx-auto grid w-full max-w-[760px] gap-5">
       <Panel
         title="프로필 사진"
-        hint="PNG, JPG, WEBP, GIF · 최대 5MB. 원형으로 잘려 보입니다. 올리지 않으면 이름 첫 글자가 표시됩니다."
+        hint="PNG, JPG, WEBP, GIF · 최대 5MB. 원형으로 표시됩니다. 업로드하지 않으면 이름 첫 글자가 표시됩니다."
       >
         <div className="flex flex-wrap items-center gap-5">
           <Avatar name={page.subject.name} src={avatarSrc} className="size-24 text-[2rem]" />
@@ -336,7 +336,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
               disabled={busy}
               onClick={() => fileInput.current?.click()}
             >
-              {task === "upload" ? "올리는 중…" : "사진 선택"}
+              {task === "upload" ? "업로드 중…" : "사진 선택"}
             </Button>
             {draft.avatarPath ? (
               <Button
@@ -358,7 +358,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
 
       <Panel
         title="소개"
-        hint={`이름, 기수, 학과, 등급은 학회 명단(${page.subject.generation} ${page.subject.name})에서 가져오며 여기서 바꿀 수 없습니다.`}
+        hint={`이름, 기수, 학과, 등급은 학회 명단(${page.subject.generation} ${page.subject.name})에서 가져오며 이 페이지에서 변경할 수 없습니다.`}
       >
         <TextAreaField
           label="한 줄 소개"
@@ -378,14 +378,14 @@ function EditorForm({ page }: { page: ProfilePage }) {
           label="About"
           rows={5}
           maxLength={1200}
-          placeholder="무엇을 공부하고 어떤 일에 관심이 있는지 적어주세요."
+          placeholder="학습 분야와 관심사를 입력해 주세요."
           {...text("bio")}
         />
       </Panel>
 
       <Panel
         title="링크"
-        hint="아이디만 적어도 됩니다. 적은 항목만 프로필에 아이콘으로 나타납니다."
+        hint="아이디만 입력해도 됩니다. 입력한 항목만 프로필에 아이콘으로 표시됩니다."
       >
         <TextField
           label="공개 이메일"
@@ -424,7 +424,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
 
       <Panel
         title="Focus"
-        hint={`관심 키워드를 쉼표나 Enter로 하나씩, ${PROFILE_LIMITS.focus}개까지 넣어주세요.`}
+        hint={`관심 키워드를 쉼표나 Enter로 하나씩, ${PROFILE_LIMITS.focus}개까지 입력해 주세요.`}
       >
         <KeywordInput
           label="키워드"
@@ -435,7 +435,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
         />
       </Panel>
 
-      <Panel title="Interests" hint="관심 연구·공부 분야를 카드로 보여줍니다.">
+      <Panel title="Interests" hint="관심 연구·공부 분야를 카드로 표시합니다.">
         <RowsEditor
           rows={draft.interests}
           onChange={(rows) => set("interests", rows)}
@@ -451,7 +451,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
 
       <Panel
         title="Experience"
-        hint="경력, 학력, 수상, 참여한 프로젝트와 스터디를 최근 순으로 적어주세요."
+        hint="경력, 학력, 수상, 참여한 프로젝트와 스터디를 최근 순으로 입력해 주세요."
       >
         <RowsEditor
           rows={draft.experience}
@@ -467,10 +467,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
         />
       </Panel>
 
-      <Panel
-        title="Skills"
-        hint="분류와 내용을 적습니다. 내용은 줄을 바꿔 여러 줄로 쓸 수 있습니다."
-      >
+      <Panel title="Skills" hint="분류와 내용을 입력합니다. 내용은 여러 줄로 입력할 수 있습니다.">
         <RowsEditor
           rows={draft.skills}
           onChange={(rows) => set("skills", rows)}
@@ -496,8 +493,8 @@ function EditorForm({ page }: { page: ProfilePage }) {
           <span>
             프로필 공개
             <span className="block text-muted">
-              켜면 Members 페이지에서 내 카드를 누른 누구나 이 프로필을 볼 수 있고, 카드에 링크
-              아이콘이 나타납니다. 끄면 나만 볼 수 있습니다.
+              공개하면 Members 페이지에서 누구나 이 프로필을 볼 수 있으며, 카드에 링크 아이콘이
+              표시됩니다. 비공개로 전환하면 본인만 볼 수 있습니다.
             </span>
           </span>
         </label>
@@ -534,7 +531,7 @@ export function ProfileEditor() {
         <p className="text-muted">학회원으로 확인된 계정만 프로필을 수정할 수 있습니다.</p>
         <div>
           <ButtonLink href={account ? "/login/register" : "/login"} variant="dark" size="sm">
-            {account ? "회원 등록 계속하기" : "로그인하러 가기"}
+            {account ? "회원 등록 계속하기" : "로그인"}
           </ButtonLink>
         </div>
       </div>

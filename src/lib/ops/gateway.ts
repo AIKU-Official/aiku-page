@@ -168,7 +168,7 @@ export async function runResponse(
   if (!op) {
     return errorResponse(
       "OPS_NOT_FOUND",
-      `없는 작업입니다: ${name.slice(0, 80)}. GET /api/ops에서 작업 목록을 볼 수 있습니다.`,
+      `존재하지 않는 작업입니다: ${name.slice(0, 80)}. GET /api/ops에서 작업 목록을 볼 수 있습니다.`,
     );
   }
   const text = await request.text().catch(() => "");
@@ -237,7 +237,7 @@ function failure(error: unknown): Response {
     console.error("[ops gateway]", opError.cause ?? error);
     return errorResponse(
       "OPS_UNAVAILABLE",
-      "지금은 작업을 실행할 수 없습니다. 잠시 후 다시 시도하세요.",
+      "현재 작업을 실행할 수 없습니다. 잠시 후 다시 시도해 주세요.",
     );
   }
   return errorResponse(opError.code, opError.message);

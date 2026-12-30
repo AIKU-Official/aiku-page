@@ -31,7 +31,7 @@ export function SheetPicker({
   );
 
   const open = (id: string | undefined) => {
-    if (id) start(() => router.replace(`/attendance?session=${id}`, { scroll: false }));
+    if (id) start(() => router.replace(`/manage/attendance?session=${id}`, { scroll: false }));
   };
 
   return (

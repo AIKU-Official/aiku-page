@@ -55,7 +55,7 @@ export default function PrivacyPage() {
       <PageHero
         eyebrow="Privacy"
         title="개인정보처리방침"
-        lead="AIKU 홈페이지가 어떤 정보를 수집하고 어떻게 쓰는지 안내합니다."
+        lead="AIKU 홈페이지가 어떤 정보를 수집하고 이용하는 방법을 안내합니다."
       />
       <Section>
         <div className="site-container">
