@@ -7,7 +7,7 @@ import {
   pointsPeriod,
   seasonCode,
   seasonName,
-  seasonOfDate,
+  seasonOn,
 } from "./name";
 
 describe("parseSeasonName", () => {
@@ -40,9 +40,20 @@ describe("season names and dates", () => {
     expect(seasonCode(2027, "winter")).toBe("2027-W");
   });
 
-  it("finds the season of a day at every boundary", () => {
+  it("finds the season of a day by the stored days, which an OT may have moved", () => {
+    const stored = [
+      { year: 2026, term: "2", startsOn: "2026-09-01", endsOn: "2027-01-11" },
+      { year: 2027, term: "winter", startsOn: "2027-01-12", endsOn: "2027-02-28" },
+    ] as const;
+    const at = (iso: string) => seasonOn(stored, iso);
+    expect(at("2027-01-11")).toEqual({ year: 2026, term: "2" });
+    expect(at("2027-01-12")).toEqual({ year: 2027, term: "winter" });
+    expect(at("2027-03-01")).toEqual({ year: 2027, term: "1" });
+  });
+
+  it("goes by the month for a season not stored yet, at every boundary", () => {
     const at = (iso: string) => {
-      const s = seasonOfDate(iso);
+      const s = seasonOn([], iso);
       return seasonCode(s.year, s.term);
     };
     expect(

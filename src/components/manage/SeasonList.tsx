@@ -11,7 +11,7 @@ import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
 import { useCan } from "@/lib/ops/client";
 import { seasonsAfter } from "@/lib/seasons/name";
-import type { SeasonDays } from "@/lib/seasons/repository";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { formatDay } from "@/lib/time/days";
 
 /** The seasons there are, newest first, with a "+" that adds the ones that follow. */

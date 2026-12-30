@@ -4,9 +4,9 @@ import { semestersOf, tally } from "./semesters";
 import type { ActivitySession, PointEntry } from "./types";
 
 const SEASONS = [
-  { id: "summer", year: 2026, term: "summer" },
-  { id: "autumn", year: 2026, term: "2" },
-  { id: "winter", year: 2027, term: "winter" },
+  { id: "summer", year: 2026, term: "summer", startsOn: "2026-07-01", endsOn: "2026-08-31" },
+  { id: "autumn", year: 2026, term: "2", startsOn: "2026-09-01", endsOn: "2027-01-04" },
+  { id: "winter", year: 2027, term: "winter", startsOn: "2027-01-05", endsOn: "2027-02-28" },
 ] as const;
 
 const entry = (date: string | null, points: number): PointEntry => ({
@@ -66,6 +66,8 @@ describe("semestersOf", () => {
     expect(semestersOf([], { marks: [], points: [] }, "2027-01-01")).toEqual([
       { semester: "27-겨울 · 27-1", sessions: [], entries: [], total: 0, atRisk: false },
     ]);
+    const before = semestersOf(SEASONS, { marks: [], points: [] }, "2027-01-04");
+    expect(before.map(({ semester }) => semester)).toEqual(["26-여름 · 26-2"]);
   });
 
   it("orders a day as it runs and leaves after-parties off the calendar", () => {

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { seasonCode as code, seasonOfDate } from "@/lib/seasons/name";
+import { seasonCode as code, seasonOn } from "@/lib/seasons/name";
+import type { SeasonDays } from "@/lib/seasons/types";
 import type { TimelineDay } from "@/lib/studio/timeline";
 
 /** "2026-S" for a day. */
-const seasonCode = (iso: string) => {
-  const season = seasonOfDate(iso);
+const codeOn = (seasons: readonly SeasonDays[], iso: string) => {
+  const season = seasonOn(seasons, iso);
   return code(season.year, season.term);
 };
 
@@ -18,8 +19,7 @@ const SLIDE = 124;
 
 /**
  * The season of the days at the left edge of the timeline ("2026-2"), in its
- * top-left corner. When a season starts at that edge (1 January, 1 March,
- * 1 July, 1 September) the label turns over sideways, the old one sliding
+ * top-left corner. When a season starts at that edge the label turns over sideways, the old one sliding
  * out to the left and the new one in from the right, moved by the scroll
  * itself so it keeps pace with the days (stop halfway and it stops halfway).
  * Both sides fade, like the wheel of an old clock. Follows the scroll
@@ -28,15 +28,18 @@ const SLIDE = 124;
 export function SeasonTicker({
   scroller,
   days,
+  seasons,
   dayWidth,
 }: {
   scroller: RefObject<HTMLDivElement | null>;
   days: TimelineDay[];
+  /** Must stay the same array between renders, as `days`. */
+  seasons: readonly SeasonDays[];
   dayWidth: number;
 }) {
   const current = useRef<HTMLSpanElement>(null);
   const next = useRef<HTMLSpanElement>(null);
-  const first = days[0] ? seasonCode(days[0].iso) : "";
+  const first = days[0] ? codeOn(seasons, days[0].iso) : "";
   const [labels, setLabels] = useState({ from: first, to: first });
 
   useEffect(() => {
@@ -44,9 +47,9 @@ export function SeasonTicker({
     if (!element) return;
     // Columns where a new season starts, with the seasons on either side.
     const turns = days
-      .map((day, index) => ({ index, season: seasonCode(day.iso) }))
+      .map((day, index) => ({ index, season: codeOn(seasons, day.iso) }))
       .filter((day, index, all) => index > 0 && day.season !== all[index - 1].season)
-      .map((day) => ({ ...day, before: seasonCode(days[day.index - 1].iso) }));
+      .map((day) => ({ ...day, before: codeOn(seasons, days[day.index - 1].iso) }));
     let frame = 0;
 
     const place = () => {
@@ -85,7 +88,7 @@ export function SeasonTicker({
       element.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [scroller, days, dayWidth, first]);
+  }, [scroller, days, seasons, dayWidth, first]);
 
   return (
     <div

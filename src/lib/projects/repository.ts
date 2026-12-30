@@ -3,7 +3,8 @@ import "server-only";
 import { AccessRepository } from "@/lib/access/repository";
 import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
 import { toRank } from "@/lib/ranks";
-import type { Season } from "@/lib/seasons/types";
+import { SeasonRepository } from "@/lib/seasons/repository";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { Repository } from "@/lib/supabase/repository";
 import { unwrap } from "@/lib/supabase/unwrap";
 
@@ -12,7 +13,7 @@ import type { ProfileProject, Project } from "./types";
 
 export type ProjectArchive = {
   /** Newest first. */
-  seasons: Season[];
+  seasons: SeasonDays[];
   /** Ordered by season, then by the admin-defined order within each season. */
   projects: Project[];
 };
@@ -37,8 +38,8 @@ export class ProjectRepository extends Repository {
 
   /** Every project with its season. */
   async archive(): Promise<ProjectArchive> {
-    const [seasonRows, projectRows, roots] = await Promise.all([
-      this.db.from("seasons").select("id, name").order("sort_order").order("created_at"),
+    const [seasons, projectRows, roots] = await Promise.all([
+      new SeasonRepository(this.db).all(),
       this.db
         .from("projects")
         .select(PROJECT_SELECT)
@@ -46,7 +47,6 @@ export class ProjectRepository extends Repository {
         .order("created_at", { ascending: false }),
       new AccessRepository(this.db).roots(),
     ]);
-    const seasons = this.rows(seasonRows);
     const place = new Map(seasons.map(({ id }, index) => [id, index]));
     const projects = this.rows(projectRows)
       .map((row) => mapProject(row, row.seasons?.name ?? "", roots))

@@ -1,4 +1,5 @@
-import { pointsPeriod, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
+import { pointsPeriod, seasonOn, type SeasonTerm } from "@/lib/seasons/name";
+import type { SeasonDays } from "@/lib/seasons/types";
 
 import { RETAKE_THRESHOLD } from "./rules";
 import type { ActivitySemester, ActivitySession, PointEntry } from "./types";
@@ -34,14 +35,14 @@ export type MemberRecord = {
  * semester is its own page; this one is there from its first day, at zero.
  */
 export function semestersOf(
-  seasons: readonly { id: string; year: number; term: SeasonTerm }[],
+  seasons: readonly Omit<SeasonDays, "name" | "counts">[],
   { marks, points }: MemberRecord,
   today: string,
 ): ActivitySemester[] {
   const bySeason = new Map(seasons.map(({ id, year, term }) => [id, semesterOf(year, term)]));
   const semester = ({ seasonId }: { seasonId: string | null }) =>
     seasonId === null ? undefined : bySeason.get(seasonId);
-  const now = seasonOfDate(today);
+  const now = seasonOn(seasons, today);
   const held = new Set([
     semesterOf(now.year, now.term),
     ...[...marks, ...points].map(semester).filter((name) => name !== undefined),

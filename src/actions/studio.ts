@@ -3,7 +3,7 @@
 import { parseInput, runAction } from "@/lib/actions/run-action";
 import { ProjectRepository } from "@/lib/projects/repository";
 import { ActionError, type ActionResult } from "@/lib/result";
-import { seasonName, seasonOfDate } from "@/lib/seasons/name";
+import { seasonName, seasonOn } from "@/lib/seasons/name";
 import { SeasonRepository } from "@/lib/seasons/repository";
 import { CalendarFeedRepository } from "@/lib/studio/calendar-feed-repository";
 import { DashboardMember } from "@/lib/studio/dashboard-member";
@@ -49,9 +49,10 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
       new SessionRepository().newestRuns(programs, today),
     ]);
     // A season not stored yet still has a name; it simply has nothing in it.
-    const { year, term } = seasonOfDate(today);
+    const { year, term } = seasonOn(seasons, today);
     return {
-      season: current?.name ?? seasonName(year, term),
+      season: seasonName(year, term),
+      seasons,
       events,
       programs,
       runs,

@@ -14,7 +14,7 @@ import { ALL_PROJECTS, emptyFilterText, getProjectSeasonList } from "@/lib/proje
 import { periodsOf } from "@/lib/projects/narrowing";
 import type { ProjectArchive as Archive } from "@/lib/projects/repository";
 import type { Project } from "@/lib/projects/types";
-import { seasonName, seasonOfDate } from "@/lib/seasons/name";
+import { seasonName, seasonOn } from "@/lib/seasons/name";
 import { useToday } from "@/lib/time/use-today";
 
 import { preloadProjectBody } from "./ProjectBody";
@@ -52,7 +52,7 @@ function ProjectList({
   // What is being edited here: a new project, or the field tags.
   const [editing, setEditing] = useState<"project" | "tags" | null>(null);
   const seasonNames = allSeasons.map((season) => season.name);
-  const { year, term } = seasonOfDate(useToday());
+  const { year, term } = seasonOn(allSeasons, useToday());
   const thisSeason = seasonName(year, term);
   const seasons = getProjectSeasonList(allSeasons, projects);
   const filter = useProjectFilter(seasons);

@@ -1,4 +1,4 @@
-import type { Season } from "@/lib/seasons/types";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { optionInHash } from "@/lib/ui/hash";
 
 import type { Project } from "./types";
@@ -7,7 +7,7 @@ export const ALL_PROJECTS = "all";
 
 /** Seasons shown as filter buttons: those with at least one project, in admin order. */
 export function getProjectSeasonList(
-  seasons: Season[],
+  seasons: readonly Pick<SeasonDays, "id" | "name">[],
   projects: Pick<Project, "seasonId">[],
 ): string[] {
   const withProjects = new Set(projects.map((project) => project.seasonId));

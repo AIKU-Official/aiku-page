@@ -15,6 +15,7 @@ import {
   eventHref,
   lanesFor,
 } from "@/lib/studio/dashboard-calendar";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { isOver } from "@/lib/studio/program-page";
 import { programOfKind, type ProgramSlug } from "@/lib/studio/programs";
 import type { StudioEvent } from "@/lib/studio/types";
@@ -41,11 +42,14 @@ const FADE =
  */
 export function StudioTimeline({
   events,
+  seasons,
   programs,
   today,
   onEdited,
 }: {
   events: StudioEvent[];
+  /** Every stored season, for the calendar's corner. */
+  seasons: SeasonDays[];
   programs: readonly ProgramSlug[];
   today: string;
   /** Reads the calendar again after an entry was added, changed or deleted. */
@@ -115,7 +119,7 @@ export function StudioTimeline({
             )}
             style={{ gridRow: 1, gridColumn: 1 }}
           >
-            <SeasonTicker scroller={scroller} days={days} dayWidth={size.day} />
+            <SeasonTicker scroller={scroller} days={days} seasons={seasons} dayWidth={size.day} />
           </div>
           {lanes.map((lane, row) => (
             <div

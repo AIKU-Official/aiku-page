@@ -2,9 +2,8 @@
 // Safe to import anywhere.
 //
 // The seasons table is the record (name, year, term, starts_on, ends_on);
-// supabase/migrations/20261113000005_season_dates.sql holds the same term
-// rule for the database. Everything else, labels, ordering, the term of a
-// date, comes from TERMS below rather than being written out again.
+// public.season_days decides the days: winter and summer start on their OT. The
+// labels and the order come from TERMS below rather than being written out again.
 
 /** A season's term, as stored in seasons.term. */
 export type SeasonTerm = "winter" | "1" | "summer" | "2";
@@ -12,7 +11,7 @@ export type SeasonTerm = "winter" | "1" | "summer" | "2";
 /**
  * The four terms in the order they run within a year: the short code the
  * calendar shows (2026-W), the word in stored names (26-겨울), and the
- * months they cover.
+ * months they cover while no OT says otherwise.
  */
 export const TERMS: readonly {
   term: SeasonTerm;
@@ -52,8 +51,16 @@ export const seasonName = (year: number, term: SeasonTerm) =>
 /** The full code, "2026-S", as the calendar's corner shows it. */
 export const seasonCode = (year: number, term: SeasonTerm) => `${year}-${byTerm(term).code}`;
 
-/** The season a day falls in, by the month rule (also for seasons not stored yet). */
-export function seasonOfDate(iso: string): { year: number; term: SeasonTerm } {
+/**
+ * The season a day is in: the stored one whose days hold it. Only a day of a season
+ * that is not stored yet, which has no OT either, goes by its month.
+ */
+export function seasonOn(
+  seasons: readonly { year: number; term: SeasonTerm; startsOn: string; endsOn: string }[],
+  iso: string,
+): { year: number; term: SeasonTerm } {
+  const stored = seasons.find(({ startsOn, endsOn }) => startsOn <= iso && iso <= endsOn);
+  if (stored) return { year: stored.year, term: stored.term };
   const month = Number(iso.slice(5, 7));
   const entry = TERMS.find((t) => month >= t.firstMonth && month <= t.lastMonth)!;
   return { year: Number(iso.slice(0, 4)), term: entry.term };

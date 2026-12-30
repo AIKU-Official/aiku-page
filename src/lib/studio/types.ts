@@ -1,5 +1,6 @@
 import type { SessionKind } from "@/lib/activity/calendar";
 import type { NamedPerson } from "@/lib/members/types";
+import type { SeasonDays } from "@/lib/seasons/types";
 
 import type { ProgramSlug } from "./programs";
 
@@ -97,6 +98,8 @@ export type ProgramRun = { season: string | null; sessions: number; next: string
 export type StudioHome = {
   /** The season today falls in, "26-2". */
   season: string;
+  /** Every stored season with its days, for the calendar's corner. */
+  seasons: SeasonDays[];
   /** From the start of the current season to the months the calendar reaches, in date order. */
   events: StudioEvent[];
   /** The programs this member's Dashboard shows (a junior or a senior sees only their own Momentum). */

@@ -29,7 +29,7 @@ export function StudioHome() {
 }
 
 function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promise<void> }) {
-  const { season, events, programs, runs, projects } = data;
+  const { season, seasons, events, programs, runs, projects } = data;
   const today = useToday();
   // What is on it depends on the day: read again when the page is open past midnight.
   const day = useRef(today);
@@ -81,7 +81,13 @@ function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promi
         programs={programs}
         today={today}
       />
-      <StudioTimeline events={events} programs={programs} today={today} onEdited={reload} />
+      <StudioTimeline
+        events={events}
+        seasons={seasons}
+        programs={programs}
+        today={today}
+        onEdited={reload}
+      />
 
       <section className="grid gap-4" aria-labelledby="studio-shortcuts">
         {/* No season in the title: each card is in its own newest season and names it. */}

@@ -6,7 +6,7 @@ import type { SheetSession } from "@/lib/attendance/sheet";
 import { ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
 import type { RosterEntry } from "@/lib/members/types";
 import type { MemberPoints } from "@/lib/points/repository";
-import type { SeasonDays } from "@/lib/seasons/repository";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { formatPoints } from "@/lib/points/rules";
 import { daysUntil } from "@/lib/recruitment/phase";
 import { formatDay } from "@/lib/time/days";

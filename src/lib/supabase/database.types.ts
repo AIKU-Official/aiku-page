@@ -1728,6 +1728,10 @@ export type Database = {
       };
       member_titles: { Args: { p_member: string }; Returns: string[] };
       member_todos: { Args: { p_member: string }; Returns: Json };
+      next_break: {
+        Args: { p_term: string; p_year: number };
+        Returns: Record<string, unknown>;
+      };
       oauth_client: {
         Args: { p_client_id: string };
         Returns: {
@@ -1840,6 +1844,10 @@ export type Database = {
         Returns: undefined;
       };
       root_member_ids: { Args: never; Returns: string[] };
+      season_days: {
+        Args: { p_term: string; p_year: number };
+        Returns: Record<string, unknown>;
+      };
       season_for_date: {
         Args: { p_create?: boolean; p_day: string };
         Returns: string;
@@ -1847,6 +1855,10 @@ export type Database = {
       season_name_parts: {
         Args: { p_name: string };
         Returns: Record<string, unknown>;
+      };
+      season_opens: {
+        Args: { p_term: string; p_year: number };
+        Returns: string;
       };
       set_aikuthon_tags: {
         Args: { p_aikuthon_id: string; p_names: string[] };
@@ -1856,6 +1868,7 @@ export type Database = {
         Args: { p_names: string[]; p_project_id: string };
         Returns: undefined;
       };
+      settle_seasons: { Args: never; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
