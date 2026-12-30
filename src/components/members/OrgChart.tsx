@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
-import { positionToneClassName } from "@/components/members/tones";
+import { positionCardClassName, positionToneClassName } from "@/components/members/tones";
 import { Pill } from "@/components/ui/Pill";
 import type { Officers } from "@/lib/members/org-chart";
 import {
@@ -74,7 +74,7 @@ export function OrgChart({
             // The line down to the next level, in the middle; on phones by the rail at the left.
             className="relative justify-self-center pb-6 after:absolute after:bottom-0 after:left-1/2 after:h-6 after:w-px after:bg-line-strong max-sm:justify-self-stretch max-sm:pb-3 max-sm:after:left-5 max-sm:after:h-3"
           >
-            <Box className="min-w-44 max-sm:w-full">
+            <Box tone={positionCardClassName(title)} className="min-w-44 max-sm:w-full">
               <Pill tone={positionToneClassName(title)}>{title}</Pill>
               {people(title)}
             </Box>
@@ -131,10 +131,20 @@ export function OrgChart({
   );
 }
 
-const Box = ({ className, children }: { className?: string; children: ReactNode }) => (
+const Box = ({
+  tone,
+  className,
+  children,
+}: {
+  /** The border and wash of an officer's card, as on Members. */
+  tone?: string | null;
+  className?: string;
+  children: ReactNode;
+}) => (
   <div
     className={clsx(
-      "grid content-start justify-items-center gap-2 rounded-card border border-line bg-surface px-3 py-3.5 max-sm:flex max-sm:min-h-12 max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-2",
+      "grid content-start justify-items-center gap-2 rounded-card border bg-surface px-3 py-3.5 max-sm:flex max-sm:min-h-12 max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-2",
+      tone ?? "border-line",
       className,
     )}
   >
