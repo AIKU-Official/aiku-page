@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
@@ -23,6 +23,7 @@ import { NEWS_KINDS, newsByYear, type NewsKind } from "@/lib/news/kinds";
 import { seriesOf, venuesOf, yearsOf } from "@/lib/news/stats";
 import { useCan } from "@/lib/ops/client";
 import type { NewsItem } from "@/lib/types";
+import { useHashChoice } from "@/lib/ui/use-hash-choice";
 
 import { NewsList } from "./NewsList";
 import { YearChart } from "./YearChart";
@@ -58,11 +59,6 @@ const FILTERS = {
 /** How many items a page of the list holds. */
 const PER_PAGE = 20;
 
-const subscribeToHash = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-};
-
 /**
  * A page's news by year, newest first and twenty at a time, narrowed by the chips on top: several
  * may be on, and an item matching any of them is shown. The choice is in the
@@ -79,15 +75,17 @@ export function NewsArchive({
   empty: string;
   by: keyof typeof FILTERS;
 }) {
-  const hash = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash,
-    () => "",
+  const filter = FILTERS[by];
+  const options = filter.options(items);
+  const [view, go] = useHashChoice<NewsView>(
+    (hash) =>
+      viewFromHash(
+        hash,
+        options.map((option) => option.value),
+      ),
+    hashForView,
   );
-  // A clicked choice wins until the hash is changed from outside (e.g. a link).
-  const [clicked, setClicked] = useState<NewsView | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => subscribeToHash(() => setClicked(null)), []);
   const router = useRouter();
   const paper = by === "venue";
   const edits = useCan()(paper ? "publications:write" : "news:write");
@@ -118,14 +116,6 @@ export function NewsArchive({
     );
   }
 
-  const filter = FILTERS[by];
-  const options = filter.options(items);
-  const view =
-    clicked ??
-    viewFromHash(
-      hash,
-      options.map((option) => option.value),
-    );
   const { chosen } = view;
   const names = chosenNames(chosen);
   const shown = names.length
@@ -136,14 +126,6 @@ export function NewsArchive({
   // A year split over two pages keeps its whole number on both.
   const perYear = new Map(newsByYear(shown).map((group) => [group.year, group.items.length]));
 
-  const go = (next: NewsView) => {
-    setClicked(next);
-    window.history.replaceState(
-      null,
-      "",
-      window.location.pathname + window.location.search + hashForView(next),
-    );
-  };
   // Another choice starts from its newest again.
   const choose = (next: Chosen) => go({ chosen: next, page: 0 });
   const turnTo = (next: number) => {
@@ -194,7 +176,7 @@ export function NewsArchive({
             <GroupHeading
               id={`news-${group.year ?? "undated"}`}
               title={group.year ?? "날짜 미상"}
-              count={`${perYear.get(group.year)}건`}
+              count={`${perYear.get(group.year)}${filter.counter}`}
               // With one kind only there is no filter, and so no line above to hold it.
               action={options.length > 1 || index ? null : add}
             />

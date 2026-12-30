@@ -13,6 +13,7 @@ import { loadProgramSessions, type ProgramSession } from "@/lib/studio/load-sess
 import { calendarPath } from "@/lib/studio/ics";
 import { idSchema } from "@/lib/validators";
 import { monthEnd, todayInKorea } from "@/lib/studio/timeline";
+import { allRows } from "@/lib/supabase/all-rows";
 
 export type StudioHome = {
   /** The season today falls in, "26-2". */
@@ -78,7 +79,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
     const from = half[0]?.starts_on ?? current?.starts_on ?? today;
     const until = monthEnd(today, 4);
 
-    const [events, todos, projectCount, runRows] = await Promise.all([
+    const [events, todos, projectCount, allRuns] = await Promise.all([
       loadStudioEvents(db, member.grade, from, until),
       loadTodos(db, member.id),
       current
@@ -89,15 +90,19 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
         : Promise.resolve({ count: 0 }),
       // Every session of the member's programs with its run's season, for each
       // program's newest season (smaller sort_order is newer, as on its page).
-      db
-        .from("activity_sessions")
-        .select("kind, held_on, program_runs!inner(seasons(name, sort_order))")
-        .in(
-          "kind",
-          programs.map((slug) => PROGRAMS[slug].kind),
-        ),
+      allRows((first, last) =>
+        db
+          .from("activity_sessions")
+          .select("kind, held_on, program_runs!inner(seasons(name, sort_order))")
+          .in(
+            "kind",
+            programs.map((slug) => PROGRAMS[slug].kind),
+          )
+          .order("held_on")
+          .order("id")
+          .range(first, last),
+      ),
     ]);
-    const allRuns = unwrap(runRows) ?? [];
     const runOf = (kind: SessionKind): ProgramRun => {
       const rows = allRuns.filter((row) => row.kind === kind);
       const newest = rows.reduce<(typeof rows)[number]["program_runs"]["seasons"] | null>(

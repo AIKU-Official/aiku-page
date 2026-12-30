@@ -20,7 +20,7 @@ export default async function MembersPage() {
       <PageHero
         eyebrow="Members"
         title="AIKU Members"
-        lead="현재 활동 중인 학회원부터 AIKU를 거쳐간 학회원까지, 함께 성장해온 멤버들을 기수와 등급별로 정리합니다."
+        lead="현재 활동 중인 학회원부터 AIKU를 거쳐간 학회원까지, 함께 성장해 온 모두를 기수와 등급별로 정리합니다."
       />
       <MemberDirectory generations={generations} />
     </>

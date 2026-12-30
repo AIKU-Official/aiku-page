@@ -1,0 +1,185 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { catalog } from "@aiku/core";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import { ATTENDANCE_LABELS, type SessionKind } from "@/lib/activity/calendar";
+import { emailToLoginId, loginIdToEmail } from "@/lib/auth/login-id";
+import { POSITION_CODES } from "@/lib/members/roster-edits";
+import { RETAKE_THRESHOLD } from "@/lib/points/rules";
+import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
+import { IMAGE_EXTENSIONS, PRESENTATION_EXTENSIONS } from "@/lib/storage/keys";
+import { TALK_LIMITS } from "@/lib/studio/session-page";
+
+/**
+ * A few rules are written twice, in the site's TypeScript and in the database's
+ * functions, because each needs them without asking the other. These tests read the
+ * newest definition in the migrations and fail when the two say different things.
+ */
+const DIR = "supabase/migrations";
+const migrations = readdirSync(DIR)
+  .filter((file) => file.endsWith(".sql"))
+  .sort()
+  .map((file) => readFileSync(join(DIR, file), "utf8"));
+
+/** The body of a function as the last migration that defines it whole left it. */
+function sqlFunction(name: string): string {
+  const start = new RegExp(
+    `^create (?:or replace )?function ${name.replace(".", "\\.")}\\(`,
+    "gim",
+  );
+  let body: string | undefined;
+  for (const sql of migrations) {
+    for (const match of sql.matchAll(start)) {
+      const quoted = /\bas (\$\w*\$)([\s\S]*?)\1/.exec(sql.slice(match.index));
+      body = quoted?.[2] ?? body;
+    }
+  }
+  if (body === undefined) throw new Error(`no migration defines ${name}`);
+  return body;
+}
+
+/** The text in single quotes, in order. */
+const quoted = (sql: string) => [...sql.matchAll(/'([^']*)'/g)].map((match) => match[1]);
+
+/** jsonb_build_object('key', 'value', …) as an object. */
+function builtObject(sql: string): Record<string, string> {
+  const words = quoted(sql);
+  return Object.fromEntries(
+    Array.from({ length: words.length / 2 }, (_, i) => [words[2 * i], words[2 * i + 1]]),
+  );
+}
+
+/** The JSON Schema of one argument of an operation. */
+function argument(operation: string, name: string) {
+  const op = catalog.find((entry) => entry.name === operation)!;
+  const schema = z.toJSONSchema(op.input, { io: "input" }) as {
+    properties: Record<string, Record<string, unknown>>;
+  };
+  return schema.properties[name];
+}
+
+describe("the site and the database agree on", () => {
+  it("the total that means 재이수", () => {
+    const [, threshold] = /select\s+(-?[\d.]+)/.exec(sqlFunction("ops.retake_threshold"))!;
+    expect(Number(threshold)).toBe(RETAKE_THRESHOLD);
+  });
+
+  it("which two seasons are counted together", () => {
+    const body = sqlFunction("ops.points_period");
+    // case when term in (…) then array[yy || '-겨울', …] else array[yy || '-여름', …] end
+    const [, terms, first, second] =
+      /in \(([^)]*)\)\s*then array\[([^\]]*)\]\s*else array\[([^\]]*)\]/.exec(body)!;
+    const seasons = (term: SeasonTerm) =>
+      quoted(quoted(terms).includes(term) ? first : second).map((word) => `26${word}`);
+    for (const term of ["winter", "1", "summer", "2"] as const) {
+      expect(seasons(term), term).toEqual([...pointsPeriod(2026, term).seasons]);
+    }
+  });
+
+  it("the names of the attendance statuses", () => {
+    const labels = builtObject(sqlFunction("ops.attendance_status_labels"));
+    expect(labels).toEqual(ATTENDANCE_LABELS);
+    expect([...(argument("attendance.set", "status").enum as string[])].sort()).toEqual(
+      Object.keys(labels).sort(),
+    );
+  });
+
+  it("the address an AIKU ID is kept under", () => {
+    const domain = loginIdToEmail("someone").split("@")[1];
+    const written = migrations.flatMap((sql) =>
+      [...sql.matchAll(/@([\w.-]*aiku-page[\w.-]*)/g)].map((match) => match[1]),
+    );
+    expect(written.length).toBeGreaterThan(0);
+    expect([...new Set(written)]).toEqual([domain]);
+    expect(emailToLoginId(`someone@${written[0]}`)).toBe("someone");
+  });
+
+  it("how long a talk's title and keywords may be", () => {
+    const [, title] = /char_length\(value\) > (\d+)/.exec(sqlFunction("ops.talk_title"))!;
+    const keywords = sqlFunction("ops.talk_keywords");
+    const [, keyword] = /char_length\(k\) > (\d+)/.exec(keywords)!;
+    const [, count] = /cardinality\(kept\) > (\d+)/.exec(keywords)!;
+    expect({
+      title: Number(title),
+      keyword: Number(keyword),
+      keywords: Number(count),
+    }).toEqual(TALK_LIMITS);
+
+    expect(argument("talks.add", "title").maxLength).toBe(TALK_LIMITS.title);
+    const [list] = argument("talks.add", "keywords").anyOf as {
+      maxItems: number;
+      items: { maxLength: number };
+    }[];
+    expect(list.maxItems).toBe(TALK_LIMITS.keywords);
+    expect(list.items.maxLength).toBe(TALK_LIMITS.keyword);
+  });
+
+  it("the code of each position", () => {
+    const titles = builtObject(sqlFunction("ops.position_title_codes"));
+    expect(titles).toEqual(
+      Object.fromEntries(Object.entries(POSITION_CODES).map(([title, code]) => [code, title])),
+    );
+    expect([...(argument("positions.set", "title").enum as string[])].sort()).toEqual(
+      Object.keys(titles).sort(),
+    );
+  });
+
+  it("the kinds of calendar entry", () => {
+    // Every key is needed, so a kind missing from or added to SessionKind does not compile.
+    const site: Record<SessionKind, true> = {
+      deepintodeep: true,
+      juniormomentum: true,
+      momentum: true,
+      seminar: true,
+      networkingday: true,
+      ot: true,
+      mt: true,
+      hyskai: true,
+      invitedtalk: true,
+      homecoming: true,
+      juniorthon: true,
+      aikuthon: true,
+      jointcontest: true,
+      conference: true,
+      afterparty: true,
+      academic: true,
+      holiday: true,
+      notice: true,
+    };
+    // Rows added, renamed and removed by the migrations, in order.
+    const stored = new Set<string>();
+    for (const sql of migrations) {
+      const statements = sql.replace(/--.*$/gm, "").split(";");
+      for (const statement of statements) {
+        if (/insert into public\.session_kinds\b/.test(statement)) {
+          for (const [, code] of statement.matchAll(/\(\s*'([a-z]+)'/g)) stored.add(code);
+        }
+        const renamed =
+          /update public\.session_kinds\b.*\bset code = '([a-z]+)'[\s\S]*where code = '([a-z]+)'/.exec(
+            statement,
+          );
+        if (renamed && stored.delete(renamed[2])) stored.add(renamed[1]);
+        if (/delete from public\.session_kinds\b/.test(statement)) {
+          for (const code of quoted(statement)) stored.delete(code);
+        }
+      }
+    }
+    expect([...stored].sort()).toEqual(Object.keys(site).sort());
+    const described = String(argument("sessions.add", "kind").description);
+    for (const code of stored) expect(described, code).toMatch(new RegExp(`\\b${code}\\b`));
+  });
+
+  it("which files may be uploaded", () => {
+    const body = sqlFunction("ops.upload_extensions");
+    const kinds = [...body.matchAll(/when '(\w+)' then array\[([^\]]*)\]/g)].map(
+      ([, kind, list]) => [kind, quoted(list)],
+    );
+    expect(Object.fromEntries(kinds)).toEqual({
+      pdf: [...PRESENTATION_EXTENSIONS],
+      image: [...IMAGE_EXTENSIONS],
+    });
+  });
+});

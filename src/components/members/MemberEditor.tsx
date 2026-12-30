@@ -1,6 +1,6 @@
 "use client";
 
-import { Checkbox, SelectField, TextField } from "@/components/admin/ui";
+import { CheckboxField, SelectField, TextField } from "@/components/admin/ui";
 import { EditFields, FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { forgetRoster } from "@/components/edit/PeopleInput";
@@ -240,16 +240,14 @@ export function MemberEditor({
                   <>
                     <p className="text-small text-muted">
                       {now.together
-                        ? `${others.map((row) => row.member.name).join(", ")}님과 함께 맡습니다.`
-                        : `현재 맡은 ${others.map((row) => row.member.name).join(", ")}님은 해제됩니다.`}
+                        ? `${others.map((row) => row.member.name).join(", ")}님과 공동으로 담당합니다.`
+                        : `현재 담당자 ${others.map((row) => row.member.name).join(", ")}님은 해제됩니다.`}
                     </p>
-                    <label className="flex cursor-pointer items-center gap-2 text-small text-body">
-                      <Checkbox
-                        checked={now.together}
-                        onChange={(event) => set({ together: event.target.checked })}
-                      />
-                      함께 맡기
-                    </label>
+                    <CheckboxField
+                      label="공동 담당"
+                      checked={now.together}
+                      onChange={(event) => set({ together: event.target.checked })}
+                    />
                   </>
                 ) : null}
               </div>

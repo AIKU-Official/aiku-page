@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(9);
+select plan(10);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -20,7 +20,8 @@ from (values ('00000000-0000-4000-8000-0000000000e1', '회장'), ('00000000-0000
   as x (id, title)
 cross join public.generations g where g.name = '99기';
 insert into public.seasons (name, year, term, starts_on, ends_on, counts_points)
-values ('02-2', 2002, '2', '2002-09-01', '2002-12-31', false);
+values ('02-여름', 2002, 'summer', '2002-07-01', '2002-08-31', false),
+       ('02-2', 2002, '2', '2002-09-01', '2002-12-31', false);
 insert into public.activity_sessions (id, kind, title, held_on, season_id)
 select x.id::uuid, 'networkingday', x.title, x.held_on::date, s.id
 from (values ('00000000-0000-4000-8000-0000000000a1', '테스트 행사', '2002-09-10'),
@@ -30,6 +31,11 @@ insert into public.attendance (session_id, member_id, status)
 select ('00000000-0000-4000-8000-0000000000' || x.session)::uuid, ('00000000-0000-4000-8000-0000000000' || x.member)::uuid, x.status
 from (values ('a1', 'e1', 'present'), ('a1', 'e2', 'late'), ('a1', 'e3', 'absent'), ('a1', 'e4', 'present'),
              ('a2', 'e3', 'excused_absent')) as x (session, member, status);
+-- A Junior Momentum mark of a 시니어, whom it does not ask.
+insert into public.activity_sessions (id, kind, title, number, held_on)
+values ('00000000-0000-4000-8000-0000000000a3', 'juniormomentum', '901회', 901, '2002-07-20');
+insert into public.attendance (session_id, member_id, status)
+values ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000e1', 'absent');
 
 create temporary table answer as
 select ops.overview_stats('00000000-0000-4000-8000-0000000000e1', '{"season":"02-2"}') as a;
@@ -45,6 +51,8 @@ select is((select a -> 'months' from answer),
 select is((select a #>> '{programs,0,program}' from answer), 'Networking Day', 'by activity, under its own name');
 select is((select m ->> 'absences' from answer, jsonb_array_elements(a -> 'members') m where m ->> 'name' = '테스트회원'),
   '1', 'an excused absence is not 무단결석');
+select is((select m ->> 'absences' from answer, jsonb_array_elements(a -> 'members') m where m ->> 'name' = '테스트회장'),
+  '0', 'nor is an absence from what the member is not asked');
 select is((select count(*)::int from answer, jsonb_array_elements(a -> 'members') m where m ->> 'name' = '테스트오비'),
   0, 'members are 주니어 and 시니어');
 select is((select m -> 'points' from answer, jsonb_array_elements(a -> 'members') m where m ->> 'name' = '테스트회원'),

@@ -6,7 +6,7 @@ import { ProfileEditor } from "@/components/profile/ProfileEditor";
 
 export const metadata: Metadata = {
   title: "프로필 수정",
-  description: "AIKU 회원 프로필을 수정합니다.",
+  description: "AIKU 학회원 프로필을 수정합니다.",
   robots: { index: false, follow: false },
 };
 

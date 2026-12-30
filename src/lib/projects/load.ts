@@ -4,6 +4,7 @@ import { mapProject, mapSeason } from "@/lib/data/mappers";
 import { unwrap } from "@/lib/actions/admin-action";
 import type { ProfileProject } from "@/lib/members/profile";
 import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
+import { rootMemberIds } from "@/lib/members/root";
 import { toRank } from "@/lib/ranks";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 import type { Project, Season } from "@/lib/types";
@@ -24,13 +25,12 @@ const PROJECT_SELECT =
 
 /** One project with its season name, or null when there is none with this id. */
 export async function loadProject(db: Db, id: string): Promise<Project | null> {
-  const { data, error } = await db
-    .from("projects")
-    .select(PROJECT_SELECT)
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data, error }, roots] = await Promise.all([
+    db.from("projects").select(PROJECT_SELECT).eq("id", id).maybeSingle(),
+    rootMemberIds(),
+  ]);
   if (error) throw new Error(error.message);
-  return data ? mapProject(data, data.seasons?.name ?? "") : null;
+  return data ? mapProject(data, data.seasons?.name ?? "", roots) : null;
 }
 
 /** Every stored season's name, newest first. */
@@ -40,13 +40,14 @@ export async function loadSeasonNames(db: Db): Promise<string[]> {
 }
 
 export async function loadProjectArchive(db: Db): Promise<ProjectArchive> {
-  const [seasonResult, projectResult] = await Promise.all([
+  const [seasonResult, projectResult, roots] = await Promise.all([
     db.from("seasons").select("id, name").order("sort_order").order("created_at"),
     db
       .from("projects")
       .select(PROJECT_SELECT)
       .order("sort_order")
       .order("created_at", { ascending: false }),
+    rootMemberIds(),
   ]);
 
   if (seasonResult.error) throw new Error(seasonResult.error.message);
@@ -57,7 +58,7 @@ export async function loadProjectArchive(db: Db): Promise<ProjectArchive> {
   const seasonName = new Map(seasons.map((season) => [season.id, season.name]));
 
   const projects = (projectResult.data ?? [])
-    .map((row) => mapProject(row, seasonName.get(row.season_id) ?? ""))
+    .map((row) => mapProject(row, seasonName.get(row.season_id) ?? "", roots))
     // By season; within one, prize winners first in rank order, then the admin order.
     .sort(
       (a, b) =>

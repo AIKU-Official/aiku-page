@@ -1,6 +1,8 @@
 // The Studio timeline: four weeks of days, Monday first, with each day's
 // events in one lane per program. Pure, safe to import anywhere.
 
+import { daysBetween } from "@/lib/ui/days";
+
 export const TIMELINE_DAYS = 28;
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -46,13 +48,11 @@ export function rangeLabel(start: string, count = TIMELINE_DAYS): string {
 export const todayInKorea = (now: number | Date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
 
-const DAY_MS = 86_400_000;
-
 /** How near a day is: "지난 일정", "오늘", "6일 남음". `until` is the last day of an entry over several. */
 export function dayDistance(date: string, today: string, until: string | null = null): string {
   if ((until ?? date) < today) return "지난 일정";
   if (date <= today) return "오늘";
-  return `${Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS)}일 남음`;
+  return `${daysBetween(today, date)}일 남음`;
 }
 
 /** The id of a session's row on its program page, "session-2026-11-19", for direct links. */

@@ -5,13 +5,11 @@ export function FilterStatus({
   children,
   active,
   onReset,
-  resetLabel = "필터 초기화",
   action,
 }: {
   children: ReactNode;
   active: boolean;
   onReset: () => void;
-  resetLabel?: string;
   /** A control of the list at the line's right end, such as the "+" that adds to it. */
   action?: ReactNode;
 }) {
@@ -24,7 +22,7 @@ export function FilterStatus({
           onClick={onReset}
           className="cursor-pointer font-semibold text-green-800 underline-offset-4 hover:underline"
         >
-          {resetLabel}
+          필터 초기화
         </button>
       ) : null}
       {action ? <span className="-my-1 ml-auto inline-flex">{action}</span> : null}

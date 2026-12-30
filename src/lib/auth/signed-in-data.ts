@@ -38,8 +38,17 @@ export function useSignedInData<T>(
 ) {
   // Under the member's own id: another account in the same tab starts empty.
   const key = keepAs && memberId ? `${memberId} ${keepAs}` : null;
-  const [state, setState] = useState<SignedInData<T>>(() =>
-    key && kept.has(key) ? { status: "ready", data: kept.get(key) as T } : { status: "loading" },
+  const [{ of, state }, setOwn] = useState<{
+    of: string | null | undefined;
+    state: SignedInData<T>;
+  }>(() => ({
+    of: memberId,
+    state:
+      key && kept.has(key) ? { status: "ready", data: kept.get(key) as T } : { status: "loading" },
+  }));
+  const setState = useCallback(
+    (next: SignedInData<T>) => setOwn({ of: memberId, state: next }),
+    [memberId],
   );
 
   useEffect(() => {
@@ -72,5 +81,7 @@ export function useSignedInData<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberId, key]);
 
-  return [state, setState, reload] as const;
+  // Another account signed in meanwhile: what the former one saw is not theirs.
+  const own: SignedInData<T> = of && memberId && of !== memberId ? { status: "loading" } : state;
+  return [own, setState, reload] as const;
 }

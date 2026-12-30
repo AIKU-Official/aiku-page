@@ -4,6 +4,7 @@ import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 
 import { MemberTags } from "@/components/members/MemberTags";
+import { MemberSigns } from "@/components/members/RoleSigns";
 import { PersonName } from "@/components/projects/PersonName";
 import { resourceIconClassName } from "@/components/projects/ProjectResources";
 import { buttonClassName } from "@/components/ui/Button";
@@ -285,11 +286,14 @@ function TalkItem({
         <span key={speaker.name} className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <PersonName person={speaker} />
           {speaker.member ? (
-            <MemberTags
-              position={speaker.member.position}
-              grade={speaker.member.grade}
-              generation={speaker.member.generation}
-            />
+            <>
+              <MemberSigns member={speaker.member} />
+              <MemberTags
+                position={speaker.member.position}
+                grade={speaker.member.grade}
+                generation={speaker.member.generation}
+              />
+            </>
           ) : null}
         </span>
       ))}

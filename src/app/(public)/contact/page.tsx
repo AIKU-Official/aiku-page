@@ -7,6 +7,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
 import { getRecruitment } from "@/lib/data/public";
 import { contactChannels } from "@/lib/site";
+import { MEETINGS, meetingDays, meetingHours, meetingTime } from "@/lib/studio/meetings";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -17,17 +18,14 @@ export const metadata: Metadata = {
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
 
-/**
- * Who may apply: everyone, then each rank. A word joiner (U+2060) on either
- * side of a time range's dash keeps "16:00–18:00" on one line.
- */
+/** Who may apply: everyone, then each rank. */
 const eligibility = [
   {
     eyebrow: "All Applicants",
     title: "공통 자격",
     items: [
       "고려대학교 서울캠퍼스 재학생 및 휴학생 (학부·대학원, 학과 무관)",
-      "매주 목요일 Seminar(19:00\u2060–\u206021:00)와 직급별 Momentum에 참여할 수 있는 분",
+      `${meetingDays(MEETINGS.seminar)} Seminar(${meetingHours(MEETINGS.seminar)})와 직급별 Momentum에 참여할 수 있는 분`,
       "1년 이상 활동할 수 있는 분 (첫 반년 이후에는 사유가 있을 경우 휴회 가능)",
       "선형대수학·통계학 지식을 갖추고 Python을 능숙하게 다룰 수 있는 분",
     ],
@@ -38,7 +36,7 @@ const eligibility = [
     items: [
       "딥러닝에 대한 기초 지식을 갖추고, 딥러닝 학습에 뚜렷한 열의와 관심을 지닌 분",
       "딥러닝 모델을 다뤄 본 경험이 있으며, 기초 이론을 보다 깊이 학습하고자 하는 분",
-      "방학 중 DeepIntoDeep(매주 화·목 16:00\u2060–\u206018:00)에 성실히 참여할 수 있는 분",
+      `방학 중 DeepIntoDeep(매주 ${meetingTime(MEETINGS.deepIntoDeep)})에 성실히 참여할 수 있는 분`,
     ],
   },
   {

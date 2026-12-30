@@ -1,12 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Section, SectionHead } from "@/components/layout/Section";
-import { ProfileModal } from "@/components/profile/ProfileModal";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
@@ -21,68 +19,27 @@ import {
   type DirectoryFilter,
 } from "@/lib/members/directory";
 import { MEMBER_GRADE_LABELS, MEMBER_GRADES, type Generation, type Member } from "@/lib/types";
+import { useHashChoice } from "@/lib/ui/use-hash-choice";
 
-import { ManageRoster } from "./ManageMembers";
 import { MemberCard } from "./MemberCard";
 import { gradeDotClassName, gradeTileClassName } from "./tones";
-import { isPhone } from "@/lib/ui/viewport";
-
-const subscribeToHash = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-};
 
 export function MemberDirectory({ generations }: { generations: Generation[] }) {
   const generationNames = generations.map((generation) => generation.name);
-  // "8기" is the 8th; newest first, as the editors list them.
-  const numbers = generationNames.map((name) => parseInt(name, 10)).sort((a, b) => b - a);
-  const hash = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash,
-    () => "",
+  const [chosenGeneration, selectGeneration] = useHashChoice(
+    (hash) => generationFromHash(hash, generationNames),
+    hashForGeneration,
   );
-  // A clicked generation wins until the hash is changed from outside (e.g. a link).
-  const [selectedGeneration, setSelectedGeneration] = useState<string | null>(null);
   const [grade, setGrade] = useState<DirectoryFilter["grade"]>(ALL);
   const [query, setQuery] = useState("");
   // A signed-in member's own card leads to their profile page; other cards
   // open the public profile here, when there is one.
-  const router = useRouter();
   const account = useMemberAccount();
   const ownMemberId = account?.member?.id;
   // Admins (current officers) can open every profile, private ones included.
   const canOpen = (member: Member) => member.hasPublicProfile || Boolean(account?.admin);
-  const [openProfile, setOpenProfile] = useState<{
-    member: Member;
-    card: HTMLElement;
-    size: { width: number; height: number };
-  } | null>(null);
-  const openFrom = (member: Member, card: HTMLElement) => {
-    // Phones open the profile's own page, as project cards do.
-    if (isPhone()) {
-      router.push(`/members/${member.id}`);
-      return;
-    }
-    const rect = card.getBoundingClientRect();
-    // The panel takes the card's place, so the card itself steps out of view.
-    card.style.visibility = "hidden";
-    setOpenProfile({ member, card, size: { width: rect.width, height: rect.height } });
-  };
-  const closeProfile = useCallback(() => {
-    setOpenProfile((current) => {
-      if (current) current.card.style.visibility = "";
-      return null;
-    });
-  }, []);
-
-  useEffect(() => {
-    const onHashChange = () => setSelectedGeneration(null);
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
   const filter: DirectoryFilter = {
-    generation: selectedGeneration ?? generationFromHash(hash, generationNames),
+    generation: chosenGeneration,
     grade,
     query,
   };
@@ -97,11 +54,6 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
     }))
     .filter((generation) => generation.members.length > 0);
   const visibleCount = groups.reduce((sum, generation) => sum + generation.members.length, 0);
-
-  const selectGeneration = (next: string) => {
-    setSelectedGeneration(next);
-    window.history.replaceState(null, "", hashForGeneration(next));
-  };
 
   const gradeOptions: { value: DirectoryFilter["grade"]; label: string; count: number }[] = [
     { value: ALL, label: "전체", count: allMembers.length },
@@ -119,9 +71,9 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
       {/* White like the first section of every other page; the list below continues it. */}
       <Section className="pb-0 max-lg:pb-0 max-sm:pb-0">
         <div className="site-container">
-          <SectionHead eyebrow="Directory" title="멤버 조회">
+          <SectionHead eyebrow="Directory" title="학회원 조회">
             <p>
-              0기부터 현재까지 AIKU와 함께한 멤버입니다. 이름이나 직책으로 검색하고, 등급과 기수로
+              0기부터 현재까지 AIKU와 함께한 학회원입니다. 이름이나 직책으로 검색하고, 등급과 기수로
               조회할 수 있습니다.
             </p>
           </SectionHead>
@@ -129,7 +81,7 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
           {allMembers.length > 0 ? (
             <div className="grid gap-5 max-sm:gap-4">
               <SearchInput
-                label="멤버 검색"
+                label="학회원 검색"
                 value={query}
                 placeholder="이름, 학과, 직책으로 검색 (초성 가능)"
                 onChange={setQuery}
@@ -138,7 +90,7 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
               <div
                 className="grid grid-cols-4 gap-3 max-sm:grid-cols-2 max-sm:gap-2"
                 role="group"
-                aria-label="멤버 등급 필터"
+                aria-label="등급 필터"
               >
                 {gradeOptions.map((option) => (
                   <button
@@ -170,7 +122,7 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-2" role="group" aria-label="멤버 기수 필터">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="기수 필터">
                 {[ALL, ...generationNames].map((option) => (
                   <button
                     key={option}
@@ -193,7 +145,6 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
               setGrade(ALL);
               selectGeneration(ALL);
             }}
-            action={<ManageRoster generations={numbers} />}
           >
             {directoryStatusText(filter, visibleCount, allMembers.length)}
           </FilterStatus>
@@ -212,41 +163,25 @@ export function MemberDirectory({ generations }: { generations: Generation[] }) 
                 id={`generation-${generation.id}`}
                 title={generation.name}
                 count={`${generation.members.length}명`}
-                action={
-                  <ManageRoster generations={numbers} generation={parseInt(generation.name, 10)} />
-                }
               />
               <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-2">
                 {generation.members.map((member) => (
                   <MemberCard
                     key={member.id}
                     member={member}
-                    onOpen={
-                      member.id === ownMemberId
-                        ? () => router.push("/profile")
-                        : canOpen(member)
-                          ? (card) => openFrom(member, card)
-                          : undefined
-                    }
+                    own={member.id === ownMemberId}
+                    opens={canOpen(member)}
                   />
                 ))}
               </div>
             </section>
           ))}
           {allMembers.length > 0 && visibleCount === 0 ? (
-            <EmptyNotice>조건에 맞는 멤버가 없습니다. 검색어나 필터를 변경해 주세요.</EmptyNotice>
+            <EmptyNotice>조건에 맞는 학회원이 없습니다. 검색어나 필터를 변경해 주세요.</EmptyNotice>
           ) : null}
-          {allMembers.length === 0 ? <EmptyNotice>공개된 멤버가 없습니다.</EmptyNotice> : null}
+          {allMembers.length === 0 ? <EmptyNotice>공개된 학회원이 없습니다.</EmptyNotice> : null}
         </div>
       </Section>
-      {openProfile ? (
-        <ProfileModal
-          memberId={openProfile.member.id}
-          onClose={closeProfile}
-          origin={() => openProfile.card.getBoundingClientRect()}
-          face={<MemberCard member={openProfile.member} style={openProfile.size} />}
-        />
-      ) : null}
     </>
   );
 }

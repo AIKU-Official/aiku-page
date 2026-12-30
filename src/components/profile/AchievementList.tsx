@@ -1,7 +1,6 @@
-import clsx from "clsx";
-
 import { PaperLinks } from "@/components/news/PaperLinks";
-import { pillClassName } from "@/components/ui/Pill";
+import { RecordList, RecordRow } from "@/components/profile/RecordRow";
+import { Pill } from "@/components/ui/Pill";
 import { formatNewsDate } from "@/lib/news/format-date";
 import { newsHeading } from "@/lib/news/heading";
 import type { NewsItem } from "@/lib/types";
@@ -12,44 +11,29 @@ import type { NewsItem } from "@/lib/types";
  */
 export function AchievementList({ items }: { items: NewsItem[] }) {
   return (
-    <ul className="divide-y divide-soft-line border-y border-soft-line">
+    <RecordList>
       {items.map((item) => {
         const { heading, detail } = newsHeading(item);
         const award = item.kind === "award";
-        const below = award ? item.summary : detail;
         return (
-          <li key={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-2 py-4">
-            <span className="w-16 shrink-0 text-small text-muted tabular-nums">
-              {/* To the month, as an AIKUTHON's. */}
-              {formatNewsDate(item.date?.slice(0, 7))}
-            </span>
-            <span className="min-w-0 flex-1">
-              {item.linkUrl ? (
-                <a
-                  href={item.linkUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block font-semibold break-words text-ink underline-offset-4 hover:underline"
-                >
-                  {heading}
-                </a>
-              ) : (
-                <span className="block font-semibold break-words text-ink">{heading}</span>
-              )}
-              {below ? <span className="mt-0.5 block text-small text-muted">{below}</span> : null}
-            </span>
-            {award && detail ? (
-              <span className={clsx(pillClassName, "bg-surface-soft text-body")}>{detail}</span>
-            ) : null}
+          <RecordRow
+            key={item.id}
+            // To the month, as an AIKUTHON's.
+            when={formatNewsDate(item.date?.slice(0, 7))}
+            title={heading}
+            below={award ? item.summary : detail}
+            titleHref={item.linkUrl}
+          >
+            {award && detail ? <Pill>{detail}</Pill> : null}
             {/* On phones under the title, which needs the width. */}
             <PaperLinks
               title={heading}
               links={item.links}
-              className="max-sm:w-full max-sm:pl-[4.75rem]"
+              className="max-sm:mt-1 max-sm:w-full max-sm:pl-[4.75rem]"
             />
-          </li>
+          </RecordRow>
         );
       })}
-    </ul>
+    </RecordList>
   );
 }

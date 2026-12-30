@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(19);
+select plan(22);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -26,6 +26,7 @@ insert into public.activity_sessions (id, kind, title, number, held_on) values
   ('00000000-0000-4000-8000-00000000f104', 'ot', '테스트 총회', null, ops.today() + 6),
   ('00000000-0000-4000-8000-00000000f105', 'ot', '테스트 나중', null, ops.today() + 7),
   ('00000000-0000-4000-8000-00000000f106', 'juniormomentum', '901회', 901, ops.today() + 2),
+  ('00000000-0000-4000-8000-00000000f108', 'afterparty', '테스트 뒤풀이', null, ops.today() + 3),
   ('00000000-0000-4000-8000-00000000f107', 'notice', '테스트 공지', null, ops.today() + 1);
 insert into public.session_talks (id, session_id, title, sort_order) values
   ('00000000-0000-4000-8000-00000000f201', '00000000-0000-4000-8000-00000000f101', '옛 발표', 0),
@@ -80,6 +81,11 @@ create temp table before as select public.calendar_feed_key('00000000-0000-4000-
 select is(ops.todo_list('00000000-0000-4000-8000-0000000000f2', '{}') ->> 'count', '2', 'todo.list counts the member''s own');
 select is(ops.calendar_link('00000000-0000-4000-8000-0000000000f2', '{}') ->> 'url',
   (select 'https://aiku.kr/calendar/' || key || '.ics' from before), 'calendar.link gives the member''s address');
+select ok(ops.calendar_link('00000000-0000-4000-8000-0000000000f3', '{}') ->> 'url' is not null, '활동 OB have an address too');
+select throws_ok($$ select ops.calendar_link('00000000-0000-4000-8000-0000000000f4', '{}') $$,
+  '42501', 'OPS_FORBIDDEN', 'OB, who have no Dashboard, are given none');
+select throws_ok($$ select ops.calendar_renew('00000000-0000-4000-8000-0000000000f4', '{"dry_run": true}') $$,
+  '42501', 'OPS_FORBIDDEN', 'nor a new one');
 select throws_ok($$ select ops.calendar_renew('00000000-0000-4000-8000-0000000000f2', '{"dry_run": true}') $$,
   'AK001', 'OPS_DRY_RUN', 'calendar.renew has a dry run');
 select is(public.calendar_feed_key('00000000-0000-4000-8000-0000000000f2'), (select key from before),

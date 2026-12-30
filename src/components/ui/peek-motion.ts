@@ -26,8 +26,10 @@ type Pose = { shell: Keyframe; panel: Keyframe };
 export type PeekParts = {
   /** Moves; carries the shadow, so fading it fades the whole panel. */
   shell: HTMLElement;
-  /** Scrolls and is clipped to the origin's outline. */
+  /** Is clipped to the origin's outline. */
   panel: HTMLElement;
+  /** Scrolls, inside the panel. */
+  scroller: HTMLElement;
   backdrop: HTMLElement | null;
   /** The close (and expand) buttons beside the panel. */
   controls: HTMLElement | null;
@@ -93,7 +95,7 @@ export class PeekMotion {
       return;
     }
     // Back to the top, where the panel looks like its origin again.
-    this.parts.panel.scrollTop = 0;
+    this.parts.scroller.scrollTop = 0;
     const timing = { duration: CLOSE_MS, easing: EASING, fill: "forwards" } as const;
     if (this.blend === "focus") {
       this.focus("out", done);

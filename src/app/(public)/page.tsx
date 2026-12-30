@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { StudioRedirect } from "@/components/studio/StudioRedirect";
-import clsx from "clsx";
 
 import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
@@ -52,7 +51,7 @@ const homeLinks = [
     href: "/members",
     label: "Members",
     title: "기수별 학회원 네트워크",
-    description: "활동 중인 학회원과 AIKU를 거쳐간 멤버들의 프로필과 연결 링크를 정리합니다.",
+    description: "활동 중인 학회원과 AIKU를 거쳐간 학회원의 프로필과 연결 링크를 정리합니다.",
   },
   {
     href: "/contact",

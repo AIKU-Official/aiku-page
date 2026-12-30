@@ -44,6 +44,8 @@ export type MemberAccount = {
   root: boolean;
   /** Works on the recruiting (/recruiting). */
   recruiting: boolean;
+  /** When the three above were last read (0: not yet); what else depends on rights is asked again when it changes. */
+  rightsAt: number;
 };
 
 const toAccount = (user: User): MemberAccount => {
@@ -62,6 +64,7 @@ const toAccount = (user: User): MemberAccount => {
     admin: false,
     root: false,
     recruiting: false,
+    rightsAt: 0,
   };
 };
 
@@ -111,6 +114,8 @@ type AccountState = MemberAccount | null | undefined;
 // One shared watcher, so every component sees a sign-in or sign-out at once.
 let state: AccountState;
 let started = false;
+// The newest reading of the account; an older one that ends later is dropped.
+let latest = 0;
 const listeners = new Set<() => void>();
 
 const publish = (next: AccountState) => {
@@ -125,16 +130,34 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+/**
+ * Reads who the account belongs to, then their rights. Until those are there the same
+ * member keeps the ones they had, so a page open in the tab does not lose them meanwhile.
+ */
+async function readAccount(base: MemberAccount, accessToken: string) {
+  const turn = ++latest;
+  const membership = await loadMembership();
+  if (turn !== latest) return;
+  const same = state?.member && state.member.id === membership.member?.id ? state : base;
+  const { admin, root, recruiting, rightsAt } = same;
+  publish({ ...withMembership(base, membership), admin, root, recruiting, rightsAt });
+  if (!membership.member) return;
+  // The server renews the member's file pass and, for admins (roots, current 회장 and
+  // 부회장), sets or clears the admin session; the account learns whether it is one.
+  const { syncAdminSession } = await import("@/actions/auth");
+  const rights = await syncAdminSession(accessToken);
+  if (turn === latest && state) publish({ ...state, ...rights, rightsAt: Date.now() });
+}
+
 /** Starts following the member session. Downloads the Supabase client, so call it only when needed. */
 export function watchMemberAccount() {
   if (started) return;
   started = true;
   publish(undefined);
   void import("@/lib/supabase/auth-client").then(({ getAuthClient }) => {
-    let latest = 0;
     getAuthClient().auth.onAuthStateChange((_event, session) => {
-      const turn = ++latest;
       if (!session) {
+        latest++;
         // Signed out: the admin session and the file pass go with the member session.
         if (state?.member)
           void import("@/actions/auth").then(({ clearSessions }) => clearSessions());
@@ -144,28 +167,17 @@ export function watchMemberAccount() {
       const base = toAccount(session.user);
       // Supabase forbids awaiting its own calls inside this callback, so the
       // membership lookup runs right after it returns.
-      setTimeout(async () => {
-        const membership = await loadMembership();
-        if (turn !== latest) return;
-        const account = withMembership(base, membership);
-        publish(account);
-        // The server renews the member's file pass and, for admins (roots, current 회장 and
-        // 부회장), sets or clears the admin session; the account learns whether it is one.
-        if (account.member) {
-          const { syncAdminSession } = await import("@/actions/auth");
-          const rights = await syncAdminSession(session.access_token);
-          if (turn === latest && state) publish({ ...state, ...rights });
-        }
-      }, 0);
+      setTimeout(() => void readAccount(base, session.access_token), 0);
     });
   });
 }
 
-/** Re-reads the membership after it changed, e.g. right after sign-up links the account. */
+/** Re-reads the member and their rights after either changed, e.g. right after sign-up links the account. */
 export async function refreshMemberAccount() {
   if (!state) return;
-  const membership = await loadMembership();
-  if (state) publish(withMembership(state, membership));
+  const { getAuthClient } = await import("@/lib/supabase/auth-client");
+  const { data } = await getAuthClient().auth.getSession();
+  if (state && data.session) await readAccount(state, data.session.access_token);
 }
 
 /**

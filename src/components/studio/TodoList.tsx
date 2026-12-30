@@ -3,8 +3,9 @@
 import { useState } from "react";
 
 import { getMyTodos, getProgramSession } from "@/actions/studio";
-import { RoundButton } from "@/components/studio/RoundButton";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { useTalkUpload } from "@/components/studio/TalkUpload";
+import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { UploadIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
@@ -73,14 +74,12 @@ export function TodoList({
       <h2 id="studio-todo" className="flex items-baseline gap-2 text-heading text-ink">
         TODO
         {todos.length > 0 && (
-          <span className="font-semibold text-body text-muted tabular-nums">{todos.length}</span>
+          <span className="font-semibold text-muted tabular-nums">{todos.length}</span>
         )}
       </h2>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {todos.length === 0 ? (
-        <p className="rounded-card border border-line bg-surface px-5 py-4 text-small text-muted max-sm:px-4">
-          현재 할 일이 없습니다.
-        </p>
+        <EmptyNotice compact>현재 할 일이 없습니다.</EmptyNotice>
       ) : (
         <ul className="divide-y divide-line rounded-card border border-line bg-surface">
           {todos.map((todo) => {
@@ -122,7 +121,7 @@ export function TodoList({
                       disabled={opening !== null}
                     >
                       <UploadIcon className="size-4" />
-                      {opening === todo.talk ? "여는 중…" : "업로드"}
+                      {opening === todo.talk ? "불러오는 중…" : "업로드"}
                     </RoundButton>
                   ) : page ? (
                     <RoundButton href={page}>보기</RoundButton>

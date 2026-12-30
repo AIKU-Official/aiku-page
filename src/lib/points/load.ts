@@ -5,8 +5,12 @@ import { unwrap } from "@/lib/actions/admin-action";
 import type { SeasonTerm } from "@/lib/seasons/name";
 import { pointsPeriod } from "@/lib/seasons/name";
 import { createAdminClient } from "@/lib/supabase/admin-client";
+import { allRows } from "@/lib/supabase/all-rows";
 
 import { type SeasonRow } from "./period";
+import { RETAKE_THRESHOLD } from "./rules";
+
+export { RETAKE_THRESHOLD } from "./rules";
 
 /** A stored season with its last day too, as the list of seasons shows it. */
 export type SeasonDays = SeasonRow & { endsOn: string };
@@ -35,8 +39,6 @@ export type MemberPoints = {
   generation: string;
   points: Omit<ActivitySemester, "sessions">;
 };
-
-export const RETAKE_THRESHOLD = -5;
 
 export const totalOf = (entries: readonly PointEntry[]) =>
   Math.round(entries.reduce((sum, entry) => sum + entry.points, 0) * 10) / 10;
@@ -81,27 +83,19 @@ export async function loadPoints(period: { key: string; label: string }): Promis
     .sort((a, b) => a.points.total - b.points.total);
 }
 
-/** The period's entries, a thousand at a time: more than that do not come in one answer. */
-async function readEntries(db: ReturnType<typeof createAdminClient>, seasons: string[]) {
-  const size = 1000;
-  const all = [];
-  for (let from = 0; ; from += size) {
-    const rows =
-      unwrap(
-        await db
-          .from("member_point_entries")
-          .select("member_id, held_on, title, label, points, event_id")
-          .in("season_id", seasons)
-          .order("member_id")
-          .order("held_on")
-          .order("label")
-          .order("title")
-          .range(from, from + size - 1),
-      ) ?? [];
-    all.push(...rows);
-    if (rows.length < size) return all;
-  }
-}
+/** The period's entries, in an order that is the same each time (allRows). */
+const readEntries = (db: ReturnType<typeof createAdminClient>, seasons: string[]) =>
+  allRows((from, to) =>
+    db
+      .from("member_point_entries")
+      .select("member_id, held_on, title, label, points, event_id")
+      .in("season_id", seasons)
+      .order("member_id")
+      .order("held_on")
+      .order("label")
+      .order("title")
+      .range(from, to),
+  );
 
 /** A row of member_point_entries as the panel shows it. */
 export const toEntry = (row: {

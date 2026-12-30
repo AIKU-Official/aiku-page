@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import {
-  Checkbox,
+  CheckboxField,
   controlClassName,
   SelectField,
   TextAreaField,
@@ -14,6 +14,7 @@ import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { changedArgs, filledArgs, NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import { RankPill, RANKS, type Rank } from "@/components/ui/ranks";
@@ -21,6 +22,7 @@ import { awardSteps, type AwardsDraft, type AwardTeam } from "@/lib/aikuthons/aw
 import { peopleArgs, samePeople, storedPerson, type Person } from "@/lib/members/people";
 import { runOp } from "@/lib/ops/client";
 import { useToday } from "@/lib/studio/use-today";
+import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import { objectParticle } from "@/lib/ui/korean";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 
@@ -153,7 +155,7 @@ function goesWith({ awards, organizers }: StoredAikuthon) {
     organizers.length ? `운영진 ${organizers.length}명` : null,
   ].filter(Boolean);
   return records.length
-    ? `${records.join(", ")}의 기록도 함께 삭제되고, 회원 프로필에서도 삭제됩니다.`
+    ? `${records.join(", ")}의 기록도 함께 삭제되고, 학회원 프로필에서도 삭제됩니다.`
     : "수상팀과 운영진 기록이 없는 대회입니다.";
 }
 
@@ -315,9 +317,11 @@ export function AikuthonEditor({
                 value={now.kind}
                 onChange={(change) => set({ kind: change.target.value })}
               >
-                <option value="edition">AIKUTHON</option>
-                <option value="juniorthon">JUNIORTHON</option>
-                <option value="joint">협업 대회</option>
+                {Object.entries(AIKUTHON_KINDS).map(([kind, { label }]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
               </SelectField>
               {text("edition", now.kind === "edition" ? "회차" : "회차 (선택)", {
                 type: "number",
@@ -334,13 +338,11 @@ export function AikuthonEditor({
                 ? null
                 : text("ends", "종료일 (선택)", { type: "date", min: now.starts })}
             </FieldPair>
-            <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">
-              <Checkbox
-                checked={now.monthOnly}
-                onChange={(change) => set({ monthOnly: change.target.checked })}
-              />
-              날짜 미상 (월까지만 표시)
-            </label>
+            <CheckboxField
+              label="날짜 미상 (월까지만 표시)"
+              checked={now.monthOnly}
+              onChange={(change) => set({ monthOnly: change.target.checked })}
+            />
             {text("venue", "장소")}
             <FieldPair>
               <SelectField
@@ -480,20 +482,19 @@ function Winners({
                     onChange={(people) => change(team.key, { people })}
                   />
                 </div>
-                <button
-                  type="button"
-                  aria-label={`${rank}등 ${team.name || "팀"} 제외`}
+                <IconButton
+                  label={`${rank}등 ${team.name || "팀"} 제외`}
                   title="제외"
+                  className="mt-1.5"
                   onClick={() =>
                     onChange({
                       ...awards,
                       teams: awards.teams.filter((other) => other.key !== team.key),
                     })
                   }
-                  className="mt-1.5 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-ink/6 hover:text-ink"
                 >
                   <CloseIcon className="size-4" />
-                </button>
+                </IconButton>
               </div>
             ))}
           </section>

@@ -23,6 +23,7 @@ import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { putUpload } from "@/lib/storage/keys";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { ONE_TALK_FILE, TALK_LIMITS } from "@/lib/studio/session-page";
+import { objectParticle } from "@/lib/ui/korean";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 import { isPhone } from "@/lib/ui/viewport";
 
@@ -98,19 +99,12 @@ const REQUIRED_LABELS: Record<Required, string> = {
   keywords: "키워드",
   files: "발표자료",
 };
-/** The same, with the object particle it takes when it ends the list. */
-const REQUIRED_OBJECTS: Record<Required, string> = {
-  title: "제목을",
-  keywords: "키워드를",
-  files: "발표자료를",
-};
 
 /** "제목, 키워드, 발표자료를", "제목을". */
-const missingList = (fields: Required[]) =>
-  [
-    ...fields.slice(0, -1).map((field) => REQUIRED_LABELS[field]),
-    REQUIRED_OBJECTS[fields.at(-1)!],
-  ].join(", ");
+const missingList = (fields: Required[]) => {
+  const names = fields.map((field) => REQUIRED_LABELS[field]).join(", ");
+  return names + objectParticle(names);
+};
 
 /** The fields still empty: a talk is saved with a title, a keyword and a PDF at least. */
 function missingOf(draft: TalkDraft, kept: number): Required[] {
@@ -139,7 +133,7 @@ async function uploadTalkFile(
     () => false,
   );
   if (!sent)
-    return { ok: false, message: `${file.name}을 업로드하지 못했습니다. 다시 시도해 주세요.` };
+    return { ok: false, message: `${file.name} 파일을 업로드하지 못했습니다. 다시 시도해 주세요.` };
   return addMyTalkFile({
     accessToken,
     talkId,

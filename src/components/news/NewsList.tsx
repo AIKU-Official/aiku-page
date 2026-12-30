@@ -10,7 +10,7 @@ import type { NewsItem } from "@/lib/types";
 
 const kindToneClassName: Record<NewsKind, string | undefined> = {
   paper: "bg-green-100 text-green-800",
-  award: "bg-amber-100 text-amber-800",
+  award: "bg-green-500 text-aiku-black",
   notice: undefined,
 };
 

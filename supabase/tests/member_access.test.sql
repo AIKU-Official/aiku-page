@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(23);
+select plan(28);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -75,12 +75,20 @@ select throws_ok($$ select pg_temp.transfer('e1', '{"member":"테스트회원"}'
 select throws_ok($$ select pg_temp.transfer('e1', '{"member":"테스트회장","dry_run":true}') $$, 'AK001', 'OPS_DRY_RUN',
   'a dry run is raised as OPS_DRY_RUN');
 select is(public.member_access_level('00000000-0000-4000-8000-0000000000e1'), 'root', 'and hands nothing over');
-select is(pg_temp.transfer('e1', '{"member":"테스트회장"}') ->> 'your_level', 'member',
-  'a transfer says what the one who gave it is now');
+select is(pg_temp.transfer('e1', '{"member":"테스트회장"}') - 'from' - 'to',
+  '{"your_level": "member", "tables": ["members"], "dry_run": false}'::jsonb,
+  'a transfer says what the one who gave it is now, and has the pages that name people rebuilt');
 select results_eq($$ select member_id from access.roots $$,
   $$ values ('00000000-0000-4000-8000-0000000000e2'::uuid) $$, 'there is one root as before, the new one');
 select throws_ok($$ select pg_temp.transfer('e1', '{"member":"테스트회장"}') $$, '42501', null,
   'the former root cannot do it again');
+
+-- The root's sign on the Members page, read by the site's server alone.
+select results_eq($$ select public.root_member_ids() $$,
+  $$ values ('00000000-0000-4000-8000-0000000000e2'::uuid) $$, 'root_member_ids gives the root');
+select ok(not has_function_privilege(r, 'public.root_member_ids()', 'EXECUTE'), r || ' may not ask who the root is')
+from unnest(array['anon', 'authenticated', 'aiku_agent']) as r;
+select ok(has_function_privilege('service_role', 'public.root_member_ids()', 'EXECUTE'), 'the site''s server may');
 
 select * from finish();
 rollback;

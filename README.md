@@ -144,8 +144,8 @@ admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 �
 - **가져오기 스크립트**(`scripts/`)는 키 기준으로 갱신하므로 재실행해도 중복이 발생하지 않습니다. 기본 동작은 dry run이며 `--apply`를 지정해야 반영합니다. 원본 데이터에는 개인정보가 포함되므로 `data/`에 보관하고 git에 커밋하지 않습니다.
 
 ```bash
-python3 scripts/import-notion-projects.py .env.local            # dry run
-python3 scripts/import-notion-projects.py .env.local --apply    # 실제 반영
+python3 scripts/import-aikuthons.py .env.local            # dry run
+python3 scripts/import-aikuthons.py .env.local --apply    # 실제 반영
 ```
 
 ## 권한
@@ -246,7 +246,7 @@ MCP 서버(`tools/aiku-mcp`)는 별도의 Vercel 프로젝트로, 도메인 `mcp
   - Vercel, Supabase, Cloudflare 공식 계정 로그인 정보와 2단계 인증 복구 코드
   - 도메인 `aiku.kr` 계정 (2027년 12월 20일 만료, 갱신 필요)
   - 이 정보들은 운영진 공유 드라이브에 보관하고, 레포에는 절대 넣지 않습니다.
-- **관리자 인계:** 리크루팅 페이지에서 차기 기수의 직책을 미리 지정하면 새 기수가 추가될 때 자동으로 적용됩니다. 지정하지 않은 경우 새 기수의 회장·부회장을 운영자 페이지의 회원에서 직책으로 등록하면 운영자 권한이 부여됩니다. 루트 권한은 자동으로 이전되지 않으므로, 루트가 같은 화면의 권한 항목에서 직접 이전합니다. 모든 관리자 세션을 종료하려면 Vercel에서 `SESSION_SECRET`을 새 값으로 바꾸고 재배포합니다.
+- **관리자 인계:** 차기 기수의 직책은 `aiku positions set --generation <차기 기수>` 명령으로 미리 지정하며, 새 기수가 추가될 때 자동으로 적용됩니다. 권한은 차기 기수의 첫 시즌 시작일에 전환되고, 날짜는 `aiku generations handover`로 변경할 수 있습니다. 지정하지 않은 경우 새 기수의 회장·부회장을 운영자 페이지의 회원에서 직책으로 등록하면 운영자 권한이 부여됩니다. 루트 권한은 자동으로 이전되지 않으므로, 루트가 같은 화면의 권한 항목에서 직접 이전합니다. 모든 관리자 세션을 종료하려면 Vercel에서 `SESSION_SECRET`을 새 값으로 바꾸고 재배포합니다.
 - **Supabase 무료 플랜:** 약 7일간 DB 활동이 없으면 일시정지됩니다. keepalive cron이 이를 방지하므로 `CRON_SECRET` 설정을 확인합니다.
 - **백업과 파일 정리:** GitHub Actions가 매주 운영 DB를 비공개 R2 버킷 `aiku-backups`에 백업하고(`backup.yml`), 매일 참조되지 않는 파일을 삭제합니다(`storage-gc.yml`). 실패 알림을 받으면 Actions 탭에서 로그를 확인합니다.
 - **스키마 변경:**

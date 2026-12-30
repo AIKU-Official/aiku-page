@@ -2,13 +2,14 @@
 
 import clsx from "clsx";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { getStudioHome, type StudioHome as StudioHomeData } from "@/actions/studio";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
 import { dashboardLabel, programHref, PROGRAMS } from "@/lib/studio/programs";
-import { todayInKorea } from "@/lib/studio/timeline";
+import { useToday } from "@/lib/studio/use-today";
 
 import { StudioGate } from "./StudioGate";
 import { StudioTimeline } from "./StudioTimeline";
@@ -28,7 +29,14 @@ export function StudioHome() {
 
 function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promise<void> }) {
   const { season, events, programs, runs, projects } = data;
-  const today = todayInKorea();
+  const today = useToday();
+  // What is on it depends on the day: read again when the page is open past midnight.
+  const day = useRef(today);
+  useEffect(() => {
+    if (day.current === today) return;
+    day.current = today;
+    void reload();
+  }, [today, reload]);
 
   // Each program in its newest season with sessions, which its page opens on:
   // Momentum runs in the breaks, so that is not always today's season.

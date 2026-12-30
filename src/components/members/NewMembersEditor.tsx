@@ -141,7 +141,7 @@ export function NewMembersEditor({
       <TextField
         label="학과 (선택)"
         value={department}
-        placeholder="모두에게 같은 학과로 들어갑니다"
+        placeholder="일괄 적용할 학과"
         onChange={(event) => setDepartment(event.target.value)}
       />
     </EditorPeek>

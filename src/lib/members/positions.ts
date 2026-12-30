@@ -22,6 +22,10 @@ export type PositionTitle = (typeof POSITION_TITLES)[number];
 /** "기획부장" → "기획부". */
 export const departmentOf = (head: DepartmentHead) => head.slice(0, -1);
 
+/** Whether a title is a department head's, worn as an icon beside the name and not as a pill. */
+export const isDepartmentHead = (title: string): title is DepartmentHead =>
+  (DEPARTMENT_HEADS as readonly string[]).includes(title);
+
 /** The titles the roster, profiles and name cards write out, as a pill. */
 export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
 
@@ -30,8 +34,8 @@ export type PositionInput = {
   generation: string;
   title: PositionTitle;
 };
-/** A position held: the generation it was in, and the title. */
-export type HeldPosition = PositionInput;
+/** A department headed: the generation it was in, and the title. */
+export type HeldPosition = { generation: string; title: DepartmentHead };
 
 /** A `member_positions` row joined with its generation's name. */
 export type PositionRow = { title: string; generations: { name: string } };
@@ -75,10 +79,10 @@ const byGenerationThenTitle = (a: PositionRow, b: PositionRow) =>
   generationNumber(a.generations.name) - generationNumber(b.generations.name) ||
   titleRank(a.title) - titleRank(b.title);
 
-/** The departments a member heads or headed, earliest generation first, for `HeadSigns`. */
+/** The departments a member heads or headed, earliest generation first, for `MemberSigns`. */
 export function headPositions(rows: PositionRow[] | null | undefined): HeldPosition[] {
   return (rows ?? [])
-    .filter((row) => (DEPARTMENT_HEADS as readonly string[]).includes(row.title))
+    .filter((row) => isDepartmentHead(row.title))
     .sort(byGenerationThenTitle)
     .map((row) => ({ generation: row.generations.name, title: row.title as DepartmentHead }));
 }

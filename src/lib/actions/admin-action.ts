@@ -68,7 +68,7 @@ export async function adminAction<S extends z.ZodType, T = undefined>(
     return { ok: false, message: "로그인이 필요합니다." };
   }
   if (root && !session.root) {
-    return { ok: false, message: "루트 권한이 있는 회원만 할 수 있습니다." };
+    return { ok: false, message: "루트 권한이 있는 학회원만 할 수 있습니다." };
   }
 
   const parsed = schema.safeParse(input);

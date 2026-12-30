@@ -6,7 +6,7 @@ import { Section } from "@/components/layout/Section";
 
 export const metadata: Metadata = {
   title: "프로필",
-  description: "AIKU 회원 프로필 페이지입니다.",
+  description: "AIKU 학회원 프로필 페이지입니다.",
   robots: { index: false, follow: false },
 };
 

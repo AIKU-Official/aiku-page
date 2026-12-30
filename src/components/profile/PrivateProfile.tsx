@@ -1,6 +1,8 @@
 "use client";
 
 import { getProfileForViewer } from "@/actions/profile";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Loading } from "@/components/ui/Loading";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
 
@@ -13,7 +15,7 @@ import { ProfileContent } from "./ProfileContent";
  */
 export function PrivateProfile({ memberId }: { memberId: string }) {
   const account = useMemberAccount();
-  const [state, , reload] = useSignedInData(account?.admin ? memberId : null, () =>
+  const [state] = useSignedInData(account?.admin ? memberId : null, () =>
     getProfileForViewer(memberId),
   );
 
@@ -21,18 +23,17 @@ export function PrivateProfile({ memberId }: { memberId: string }) {
     return (
       <>
         <p className="mb-6 rounded-control bg-surface-soft px-4 py-3 text-small text-muted">
-          비공개 프로필입니다. 운영자에게만 보입니다.
+          비공개 프로필입니다. 본인과 운영자에게만 보입니다.
         </p>
-        <ProfileContent {...state.data} onSaved={() => void reload()} />
+        <ProfileContent {...state.data} />
       </>
     );
   }
   if (account?.admin && state.status === "loading") {
-    return (
-      <p role="status" className="py-16 text-center text-muted">
-        프로필을 불러오는 중입니다.
-      </p>
-    );
+    return <Loading className="py-16 text-center">프로필을 불러오는 중입니다…</Loading>;
+  }
+  if (account?.admin && state.status === "error") {
+    return <ErrorNotice>{state.message}</ErrorNotice>;
   }
   return <p className="py-16 text-center text-muted">공개된 프로필이 없습니다.</p>;
 }

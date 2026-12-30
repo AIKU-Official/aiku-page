@@ -36,3 +36,33 @@ jobs:
               echo "::warning title=$name is behind::$name is pinned at $pinned but its main is at $latest. Commit the new pointer in aiku-page."
             fi
           '
+
+  # The database's functions and their pgTAP tests, on an empty local stack: the
+  # migrations from the first, then supabase/tests with their made-up people. Only
+  # when something they depend on changed, for the stack takes a while to start.
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: See whether the database changed
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A base that is not here (a new branch, a forced push) runs the tests.
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+            git diff --quiet "$BASE" HEAD -- supabase .github/workflows/ci.yml; then
+            echo "database=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "database=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: supabase/setup-cli@v1
+        if: steps.changed.outputs.database == 'true'
+        with:
+          version: 2.117.0
+      - if: steps.changed.outputs.database == 'true'
+        run: supabase db start
+      - if: steps.changed.outputs.database == 'true'
+        run: supabase test db

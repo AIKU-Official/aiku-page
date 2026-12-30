@@ -7,8 +7,8 @@ import { Section } from "@/components/layout/Section";
 import { PrivateProfile } from "@/components/profile/PrivateProfile";
 import { ProfileContent } from "@/components/profile/ProfileContent";
 
-// Refreshed when the member saves their profile; hourly as a safety net.
-export const revalidate = 3600;
+// Read afresh on every visit: a profile shows projects, papers and talks from many tables.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/members/[id]">): Promise<Metadata> {
   const id = (await params).id;
@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: PageProps<"/members/[id]">): 
   return result.ok
     ? {
         title: result.data.subject.name,
-        description: result.data.profile.headline || `AIKU ${result.data.subject.generation} 회원`,
+        description:
+          result.data.profile.headline || `AIKU ${result.data.subject.generation} 학회원`,
         alternates: { canonical: `/members/${id}` },
       }
     : { title: "프로필" };
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/members/[id]">): 
 /**
  * A member's profile on its own page: where phones open a member card, and the
  * panel's expand control leads. A private profile shows only to admins, who
- * load it in the browser; the static page itself never contains it.
+ * load it in the browser; the page as it is sent never contains it.
  */
 export default async function MemberProfilePage({ params }: PageProps<"/members/[id]">) {
   const { id } = await params;

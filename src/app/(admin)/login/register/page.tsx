@@ -20,7 +20,7 @@ export default async function RegisterPage() {
       <PageHero
         eyebrow="Sign up"
         title="회원 등록"
-        lead="로그인한 계정을 AIKU 회원 명단과 연결합니다. 로그인 방법마다 최초 1회만 진행합니다."
+        lead="로그인한 계정을 AIKU 학회원 명단과 연결합니다. 로그인 방법마다 최초 1회만 진행합니다."
       />
       <Section>
         <div className="site-container grid justify-items-center">

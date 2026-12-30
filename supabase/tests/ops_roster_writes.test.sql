@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(48);
+select plan(52);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -40,6 +40,8 @@ from (values
 join public.generations g on g.name = x.generation;
 
 insert into access.roots (member_id) values ('00000000-0000-4000-8000-0000000000b6');
+insert into public.member_access_grants (member_id, level, generation_number)
+values ('00000000-0000-4000-8000-0000000000b7', 'recruiting', 99);
 
 -- Five Seminar sessions in 2098-2, all attended by the member who leaves.
 insert into public.activity_sessions (kind, title, held_on)
@@ -48,6 +50,14 @@ insert into public.attendance (session_id, member_id, status)
 select s.id, '00000000-0000-4000-8000-0000000000b7', 'present'
 from public.activity_sessions s
 where s.kind = 'seminar' and s.held_on between '2098-09-01' and '2098-12-31';
+
+-- And a mark from when 뒤풀이 still took attendance.
+update public.session_kinds set takes_attendance = true where code = 'afterparty';
+insert into public.activity_sessions (id, kind, title, held_on)
+values ('00000000-0000-4000-8000-0000000000c1', 'afterparty', '테스트 뒤풀이', '2098-10-01');
+insert into public.attendance (session_id, member_id, status)
+values ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b7', 'present');
+update public.session_kinds set takes_attendance = false where code = 'afterparty';
 
 -- A dry run's plan: the OPS_DRY_RUN error's detail, or null when the command did not raise it.
 create function pg_temp.dry_run(p_sql text)
@@ -161,7 +171,7 @@ select throws_ok($$ select ops.members_remove('00000000-0000-4000-8000-000000000
   '22023', 'OPS_INVALID_ARGS', 'a root member cannot be removed');
 select is(pg_temp.dry_run($$ select ops.members_remove('00000000-0000-4000-8000-0000000000b1',
     '{"members":"테스트탈회","dry_run":true}') $$) -> 'members' -> 0 -> 'deleted',
-  '{"account": false, "profile": false, "positions": 1, "attendance": 5, "point_entries": 0}'::jsonb,
+  '{"account": false, "profile": false, "positions": 1, "next_positions": 0, "access": 1, "attendance": 6, "point_entries": 0}'::jsonb,
   'the dry run counts what goes with the member');
 select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트탈회"}') ->> 'id',
   '00000000-0000-4000-8000-0000000000b7', 'the dry run removed nobody');
@@ -181,7 +191,15 @@ select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"�
   '[{"title": "부회장", "generation": "98기"}]'::jsonb, 'the member is back with their past title');
 select is(jsonb_array_length(ops.attendance_get('00000000-0000-4000-8000-0000000000b1',
     '{"member":"테스트탈회","season":"98-2"}') -> 'sessions'),
-  5, 'and with their attendance');
+  6, 'and with their attendance, that of a kind which no longer takes any too');
+select ok(exists (select 1 from jsonb_array_elements(ops.access_list('00000000-0000-4000-8000-0000000000b1', '{}') -> 'members') m
+    where m ->> 'name' = '테스트탈회'), 'and the rights given to them');
+select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트동명(98)"}') ->> 'id',
+  '00000000-0000-4000-8000-0000000000b5', 'members.get reads a name with its generation');
+select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트동명","generation":99}') ->> 'id',
+  '00000000-0000-4000-8000-0000000000b4', 'or the generation apart');
+select throws_ok($$ select ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트동명"}') $$,
+  'P0003', 'OPS_AMBIGUOUS', 'and neither when two share the name');
 
 -- ---------------------------------------------------------------------------
 -- positions

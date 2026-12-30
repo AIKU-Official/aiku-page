@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(55);
+select plan(61);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so only its officers are current.
@@ -40,6 +40,10 @@ from (values
 cross join public.generations g where g.name = '99기';
 
 insert into public.seasons (name) values ('2098-W'), ('2098-1'), ('2098-S'), ('2098-2');
+
+-- The day these commands are run on: the 98-1 Seminar's 7회 is over, its 8회 is to come.
+create or replace function ops.today() returns date language sql stable set search_path to ''
+as $$ select '2098-04-20'::date $$;
 
 -- A write's dry-run answer: the would-be result the database raised in DETAIL.
 create function pg_temp.dry_run(p_call text)
@@ -208,6 +212,25 @@ select is(pg_temp.mark(7, '테스트회원'), null, 'and makes none');
 select throws_ok($$ select pg_temp.run('attendance_set',
     '{"season":"98-1","kind":"seminar","number":3,"members":"테스트OB","status":"출석"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an OB member is refused');
+insert into results select 'did', pg_temp.run('sessions_add', '{"kind":"deepintodeep","dates":"2098-01-15","start_number":1}');
+select throws_ok($$ select pg_temp.run('attendance_set',
+    '{"season":"98-winter","kind":"deepintodeep","number":1,"members":"테스트선배","status":"excused_absent"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'and a 시니어 for DeepIntoDeep, which asks 주니어 only');
+select throws_ok($$ select pg_temp.run('attendance_set',
+    '{"season":"98-1","kind":"seminar","number":8,"members":"테스트회원","status":"present"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'nobody was present at a session still to come');
+select throws_ok($$ select pg_temp.run('attendance_set',
+    '{"season":"98-1","kind":"seminar","numbers":"7-8","members":"테스트회원","status":"late"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'nor when only one of the sessions is');
+select is((pg_temp.dry_run($$ pg_temp.run('attendance_set',
+    '{"season":"98-1","kind":"seminar","number":8,"members":"테스트회원","status":"excused_absent","dry_run":true}') $$)
+    ->> 'changed')::integer, 1, 'an excuse may be entered ahead');
+insert into results select 'party', pg_temp.run('sessions_add', '{"kind":"afterparty","dates":"2098-03-19","title":"뒤풀이"}');
+select throws_ok($$ select pg_temp.run('attendance_set', jsonb_build_object('session',
+    (select result -> 'sessions' -> 0 ->> 'id' from results where step = 'party'), 'members', '테스트회원', 'status', 'absent')) $$,
+  '22023', 'OPS_INVALID_ARGS', '뒤풀이 takes no attendance');
+select is(pg_temp.run('attendance_get', '{"member":"테스트회원(99)","season":"98-1"}') -> 'member' ->> 'name', '테스트회원',
+  'attendance.get reads a name with its generation');
 select throws_ok($$ select pg_temp.run('attendance_set',
     '{"season":"98-1","kind":"seminar","number":3,"members":"테스트회원","status":"조퇴"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an unknown status is refused');

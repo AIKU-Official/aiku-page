@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
 import { positionToneClassName } from "@/components/members/tones";
@@ -78,11 +78,14 @@ export function OrgChart({
             </Box>
           </div>
         ))}
-        <ul className="-mx-1.5 grid grid-cols-5 max-lg:-mx-1 max-sm:mx-0 max-sm:grid-cols-1">
+        <ul
+          style={{ "--columns": DEPARTMENT_HEADS.length } as CSSProperties}
+          className="-mx-1.5 grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] max-lg:-mx-1 max-sm:mx-0 max-sm:grid-cols-1"
+        >
           {DEPARTMENT_HEADS.map((title) => (
             <li
               key={title}
-              // `before` is the line along all five (on phones down them), `after` the one to this box.
+              // `before` is the line along all of them (on phones down them), `after` the one to this box.
               className={clsx(
                 "relative px-1.5 pt-6 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-line-strong first:before:left-1/2 last:before:right-1/2 max-lg:px-1",
                 "after:absolute after:top-0 after:left-1/2 after:h-6 after:w-px after:bg-line-strong",

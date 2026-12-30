@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PERSON_MEMBER_SELECT, POSITION_SELECT } from "@/lib/members/positions";
+import { rootMemberIds } from "@/lib/members/root";
 import type { NewsKind } from "@/lib/news/kinds";
 import type { RecruitmentNotice } from "@/lib/recruitment/phase";
 import { RECRUITMENT_SELECT, toRecruitment } from "@/lib/recruitment/row";
@@ -41,13 +42,16 @@ export async function getNews({
       data.map((row) => row.news_id),
     );
   }
-  const { data, error } = await query
-    .order("published_on", { ascending: false, nullsFirst: false })
-    .order("sort_order")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, roots] = await Promise.all([
+    query
+      .order("published_on", { ascending: false, nullsFirst: false })
+      .order("sort_order")
+      .order("created_at", { ascending: false }),
+    rootMemberIds(),
+  ]);
 
   if (error) fail("소식", error.message);
-  return (data ?? []).map(mapNews);
+  return (data ?? []).map((row) => mapNews(row, roots));
 }
 
 /**
@@ -72,30 +76,36 @@ export async function getRecruitment(): Promise<RecruitmentNotice> {
 }
 
 export async function getGenerations(): Promise<Generation[]> {
-  const { data, error } = await createPublicClient()
-    .from("generations")
-    .select(`id, name, members(*, member_profiles(is_public, avatar_path), ${POSITION_SELECT})`)
-    .order("sort_order")
-    .order("created_at")
-    .order("sort_order", { referencedTable: "members" })
-    .order("created_at", { referencedTable: "members" });
+  const [{ data, error }, roots] = await Promise.all([
+    createPublicClient()
+      .from("generations")
+      .select(`id, name, members(*, member_profiles(is_public, avatar_path), ${POSITION_SELECT})`)
+      .order("sort_order")
+      .order("created_at")
+      .order("sort_order", { referencedTable: "members" })
+      .order("created_at", { referencedTable: "members" }),
+    rootMemberIds(),
+  ]);
 
-  if (error) fail("멤버", error.message);
+  if (error) fail("학회원 명단", error.message);
   return (data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
-    members: row.members.map(mapMember),
+    members: row.members.map((member) => mapMember(member, roots)),
   }));
 }
 
 /** Every AIKUTHON with its awards and organizers, newest first. */
 export async function getAikuthons(): Promise<Aikuthon[]> {
-  const { data, error } = await createPublicClient()
+  const [{ data, error }, roots] = await Promise.all([
+    createPublicClient()
     .from("aikuthons")
     .select(
       `*, aikuthon_tags(sort_order, tags(name)), aikuthon_partners(name, role, sort_order), aikuthon_tracks(name, sort_order), aikuthon_awards(rank, prize, team_name, sort_order, aikuthon_award_members(name, sort_order, ${PERSON_MEMBER_SELECT})), aikuthon_organizers(name, sort_order, ${PERSON_MEMBER_SELECT})`,
     )
-    .order("starts_on", { ascending: false });
+    .order("starts_on", { ascending: false }),
+    rootMemberIds(),
+  ]);
   if (error) fail("AIKUTHON", error.message);
-  return (data ?? []).map(mapAikuthon);
+  return (data ?? []).map((row) => mapAikuthon(row, roots));
 }

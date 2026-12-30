@@ -14,7 +14,7 @@ import { todayInKorea } from "@/lib/studio/timeline";
 
 export const metadata: Metadata = {
   title: "운영자",
-  description: "AIKU를 운영하는 회장단의 페이지입니다.",
+  description: "AIKU 운영자를 위한 페이지입니다.",
 };
 
 /** What needs the officers now, each part leading to its own page. */

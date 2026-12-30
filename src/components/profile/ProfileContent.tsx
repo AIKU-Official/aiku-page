@@ -1,10 +1,7 @@
-import clsx from "clsx";
-import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { ManageMember } from "@/components/members/ManageMembers";
 import { MemberTags } from "@/components/members/MemberTags";
-import { HeadSigns } from "@/components/members/RoleSigns";
+import { MemberSigns } from "@/components/members/RoleSigns";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   GitHubIcon,
@@ -17,6 +14,7 @@ import { AchievementList } from "@/components/profile/AchievementList";
 import { LectureList } from "@/components/profile/LectureList";
 import { MainSection } from "@/components/profile/MainSection";
 import { ProjectList } from "@/components/profile/ProjectList";
+import { RecordList, RecordRow } from "@/components/profile/RecordRow";
 import { MyActivity } from "@/components/profile/MyActivity";
 import type {
   MemberProfile,
@@ -26,7 +24,7 @@ import type {
 } from "@/lib/members/profile";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import type { NewsItem } from "@/lib/types";
-import { pillClassName } from "@/components/ui/Pill";
+import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 
 function IconLink({
@@ -67,8 +65,6 @@ export function ProfileContent({
   awards = [],
   aikuthons = [],
   lectures = [],
-  onSaved,
-  onRemoved,
 }: {
   subject: ProfileSubject;
   profile: MemberProfile;
@@ -79,9 +75,6 @@ export function ProfileContent({
   aikuthons?: ProfileAikuthon[];
   /** DeepIntoDeep lectures given, from the session talk records. */
   lectures?: ProfileLecture[];
-  /** After the member was changed or taken off the roster here: a page that loaded this itself reads it again. */
-  onSaved?: () => void;
-  onRemoved?: () => void;
 }) {
   const links = [
     { href: profile.githubUrl, label: "GitHub", Icon: GitHubIcon },
@@ -101,16 +94,7 @@ export function ProfileContent({
           />
           <div className="grid gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-title">{subject.name}</h2>
-                <HeadSigns headOf={subject.headOf} />
-                <ManageMember
-                  id={subject.id}
-                  name={subject.name}
-                  onSaved={onSaved}
-                  onRemoved={onRemoved}
-                />
-              </div>
+              <h2 className="text-title">{subject.name}</h2>
               {subject.department ? (
                 <p className="mt-0.5 text-muted">{subject.department}</p>
               ) : null}
@@ -119,7 +103,9 @@ export function ProfileContent({
               position={subject.position}
               grade={subject.grade}
               generation={subject.generation}
-            />
+            >
+              <MemberSigns member={subject} />
+            </MemberTags>
           </div>
           <div className="grid gap-1">
             {profile.headline ? (
@@ -211,34 +197,24 @@ export function ProfileContent({
         {/* What was done in AIKU comes first, what was done outside it after. */}
         {aikuthons.length ? (
           <MainSection title="AIKUTHON">
-            <ul className="divide-y divide-soft-line border-y border-soft-line">
+            <RecordList>
               {aikuthons.map((entry) => (
-                <li key={`${entry.anchor} ${entry.part}`}>
-                  <Link
-                    href={`/aikuthon#${entry.anchor}`}
-                    className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-4"
-                  >
-                    <span className="w-16 shrink-0 text-small text-muted tabular-nums">
-                      {entry.month}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-ink underline-offset-4 group-hover:underline">
-                        {entry.event}
-                      </span>
-                      {entry.task ? (
-                        <span className="mt-0.5 block text-small text-muted">{entry.task}</span>
-                      ) : null}
-                    </span>
-                    {entry.part === "award" ? (
-                      <RankPill rank={entry.rank} prize={entry.prize} />
-                    ) : (
-                      // Neutral, like 팀장 on a project: a part taken, not a prize.
-                      <span className={clsx(pillClassName, "bg-surface-soft text-body")}>운영</span>
-                    )}
-                  </Link>
-                </li>
+                <RecordRow
+                  key={`${entry.anchor} ${entry.part}`}
+                  when={entry.month}
+                  title={entry.event}
+                  below={entry.task}
+                  href={`/aikuthon#${entry.anchor}`}
+                >
+                  {entry.part === "award" ? (
+                    <RankPill rank={entry.rank} prize={entry.prize} />
+                  ) : (
+                    // Neutral, like 팀장 on a project: a part taken, not a prize.
+                    <Pill>운영</Pill>
+                  )}
+                </RecordRow>
               ))}
-            </ul>
+            </RecordList>
           </MainSection>
         ) : null}
 

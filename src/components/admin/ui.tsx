@@ -1,6 +1,8 @@
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
+
 // Form building blocks for the admin screens (legacy .admin-form, .form-field,
 // .admin-status styles).
 
@@ -9,18 +11,22 @@ export const adminFormClassName = "card grid gap-5 p-7 max-sm:p-5";
 const controlSurface =
   "w-full min-h-11 rounded-control border border-line bg-surface px-3 py-2.5 leading-[1.45] text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 disabled:cursor-not-allowed disabled:bg-surface-soft";
 
+/** The ring of a field being typed in; for an input that is not one of the fields below, too. */
+export const focusRingClassName =
+  "transition-[border-color,box-shadow] focus:border-green-500 focus:shadow-(--shadow-focus) focus:outline-none";
+
 /** The look of every text input and text area; red while aria-invalid (a required field left empty). */
 export const controlClassName = clsx(
   controlSurface,
-  "focus:border-green-500 focus:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus:outline-none",
-  "aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_16%,transparent)]",
+  focusRingClassName,
+  "aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:shadow-(--shadow-focus-danger)",
 );
 
 /** The same look for a box around its own input (keywords), lit while that input has focus; red with data-invalid. */
 export const controlBoxClassName = clsx(
   controlSurface,
-  "focus-within:border-green-500 focus-within:shadow-[0_0_0_3px_rgb(33_208_129/0.14)]",
-  "data-invalid:border-danger data-invalid:focus-within:border-danger data-invalid:focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger)_16%,transparent)]",
+  "focus-within:border-green-500 focus-within:shadow-(--shadow-focus)",
+  "data-invalid:border-danger data-invalid:focus-within:border-danger data-invalid:focus-within:shadow-(--shadow-focus-danger)",
 );
 
 /** A field's label above its control. */
@@ -110,7 +116,7 @@ export function Checkbox({ className, ...props }: Omit<ComponentProps<"input">, 
     <span className={clsx("relative inline-flex size-[18px] shrink-0", className)}>
       <input
         type="checkbox"
-        className="peer size-full cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-surface transition-[background-color,border-color,box-shadow] checked:border-ink checked:bg-ink hover:border-ink/50 focus-visible:border-green-500 focus-visible:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-surface-soft"
+        className="peer size-full cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-surface transition-[background-color,border-color,box-shadow] checked:border-ink checked:bg-ink hover:border-ink/50 focus-visible:border-green-500 focus-visible:shadow-(--shadow-focus) focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-surface-soft"
         {...props}
       />
       <svg
@@ -129,29 +135,51 @@ export function Checkbox({ className, ...props }: Omit<ComponentProps<"input">, 
   );
 }
 
-/** Two equal columns that collapse to one below 980px (legacy .form-grid). */
-export function FormGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-1">{children}</div>;
+/** A checkbox with its words beside it; `hint` is a second, quieter line under them. */
+export function CheckboxField({
+  label,
+  hint,
+  className,
+  ...props
+}: Omit<ComponentProps<"input">, "type"> & { label: ReactNode; hint?: ReactNode }) {
+  return (
+    <label
+      className={clsx(
+        "flex w-fit cursor-pointer gap-2 text-small text-body has-disabled:cursor-not-allowed",
+        hint ? "items-start" : "items-center",
+        className,
+      )}
+    >
+      <Checkbox className={hint ? "mt-0.5" : undefined} {...props} />
+      <span>
+        {label}
+        {hint ? <span className="block text-muted">{hint}</span> : null}
+      </span>
+    </label>
+  );
 }
 
 export type StatusTone = "info" | "success" | "error";
 export type Status = { tone: StatusTone; message: string } | null;
 
-const toneClassName: Record<StatusTone, string> = {
+const toneClassName: Record<Exclude<StatusTone, "error">, string> = {
   info: "border-line bg-surface-soft text-muted",
   success: "border-green-500/30 bg-green-50 text-green-800",
-  error: "border-danger/22 bg-danger-soft text-danger",
 };
 
+/** How a form's action went; an error is said as everywhere else (ErrorNotice). */
 export function StatusMessage({ status, className }: { status: Status; className?: string }) {
   if (!status?.message) {
     return null;
   }
+  if (status.tone === "error") {
+    return <ErrorNotice className={className}>{status.message}</ErrorNotice>;
+  }
   return (
     <p
-      role={status.tone === "error" ? "alert" : "status"}
+      role="status"
       className={clsx(
-        "rounded-control border px-3.5 py-2.5 text-small",
+        "rounded-control border px-4 py-3 text-small",
         toneClassName[status.tone],
         className,
       )}
@@ -159,17 +187,4 @@ export function StatusMessage({ status, className }: { status: Status; className
       {status.message}
     </p>
   );
-}
-
-/** Grey note describing files already attached to the item being edited. */
-export function FileNote({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-control border border-line bg-surface-soft px-3.5 py-2.5 text-small text-muted">
-      {children}
-    </div>
-  );
-}
-
-export function AdminActions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-2.5">{children}</div>;
 }

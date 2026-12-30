@@ -56,7 +56,7 @@ export function ClientConsent({
         return (
           <ApprovalCard
             title={`${clientName}${subjectParticle(clientName)} 내 AIKU 계정으로 작업하도록 허용하시겠습니까?`}
-            lead={`허용하면 이 앱이 ${memberLabel} 회원의 권한으로 AIKU에서 작업할 수 있습니다.`}
+            lead={`허용하면 이 앱이 ${memberLabel} 학회원의 권한으로 AIKU에서 작업할 수 있습니다.`}
             rows={[
               ["앱", clientName],
               ["이동할 주소", redirectHost],

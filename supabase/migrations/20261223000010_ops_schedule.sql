@@ -120,7 +120,7 @@ as $$
   from slots
 $$;
 
--- One session as a line, "2027-01-14 | CV: 이찬, 김용주 | NLP: 박서연", to say what a
+-- One session as a line, "2027-01-14 | CV: 홍길동, 김철수 | NLP: 김영희", to say what a
 -- write changed.
 create function ops.schedule_line(p_session uuid)
 returns text
@@ -141,7 +141,7 @@ as $$
   from public.activity_sessions s where s.id = p_session
 $$;
 
--- Every session of a run by number, as a line: {"9": "2026-09-17 | 양수혁, 한주은"}.
+-- Every session of a run by number, as a line: {"9": "2026-09-17 | 홍길동, 김철수"}.
 create function ops.schedule_lines(p_run uuid)
 returns jsonb
 language sql
@@ -155,7 +155,7 @@ $$;
 /*
  * The rows of schedule.set, as a list of objects whichever way they were given:
  *   a list    [{"number": 1, "date": "2027-01-14", "track": "CV", "speakers": ["이찬"]}]
- *   a table   "1회 2027-01-14 | CV: 이찬, 김용주 | NLP: 박서연; 2회 | CV: 최윤수"
+ *   a table   "1회 2027-01-14 | CV: 홍길동, 김철수 | NLP: 김영희; 2회 | CV: 박민수"
  * In a table, lines end with ";" or a line break and cells are split by "|": the
  * first is the number and, if given, the day; the others are presenters, after
  * "track:" where the run has tracks. An empty cell ("2회 |") takes the presenters away.
@@ -241,7 +241,7 @@ as $$
   from public.session_talks t where t.id = p_talk
 $$;
 
--- "9회 양수혁" for messages.
+-- "9회 홍길동" for messages.
 create function ops.talk_label(p_talk uuid)
 returns text
 language sql

@@ -206,7 +206,7 @@ function AddTalk({
           }}
         >
           발표 목록에 본인 이름이 등록되며, 제목과 키워드, 발표자료를 입력할 수 있습니다. 잘못
-          추가한 경우 운영진에게 문의해 주세요.
+          추가한 경우 운영자에게 문의해 주세요.
           {session.tracks.length ? (
             <span className="mt-4 grid gap-2">
               <span className="text-small font-semibold text-ink">발표할 트랙</span>

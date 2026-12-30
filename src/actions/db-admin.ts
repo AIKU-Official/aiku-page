@@ -11,12 +11,11 @@ import type { Json, Row } from "@/lib/admin/schema-types";
 import { LABEL_COLUMNS, rowsHidden } from "@/lib/admin/table-policy";
 import { emailToLoginId } from "@/lib/auth/login-id";
 import { CONTENT_KINDS } from "@/lib/cache/content-paths";
+import { allRows } from "@/lib/supabase/all-rows";
 
 // Server side of the admin canvas and of the change history, both on /admin, for
 // roots only. Every action goes through adminAction, which checks the admin session
 // before anything runs.
-
-const MAX_ROWS = 2000;
 
 const tableSchema = z.string().regex(/^[a-z_]+$/, "표 이름이 올바르지 않습니다.");
 
@@ -31,13 +30,15 @@ export async function getTableRows(input: unknown): Promise<ActionResult<Row[]>>
   return adminAction({ schema: tableSchema, input, root: true }, async (name, db) => {
     const table = await knownTable(name);
     if (table.rowsHidden) return { message: "", data: [] };
-    let query = db
-      .from(name as never)
-      .select("*")
-      .limit(MAX_ROWS);
-    for (const column of table.primaryKey) query = query.order(column as never);
-    const rows = unwrap(await query) as Row[] | null;
-    return { message: "", data: rows ?? [] };
+    const rows = await allRows((from, to) => {
+      let query = db
+        .from(name as never)
+        .select("*")
+        .range(from, to);
+      for (const column of table.primaryKey) query = query.order(column as never);
+      return query;
+    });
+    return { message: "", data: rows as Row[] };
   });
 }
 
@@ -58,12 +59,14 @@ export async function getRowOptions(input: unknown): Promise<ActionResult<RowOpt
         table.columns.some((c) => c.name === candidate),
       );
       const columns = [...new Set([column, ...(label ? [label] : [])])].join(", ");
-      const rows = (unwrap(
-        await db
+      const rows = (await allRows((from, to) => {
+        let query = db
           .from(name as never)
           .select(columns)
-          .limit(MAX_ROWS),
-      ) ?? []) as Row[];
+          .range(from, to);
+        for (const key of table.primaryKey) query = query.order(key as never);
+        return query;
+      })) as Row[];
       const options = rows
         .map((row) => ({
           value: row[column] ?? null,
@@ -116,7 +119,7 @@ const DB_MESSAGES: { match: RegExp; message: (detail: string) => string }[] = [
   {
     match: /SESSION_NUMBER_REQUIRED/,
     message: () =>
-      "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 입력할 수 있습니다. OT나 개강총회 같은 행사는 일정에 행사로 등록해 주세요.",
+      "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 입력할 수 있습니다. OT나 개강총회 같은 행사는 Networking Day의 일정으로 등록해 주세요.",
   },
   {
     match: /SEASON_NAME_FORMAT/,
@@ -164,8 +167,18 @@ export async function commitChanges(input: unknown): Promise<ActionResult<{ appl
       });
       if (error) throwDbError(error);
 
+      // Not the login of someone who is a member now: their request was only tidied away.
+      const linked = new Set(
+        rejectedLogins.length
+          ? unwrap(await db.from("member_accounts").select("user_id").in("user_id", rejected))?.map(
+              (row) => row.user_id,
+            )
+          : [],
+      );
       for (const row of rejectedLogins) {
-        if (emailToLoginId(row.email)) await db.auth.admin.deleteUser(row.user_id);
+        if (emailToLoginId(row.email) && !linked.has(row.user_id)) {
+          await db.auth.admin.deleteUser(row.user_id);
+        }
       }
       const applied = Number((data as { applied: number }).applied);
       return { message: `${applied}건을 DB에 반영했습니다.`, data: { applied } };

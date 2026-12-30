@@ -5,10 +5,10 @@ import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/pos
 
 import { ActionError } from "@/lib/actions/admin-action";
 import { revalidateContent } from "@/lib/cache/content-paths";
+import { rosterGradeLabel } from "@/lib/members/roster-edits";
 import { oauthStore } from "@/lib/oauth/store";
 import { uploadsBucket } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
-import { MEMBER_GRADE_LABELS, type MemberGrade } from "@/lib/types";
 
 import { type ActorProfile, executeOperation, type GatewayDeps, type RunDeps } from "./gateway";
 import type { OperationName } from "./names";
@@ -66,10 +66,10 @@ async function actorProfile(memberId: string): Promise<ActorProfile> {
   ]);
   if (member.error) throw member.error;
   if (titles.error) throw titles.error;
-  const grade = member.data.grade as MemberGrade;
+  const { grade } = member.data;
   return {
     grade,
-    gradeLabel: MEMBER_GRADE_LABELS[grade] ?? grade,
+    gradeLabel: rosterGradeLabel(grade),
     positions: titles.data ?? [],
   };
 }

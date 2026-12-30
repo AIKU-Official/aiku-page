@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(17);
+select plan(19);
 
 delete from public.member_signup_requests where true;
 insert into public.generations (name) values ('99기');
@@ -75,9 +75,27 @@ select is(ops.signups_reject(pg_temp.f1(), '{"request":"00000000-0000-4000-8000-
     - 'tables' - 'rows_changed' - 'request', '{"dry_run": false, "login_removed": true}'::jsonb,
   'rejecting an AIKU ID says its login went too, and offers no batch');
 select is_empty($$ select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a2' $$, 'which frees the ID');
+create function pg_temp.undo_rejection() returns text language plpgsql as $$
+declare
+  detail text;
+begin
+  perform ops.history_undo(pg_temp.f1(), jsonb_build_object('batch',
+    (select id from public.admin_change_batches where summary = 'signups.reject: 테스트없음' order by created_at desc limit 1)));
+  return null;
+exception when others then
+  get stacked diagnostics detail = pg_exception_detail;
+  return sqlstate || ' ' || detail;
+end;
+$$;
+select is(pg_temp.undo_rejection(),
+  '22023 AIKU ID 가입 요청을 거절한 변경은 로그인 계정이 함께 삭제되어 되돌릴 수 없습니다.',
+  'so undoing the rejection is refused, and says why');
 select ok(ops.signups_reject(pg_temp.f1(), '{"request":"00000000-0000-4000-8000-0000000000a3"}') ->> 'login_removed' = 'false'
   and exists (select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a3'),
   'a Google or GitHub login is kept, for it may be used to ask again');
+delete from public.admin_change_batches where summary = 'signups.reject: 테스트없음'
+  and id in (select batch_id from public.admin_change_log where old_row ->> 'email' like '%@id.aiku-page.vercel.app');
+select is(pg_temp.undo_rejection(), null, 'so that rejection can be undone');
 
 select * from finish();
 rollback;

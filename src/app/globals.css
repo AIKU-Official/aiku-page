@@ -173,6 +173,20 @@
   --radius-control: 10px;
   --shadow-card: 0 1px 2px rgb(29 29 29 / 0.04);
   --shadow-raised: 0 1px 2px rgb(29 29 29 / 0.04), 0 16px 32px -12px rgb(29 29 29 / 0.14);
+  /*
+   * Used as `shadow-(--shadow-…)`, so that the dark theme's value is read: a card that
+   * opens, under the cursor; the header; a menu; a round button over a page; the
+   * thumb of a switch; a peek or dialog.
+   */
+  --shadow-lifted: 0 14px 36px rgb(29 29 29 / 0.09);
+  --shadow-header: 0 6px 24px rgb(29 29 29 / 0.06);
+  --shadow-menu: 0 12px 32px rgb(29 29 29 / 0.12);
+  --shadow-floating: 0 2px 10px rgb(29 29 29 / 0.14);
+  --shadow-thumb: 0 1px 3px rgb(29 29 29 / 0.14);
+  --shadow-dialog: 0 24px 60px rgb(29 29 29 / 0.2);
+  /* The ring around a field being typed in, and around one that was refused. */
+  --shadow-focus: 0 0 0 3px rgb(33 208 129 / 0.14);
+  --shadow-focus-danger: 0 0 0 3px rgb(157 42 42 / 0.16);
   --container-site: 1120px;
 
   /*
@@ -307,6 +321,14 @@
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-lifted: 0 14px 36px rgb(0 0 0 / 0.5);
+  --shadow-header: 0 6px 24px rgb(0 0 0 / 0.35);
+  --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.55);
+  --shadow-floating: 0 2px 10px rgb(0 0 0 / 0.5);
+  --shadow-thumb: 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 24px 60px rgb(0 0 0 / 0.65);
+  --shadow-focus: 0 0 0 3px rgb(33 208 129 / 0.24);
+  --shadow-focus-danger: 0 0 0 3px rgb(240 119 111 / 0.24);
 }
 
 @media (width < 981px) {

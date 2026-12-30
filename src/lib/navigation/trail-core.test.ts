@@ -12,7 +12,7 @@ const paths = (trail: Trail) => ({
 
 describe("trail", () => {
   it("goes back to the page a link was followed from, even when that page was seen before", () => {
-    // Members → 장서현 → 양자양자 → 장서현 (the teammate link on the project page)
+    // Members → 홍길동 → 양자양자 → 홍길동 (the teammate link on the project page)
     const trail = walk(
       ["reset", "/members"],
       ["push", "/members/jang"],

@@ -1,35 +1,83 @@
-import clsx from "clsx";
-import type { CSSProperties } from "react";
+"use client";
 
+import clsx from "clsx";
+import { useRouter } from "next/navigation";
+import type { CSSProperties, Ref } from "react";
+
+import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
+import { openableCardClassName } from "@/components/ui/openable-card";
+import { useCardPeek } from "@/components/ui/use-card-peek";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import type { Member } from "@/lib/types";
 
+import { MemberNameLine } from "./MemberNameLine";
 import { MemberTags } from "./MemberTags";
-import { HeadSigns } from "./RoleSigns";
 import { cardHoverBorderClassName, positionCardClassName } from "./tones";
 
-/** Directory entry laid out like a name card: picture on the left, name and tags beside it. */
+/**
+ * A member of the directory. The card unfolds into their profile when the viewer may see
+ * it (on phones its page opens), and the viewer's own leads to 내 프로필.
+ */
 export function MemberCard({
   member,
-  onOpen,
-  style,
+  own,
+  opens,
 }: {
   member: Member;
-  /** Called with the card element, which the profile panel opens out of. */
-  onOpen?: (card: HTMLElement) => void;
+  /** The viewer's own card. */
+  own: boolean;
+  /** The viewer may see the profile. */
+  opens: boolean;
+}) {
+  const router = useRouter();
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>(
+    `/members/${member.id}`,
+  );
+  return (
+    <>
+      <MemberFace
+        ref={card}
+        member={member}
+        onOpen={own ? () => router.push("/profile") : opens ? openCard : undefined}
+        // While open, the panel is this card: the original steps out of view.
+        className={open ? "invisible" : undefined}
+      />
+      {open ? (
+        <ProfileModal
+          memberId={member.id}
+          onClose={close}
+          origin={origin}
+          face={<MemberFace member={member} style={size ?? undefined} />}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The card itself, laid out like a name card: picture on the left, name and tags beside it. */
+function MemberFace({
+  ref,
+  member,
+  onOpen,
+  className,
+  style,
+}: {
+  ref?: Ref<HTMLElement>;
+  member: Member;
+  onOpen?: () => void;
+  className?: string;
   style?: CSSProperties;
 }) {
   return (
     <article
+      ref={ref}
       style={style}
       className={clsx(
         "relative flex items-center gap-3 card px-4 py-3.5 max-sm:gap-2.5 max-sm:p-3",
         member.position && positionCardClassName(member.position),
-        onOpen && [
-          "transition-[border-color,box-shadow] hover:shadow-[0_6px_20px_rgb(29_29_29/0.06)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
-          cardHoverBorderClassName(member.position),
-        ],
+        onOpen && [openableCardClassName, cardHoverBorderClassName(member.position)],
+        className,
       )}
     >
       <Avatar
@@ -38,34 +86,20 @@ export function MemberCard({
         className="size-12 text-[1.0625rem] max-sm:size-10 max-sm:text-[0.9375rem]"
       />
       <div className="grid min-w-0 flex-1 gap-1.5">
-        <h3 className="flex min-w-0 items-baseline text-[1rem] leading-[1.4] max-sm:flex-col max-sm:items-start max-sm:text-[0.9375rem]">
-          <span className="flex shrink-0 items-center gap-1">
+        <h3 className="min-w-0 text-[1rem] leading-[1.4] max-sm:text-[0.9375rem]">
+          <MemberNameLine member={member} stack>
             {onOpen ? (
               // The button's ::after covers the card, so the whole card opens the profile.
               <button
                 type="button"
-                onClick={(event) => {
-                  const card = event.currentTarget.closest("article");
-                  if (card) onOpen(card);
-                }}
+                onClick={onOpen}
                 aria-label={`${member.name} 프로필 보기`}
                 className="shrink-0 cursor-pointer font-[inherit] tracking-[inherit] after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
               >
                 {member.name}
               </button>
-            ) : (
-              <span className="shrink-0">{member.name}</span>
-            )}
-            <HeadSigns headOf={member.headOf} />
-          </span>
-          {member.department ? (
-            <span className="truncate text-small font-normal tracking-normal text-muted max-sm:max-w-full max-sm:text-[0.8125rem]">
-              <span aria-hidden="true" className="mx-1.5 text-line-strong max-sm:hidden">
-                ·
-              </span>
-              {member.department}
-            </span>
-          ) : null}
+            ) : null}
+          </MemberNameLine>
         </h3>
         <MemberTags position={member.position} grade={member.grade} />
       </div>

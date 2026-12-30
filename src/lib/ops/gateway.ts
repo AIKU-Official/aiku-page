@@ -33,7 +33,7 @@ export type RunDeps = GatewayDeps & {
   bucket: UploadBucket;
 };
 
-/** A member's grade (key and label, e.g. senior, 시니어) and titles in the newest generation. */
+/** A member's grade (key and label, e.g. senior, 시니어) and titles in the generation in office. */
 export type ActorProfile = { grade: string; gradeLabel: string; positions: string[] };
 
 export type GatewayContext = { origin: string; mcpResource?: string };

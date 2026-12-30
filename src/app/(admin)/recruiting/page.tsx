@@ -4,7 +4,7 @@ import { Recruiting } from "@/components/recruitment/Recruiting";
 
 export const metadata: Metadata = {
   title: "리크루팅",
-  description: "AIKU 리크루팅 일정과 접근 권한을 관리하는 페이지입니다.",
+  description: "AIKU 리크루팅 일정을 관리하는 페이지입니다.",
 };
 
 /** For whoever works on the recruiting. The page itself holds nothing; its data is read with their session. */

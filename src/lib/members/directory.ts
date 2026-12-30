@@ -67,7 +67,7 @@ export function directoryStatusText(
   totalCount: number,
 ): string {
   if (!totalCount) {
-    return "공개된 멤버가 없습니다.";
+    return "공개된 학회원이 없습니다.";
   }
   const scope =
     [
@@ -79,12 +79,12 @@ export function directoryStatusText(
   const query = filter.query.trim();
   if (query) {
     return visibleCount
-      ? `${scope} 멤버 중 "${query}" 검색 결과 ${visibleCount}명을 표시하고 있습니다.`
-      : `${scope} 멤버 중 "${query}"에 해당하는 멤버가 없습니다.`;
+      ? `${scope} 학회원 중 "${query}" 검색 결과 ${visibleCount}명을 표시하고 있습니다.`
+      : `${scope} 학회원 중 "${query}"에 해당하는 학회원이 없습니다.`;
   }
   return visibleCount
-    ? `${scope} 멤버 ${visibleCount}명을 표시하고 있습니다.`
-    : `${scope} 조건에 해당하는 멤버가 없습니다.`;
+    ? `${scope} 학회원 ${visibleCount}명을 표시하고 있습니다.`
+    : `${scope} 조건에 해당하는 학회원이 없습니다.`;
 }
 
 const GENERATION_HASH_PREFIX = "#generation-";

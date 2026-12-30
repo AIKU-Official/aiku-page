@@ -9,8 +9,10 @@ import { PeopleInput } from "@/components/edit/PeopleInput";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
 import { KeywordInput } from "@/components/ui/KeywordInput";
+import { Loading } from "@/components/ui/Loading";
 import { runOp } from "@/lib/ops/client";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import {
@@ -131,14 +133,11 @@ export function ScheduleEditor({
       title="일정표 전체 수정"
       about={`${season} ${label}`}
       width="max-w-[1240px]"
+      tall
       onSave={save}
       onClose={onClose}
     >
-      {!stored && !error ? (
-        <p role="status" className="text-muted">
-          일정표를 불러오는 중입니다…
-        </p>
-      ) : null}
+      {!stored && !error ? <Loading>일정표를 불러오는 중입니다…</Loading> : null}
       {stored ? (
         <>
           {tracked ? (
@@ -226,15 +225,14 @@ export function ScheduleEditor({
                     되돌리기
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    aria-label={`${row.number}회 삭제`}
+                  <IconButton
+                    label={`${row.number}회 삭제`}
                     title={`${row.number}회 삭제`}
+                    className="mt-1.5"
                     onClick={() => void askRemoval(row)}
-                    className="mt-1.5 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-ink/6 hover:text-ink"
                   >
                     <CloseIcon className="size-4" />
-                  </button>
+                  </IconButton>
                 )}
               </li>
             ))}

@@ -40,12 +40,15 @@ export const ACCESS_LABELS: Record<GivenAccess, string> = {
   recruiting: "리크루팅 권한",
 };
 
+/** How many generations behind the newest a member is made OB, as the database's trigger does (members_apply_ob_rule). */
+export const OB_AFTER_GENERATIONS = 2;
+
 /**
  * Whether a grade chosen for someone has to be pinned to stay: members two or
  * more generations behind the newest are made OB unless pinned, 활동 OB aside.
  */
 export const needsPin = (grade: string, generation: number, newest: number) =>
-  (grade === "junior" || grade === "senior") && newest - generation >= 2;
+  (grade === "junior" || grade === "senior") && newest - generation >= OB_AFTER_GENERATIONS;
 
 /** members.remove's plan for one member. */
 export type RemovalPlan = {

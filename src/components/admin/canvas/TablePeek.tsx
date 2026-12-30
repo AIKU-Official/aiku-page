@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Pager } from "@/components/admin/Pager";
 import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
+import { Loading } from "@/components/ui/Loading";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
 import {
   addRow,
@@ -100,6 +101,7 @@ export function TablePeek({
       onClose={onClose}
       blend="fade"
       expandable={false}
+      tall
       // Widens when a row is open, so the editor gets its own room on the right
       // instead of squeezing the rows.
       width={current ? "max-w-[1440px]" : "max-w-[960px]"}
@@ -147,9 +149,7 @@ export function TablePeek({
                 />
               </label>
               {rows === undefined ? (
-                <p role="status" className="py-10 text-center text-small text-muted">
-                  행을 불러오는 중입니다.
-                </p>
+                <Loading className="py-10 text-center text-small">행을 불러오는 중입니다…</Loading>
               ) : shown.length === 0 ? (
                 <p className="py-10 text-center text-small text-muted">
                   {query ? "검색 결과가 없습니다." : "등록된 행이 없습니다."}

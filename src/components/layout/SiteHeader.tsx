@@ -77,7 +77,7 @@ export function SiteHeader() {
         // would become the containing block of the fixed mobile menu and clip it.
         // The bottom line matches the footer's top line, so both panels meet the page the same way.
         // The shadow is always there, at the top of the page as well as after scrolling.
-        "sticky top-0 z-20 flex min-h-(--header-height) items-center justify-between gap-6 border-b border-soft-line header-gutter shadow-[0_6px_24px_rgb(29_29_29/0.06)] before:absolute before:inset-0 before:-z-10 before:bg-surface/85 before:backdrop-blur-md",
+        "sticky top-0 z-20 flex min-h-(--header-height) items-center justify-between gap-6 border-b border-soft-line header-gutter shadow-(--shadow-header) before:absolute before:inset-0 before:-z-10 before:bg-surface/85 before:backdrop-blur-md",
       )}
     >
       <Link

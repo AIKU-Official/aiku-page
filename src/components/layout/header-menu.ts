@@ -10,7 +10,7 @@ import type { NavItem } from "@/lib/site";
 
 /** The panel under the button on wide screens; a plain list in the phone menu. Its items stand a little apart. */
 export const headerMenuPanelClassName =
-  "grid gap-1 lg:absolute lg:top-[calc(100%+0.5rem)] lg:right-0 lg:w-44 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-1.5 lg:shadow-[0_12px_32px_rgb(29_29_29/0.1)]";
+  "grid gap-1 lg:absolute lg:top-[calc(100%+0.5rem)] lg:right-0 lg:w-44 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-1.5 lg:shadow-(--shadow-menu)";
 
 /** One item in the panel or the phone list. */
 export const headerMenuItemClassName =

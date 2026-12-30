@@ -8,6 +8,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { StickyFooter } from "@/components/ui/StickyFooter";
 
+import { UnsavedDialog } from "./UnsavedDialog";
+
 /** What a save or a delete came to: null when it went through, else why not, in Korean. */
 export type EditOutcome = string | null;
 
@@ -33,6 +35,7 @@ export function EditorPeek({
   title,
   about,
   width = "max-w-[640px]",
+  tall,
   words = {},
   onSave,
   confirm,
@@ -44,6 +47,8 @@ export function EditorPeek({
   /** What is being edited, under the title: "12회 · 7월 30일 (목)". */
   about?: string;
   width?: string;
+  /** As CenterPeek's: for an editor that loads what it edits. */
+  tall?: boolean;
   /** What the two buttons are called where they are not 저장 and 삭제: 승인, 거절. */
   words?: { save?: string; remove?: string };
   onSave: () => Promise<EditOutcome>;
@@ -93,6 +98,7 @@ export function EditorPeek({
       blend="focus"
       expandable={false}
       width={width}
+      tall={tall}
       alarm={alarm}
       closing={closing}
       hold={() => {
@@ -157,18 +163,14 @@ export function EditorPeek({
         </StickyFooter>
       </form>
       {leaving ? (
-        <ConfirmDialog
-          title="저장하지 않고 닫으시겠습니까?"
-          confirmLabel="닫기"
-          tone="danger"
-          onCancel={() => setLeaving(false)}
-          onConfirm={() => {
+        <UnsavedDialog
+          leave="닫기"
+          onStay={() => setLeaving(false)}
+          onLeave={() => {
             setLeaving(false);
             setClosing(true);
           }}
-        >
-          변경한 내용이 저장되지 않습니다.
-        </ConfirmDialog>
+        />
       ) : null}
       {asking && asked ? (
         <ConfirmDialog

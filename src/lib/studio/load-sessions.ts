@@ -1,12 +1,13 @@
 import "server-only";
 
-import { unwrap } from "@/lib/actions/admin-action";
 import { mapPersonMember, onRoster } from "@/lib/data/mappers";
 import { PERSON_MEMBER_SELECT } from "@/lib/members/positions";
+import { rootMemberIds } from "@/lib/members/root";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { presentersWrite } from "@/lib/studio/session-page";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import type { ProjectPerson } from "@/lib/types";
+import { allRows } from "@/lib/supabase/all-rows";
 
 // A program's sessions with their talks, as the Dashboard shows them. The
 // Server Actions that read and change sessions all answer in this shape.
@@ -74,9 +75,19 @@ export async function loadProgramSessions(
   viewer: string,
   id?: string,
 ): Promise<ProgramSession[]> {
-  let query = db.from("activity_sessions").select(SESSION_SELECT).eq("kind", PROGRAMS[slug].kind);
-  if (id) query = query.eq("id", id);
-  const rows = unwrap(await query.order("held_on", { ascending: false })) ?? [];
+  const [rows, roots] = await Promise.all([
+    allRows((from, to) => {
+      const query = db
+        .from("activity_sessions")
+        .select(SESSION_SELECT)
+        .eq("kind", PROGRAMS[slug].kind);
+      return (id ? query.eq("id", id) : query)
+        .order("held_on", { ascending: false })
+        .order("id")
+        .range(from, to);
+    }),
+    rootMemberIds(),
+  ]);
   return rows.map((row) => {
     const membersWrite = row.session_kinds.members_write;
     return {
@@ -98,7 +109,7 @@ export async function loadProgramSessions(
         speakers: bySort(onRoster(talk.session_talk_speakers)).map((speaker) => ({
           name: speaker.members?.name ?? speaker.name,
           role: "member" as const,
-          member: mapPersonMember(speaker.members),
+          member: mapPersonMember(speaker.members, roots),
         })),
         files: bySort(talk.session_talk_files).map(({ id, path, name, bytes }) => ({
           id,

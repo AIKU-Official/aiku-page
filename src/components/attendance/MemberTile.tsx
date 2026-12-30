@@ -145,7 +145,7 @@ export function MemberTile({
       {open ? (
         <div
           className={clsx(
-            "absolute grid w-56 gap-0.5 rounded-card border border-line bg-surface p-1.5 shadow-[0_12px_32px_rgb(29_29_29/0.14)]",
+            "absolute grid w-56 gap-0.5 rounded-card border border-line bg-surface p-1.5 shadow-(--shadow-menu)",
             place.left ? "left-0" : "right-0",
             place.up ? "bottom-[calc(100%+0.375rem)]" : "top-[calc(100%+0.375rem)]",
           )}

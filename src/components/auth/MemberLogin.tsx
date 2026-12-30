@@ -1,12 +1,15 @@
 "use client";
 
+import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
-import { Checkbox, StatusMessage, TextField, type Status } from "@/components/admin/ui";
+import { CheckboxField, StatusMessage, TextField, type Status } from "@/components/admin/ui";
+import { RegisterButton, registerStanding } from "@/components/auth/RegisterNotice";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { GitHubIcon, GoogleIcon } from "@/components/ui/icons";
+import { noticeCardClassName } from "@/components/ui/Notice";
 import { loginIdToEmail } from "@/lib/auth/login-id";
 import { isAdminPath, rememberReturnPath, returnTo } from "@/lib/auth/return-to";
 import { loadMembership, useMemberAccount } from "@/lib/auth/member";
@@ -101,7 +104,7 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
   };
 
   return (
-    <div className="grid w-full max-w-[520px] gap-5 card p-7 max-sm:p-5">
+    <div className={clsx(noticeCardClassName, "gap-5")}>
       {account ? (
         <>
           <div>
@@ -119,11 +122,11 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
           {account.member ? (
             <>
               <p className="text-small text-body">
-                {account.member.generation} {account.member.name} 회원으로 등록되어 있습니다.
+                {account.member.generation} {account.member.name} 학회원으로 등록되어 있습니다.
               </p>
               {adminNext && !admin ? (
                 <p className="text-small text-muted">
-                  이동하려던 페이지는 회장단과 관리자만 이용할 수 있습니다.
+                  이동하려던 페이지는 운영자만 이용할 수 있습니다.
                 </p>
               ) : next ? (
                 <ButtonLink href={next} variant="dark">
@@ -133,15 +136,9 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
             </>
           ) : (
             <div className="grid gap-3">
-              <p className="text-small text-body">
-                {account.pending
-                  ? "회원 등록 요청이 운영진의 승인을 기다리고 있습니다."
-                  : "아직 회원 명단과 연결되지 않은 계정입니다."}
-              </p>
+              <p className="text-small text-body">{registerStanding(account.pending)}</p>
               <div>
-                <ButtonLink href="/login/register" variant="dark" size="sm">
-                  회원 등록 {account.pending ? "다시 하기" : "계속하기"}
-                </ButtonLink>
+                <RegisterButton pending={account.pending} />
               </div>
             </div>
           )}
@@ -155,7 +152,7 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
           <div>
             <h2 className="text-subheading">회원 로그인</h2>
             <p className="mt-1 text-small text-muted">
-              Google, GitHub 또는 AIKU 아이디로 로그인합니다. 어느 것으로 로그인해도 같은 회원으로
+              Google, GitHub 또는 AIKU 아이디로 로그인합니다. 어느 것으로 로그인해도 같은 학회원으로
               연결됩니다.
             </p>
           </div>
@@ -177,13 +174,11 @@ export function MemberLogin({ error, next }: { error?: string; next?: string }) 
               required
               maxLength={72}
             />
-            <label className="flex w-fit cursor-pointer items-center gap-2 text-small text-body">
-              <Checkbox
-                checked={remember}
-                onChange={(event) => setRememberMember(event.target.checked)}
-              />
-              자동 로그인
-            </label>
+            <CheckboxField
+              label="자동 로그인"
+              checked={remember}
+              onChange={(event) => setRememberMember(event.target.checked)}
+            />
             <StatusMessage status={status} />
             <Button type="submit" variant="dark" disabled={pending || account === undefined}>
               {busy === "password" ? "로그인 중…" : "로그인"}

@@ -44,7 +44,7 @@ export function Recruiting() {
     <MemberGate
       load={loadRecruiting}
       loading="리크루팅을 불러오는 중입니다…"
-      signedOut="리크루팅 페이지는 로그인한 학회원 중 권한이 있는 회원만 이용할 수 있습니다."
+      signedOut="리크루팅 페이지는 로그인한 학회원 중 권한이 있는 경우에만 이용할 수 있습니다."
       refused={{
         text: "학회원으로 확인된 계정만 이용할 수 있습니다.",
         action: { href: "/login", label: "학회원 확인" },

@@ -6,7 +6,7 @@ import { SelectField } from "@/components/admin/ui";
 import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { forgetRoster } from "@/components/edit/PeopleInput";
-import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
+import { needsPin, ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
 import { runOp } from "@/lib/ops/client";
 
 import { GradeFields } from "./GradeFields";
@@ -24,7 +24,7 @@ export function GenerationEditor({
   onClose: () => void;
 }) {
   const [from, setFrom] = useState("");
-  const [to, setTo] = useState({ grade: "senior", pinned: newest - generation >= 2 });
+  const [to, setTo] = useState({ grade: "senior", pinned: needsPin("senior", generation, newest) });
 
   const save = async (): Promise<EditOutcome> => {
     if (from === to.grade) return "변경할 등급이 현재 등급과 같습니다.";

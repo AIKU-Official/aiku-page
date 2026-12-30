@@ -2,8 +2,6 @@
 
 import { randomBytes } from "node:crypto";
 
-import { revalidatePath } from "next/cache";
-
 import { unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
 import {
@@ -22,8 +20,10 @@ import {
   isObjectKeyOf,
   type SignedUpload,
 } from "@/lib/storage/keys";
+import { revalidateContent } from "@/lib/cache/content-paths";
 import { formatPositions, headPositions, POSITION_SELECT } from "@/lib/members/positions";
 import { getAdminSession } from "@/lib/auth/session";
+import { rootMemberIds } from "@/lib/members/root";
 import { signedInMember } from "@/lib/members/signed-in";
 import { removeObjects, signedUpload } from "@/lib/storage/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
@@ -59,15 +59,17 @@ const FAILED: ActionResult<never> = {
  * anyone, and projects are for members (getMemberProjects).
  */
 async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
-  const row = unwrap(
-    await db
+  const [found, roots] = await Promise.all([
+    db
       .from("members")
       .select(
         `id, name, department, grade, generations(name), member_profiles(*), ${POSITION_SELECT}`,
       )
       .eq("id", memberId)
       .maybeSingle(),
-  );
+    rootMemberIds(),
+  ]);
+  const row = unwrap(found);
   if (!row) return null;
 
   const EVENT = "aikuthons(id, edition, name, task_title, starts_on)";
@@ -141,6 +143,7 @@ async function loadPage(db: Db, memberId: string): Promise<ProfilePage | null> {
       grade: MEMBER_GRADES.includes(row.grade as MemberGrade) ? (row.grade as MemberGrade) : "ob",
       position: formatPositions(row.member_positions),
       headOf: headPositions(row.member_positions),
+      isRoot: roots.has(row.id),
     },
     profile: row.member_profiles ? mapProfile(row.member_profiles) : emptyProfile,
   };
@@ -287,9 +290,8 @@ export async function saveMyProfile(input: unknown): Promise<ActionResult<Profil
     if (previous?.avatar_path && previous.avatar_path !== nextAvatar) {
       await removeObjects([previous.avatar_path]);
     }
-    // The member page shows public profiles' links and opens them from the cards.
-    revalidatePath("/members");
-    revalidatePath(`/members/${memberId}`);
+    // Their name card is on every page that names people.
+    revalidateContent(["members"]);
 
     const page = await loadPage(db, memberId);
     return page ? { ok: true, message: "프로필을 저장했습니다.", data: page } : FAILED;

@@ -13,7 +13,7 @@
 --
 -- The tracks are read from the talks already stored; the three talks of
 -- 26-여름 Momentum 1회 that had none get their speakers' track that season
--- (최윤수 CV, 전성진 CV, 여승민 NLP, as in their other talks of the run).
+-- (CV, CV and NLP, as in their other talks of the run).
 --
 -- Who may read and write: like session_talks, only the server (secret key)
 -- reads and writes; members see tracks through the Dashboard.
@@ -146,9 +146,9 @@ create constraint trigger activity_sessions_track_check
 update public.session_talks x
 set track_tag_id = (select t.id from public.tags t where t.abbreviation = fix.track or t.name = fix.track limit 1)
 from (values
-  ('notion:665a7930-e09c-8300-885e-81dca30b24b8', 'CV'),  -- 최윤수, Mind the Gap
-  ('notion:02ea7930-e09c-83b6-b2d0-010f91c7871f', 'CV'),  -- 전성진, DiffFNO
-  ('notion:39fa7930-e09c-801e-87bd-ec9acd998247', 'NLP')  -- 여승민, StreamingLLM
+  ('notion:665a7930-e09c-8300-885e-81dca30b24b8', 'CV'),  -- Mind the Gap
+  ('notion:02ea7930-e09c-83b6-b2d0-010f91c7871f', 'CV'),  -- DiffFNO
+  ('notion:39fa7930-e09c-801e-87bd-ec9acd998247', 'NLP')  -- StreamingLLM
 ) as fix (source_key, track)
 where x.source_key = fix.source_key and x.track_tag_id is null;
 

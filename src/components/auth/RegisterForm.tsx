@@ -4,15 +4,12 @@ import clsx from "clsx";
 import { useState, type FormEvent } from "react";
 
 import { registerMember } from "@/actions/membership";
-import {
-  adminFormClassName,
-  SelectField,
-  StatusMessage,
-  TextField,
-  type Status,
-} from "@/components/admin/ui";
+import { adminFormClassName, StatusMessage, type Status } from "@/components/admin/ui";
+import { IdentityFields } from "@/components/auth/IdentityFields";
 import { MemberConfirmed } from "@/components/auth/MemberConfirmed";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Loading } from "@/components/ui/Loading";
+import { Notice } from "@/components/ui/Notice";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { getAuthClient } from "@/lib/supabase/auth-client";
 
@@ -25,23 +22,14 @@ export function RegisterForm({ generations }: { generations: string[] }) {
   const [linkedMessage, setLinkedMessage] = useState<string | null>(null);
 
   if (account === undefined) {
-    return (
-      <p role="status" className="text-muted">
-        계정을 확인 중입니다…
-      </p>
-    );
+    return <Loading>계정을 확인 중입니다…</Loading>;
   }
 
   if (account === null) {
     return (
-      <div className="grid w-full max-w-[520px] gap-4 card p-7 max-sm:p-5">
-        <p className="text-muted">회원 등록은 로그인한 뒤에 할 수 있습니다.</p>
-        <div>
-          <ButtonLink href="/login" variant="dark" size="sm">
-            로그인
-          </ButtonLink>
-        </div>
-      </div>
+      <Notice action={{ href: "/login", label: "로그인" }}>
+        회원 등록은 로그인한 뒤에 할 수 있습니다.
+      </Notice>
     );
   }
 
@@ -92,32 +80,12 @@ export function RegisterForm({ generations }: { generations: string[] }) {
         <h2 className="text-subheading">회원 등록</h2>
         <p className="mt-1 text-small text-muted">
           {providerName ? `${providerName} 계정으로는` : "이 계정으로는"} 처음 로그인하셨습니다.
-          아래 정보로 한 번 확인하면 기존 계정과 같은 회원으로 연결됩니다. 학번은 본인 확인에만
+          아래 정보로 한 번 확인하면 기존 계정과 같은 학회원으로 연결됩니다. 학번은 본인 확인에만
           쓰이고 공개되지 않습니다. 이미 가입한 계정으로 로그인해 프로필 수정의 로그인 방법 항목에서
           바로 연결할 수도 있습니다.
         </p>
       </div>
-      <TextField label="이름" name="name" autoComplete="name" required maxLength={60} />
-      <SelectField label="가입 기수" name="generation" required defaultValue="">
-        <option value="" disabled>
-          AIKU에 가입한 기수를 선택하세요
-        </option>
-        {generations.map((generation) => (
-          <option key={generation} value={generation}>
-            {generation}
-          </option>
-        ))}
-      </SelectField>
-      <TextField
-        label="학번"
-        name="studentId"
-        inputMode="numeric"
-        pattern="\d{10}"
-        maxLength={10}
-        placeholder="10자리 숫자"
-        autoComplete="off"
-        required
-      />
+      <IdentityFields generations={generations} />
       <StatusMessage
         status={
           status ??
@@ -125,13 +93,13 @@ export function RegisterForm({ generations }: { generations: string[] }) {
             ? {
                 tone: "info",
                 message:
-                  "이전에 제출한 정보는 운영진이 확인하고 있습니다. 정보를 수정하여 다시 제출할 수도 있습니다.",
+                  "이전에 제출한 정보는 운영자가 확인하고 있습니다. 정보를 수정하여 다시 제출할 수도 있습니다.",
               }
             : null)
         }
       />
       <Button type="submit" variant="dark" disabled={pending}>
-        {pending ? "확인 중…" : "회원 확인"}
+        {pending ? "확인 중…" : "학회원 확인"}
       </Button>
     </form>
   );

@@ -7,6 +7,7 @@ import {
   type Pill,
 } from "@/components/curriculum/CurriculumParts";
 import { Section, SectionHead } from "@/components/layout/Section";
+import { MEETINGS, meetingTime } from "@/lib/studio/meetings";
 import { PROGRAMS } from "@/lib/studio/programs";
 
 const activity = (id: string) => `/activities#activity-${id}`;
@@ -110,7 +111,7 @@ export function CurriculumSections() {
                 audience="Junior"
                 activity={deepIntoDeep}
                 href={activity("deepintodeep")}
-                when="화·목 16:00–18:00"
+                when={meetingTime(MEETINGS.deepIntoDeep)}
               >
                 딥러닝 기초 이론과 응용 방법론을 열두 번에 걸쳐 체계적으로 배웁니다.
               </CalendarLane>
@@ -118,7 +119,7 @@ export function CurriculumSections() {
                 audience="Senior"
                 activity={seniorMomentum}
                 href={activity("momentum")}
-                when="목 17:00–18:00"
+                when={meetingTime(MEETINGS.seniorMomentumVacation)}
               >
                 논문 내용 자체에 집중하는 심화 리뷰를 진행합니다.
               </CalendarLane>
@@ -126,7 +127,7 @@ export function CurriculumSections() {
                 audience="Junior"
                 activity={juniorMomentum}
                 href={activity("momentum")}
-                when="화 19:00–20:00"
+                when={meetingTime(MEETINGS.juniorMomentum)}
               >
                 논문을 함께 읽고 돌아가며 리뷰를 발표합니다.
               </CalendarLane>
@@ -142,7 +143,7 @@ export function CurriculumSections() {
                 audience="All Members"
                 activity={seminar}
                 href={activity("seminar")}
-                when="목 19:00–21:00"
+                when={meetingTime(MEETINGS.seminar)}
               >
                 주니어와 시니어가 함께 모여 지식을 공유하고 한 주간의 활동을 점검합니다.
               </CalendarLane>
@@ -153,7 +154,7 @@ export function CurriculumSections() {
                 audience="Junior"
                 activity={juniorMomentum}
                 href={activity("momentum")}
-                when="화 19:00–20:00"
+                when={meetingTime(MEETINGS.juniorMomentum)}
               >
                 방학에 이어 논문 리뷰를 계속합니다.
               </CalendarLane>
@@ -161,7 +162,7 @@ export function CurriculumSections() {
                 audience="Senior"
                 activity={seniorMomentum}
                 href={activity("momentum")}
-                when="화 19:00–20:00"
+                when={meetingTime(MEETINGS.seniorMomentum)}
               >
                 {juniorMomentum}과 같은 시간에 따로 진행합니다.
               </CalendarLane>
@@ -185,7 +186,7 @@ export function CurriculumSections() {
                 audience="All Members"
                 activity={seminar}
                 href={activity("seminar")}
-                when="목 19:00–21:00"
+                when={meetingTime(MEETINGS.seminar)}
               >
                 전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 주니어와
                 시니어 Project의 결과를 발표합니다.

@@ -5,8 +5,9 @@ import { useRef, useState } from "react";
 
 import { fieldLabelClassName } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { fileExtension, MAX_PRESENTATION_BYTES } from "@/lib/storage/keys";
+import { uploadProblem } from "@/lib/storage/keys";
 import { storageDownloadUrl } from "@/lib/storage/file-url";
+import { objectParticle } from "@/lib/ui/korean";
 
 /** "820KB", "3.4MB". */
 const fileSize = (bytes: number) =>
@@ -23,6 +24,7 @@ type SavedFile = { id: string; path: string; name: string; bytes: number | null 
  */
 export function PdfField({
   label,
+  noun = "발표자료",
   saved,
   drop,
   added,
@@ -34,6 +36,8 @@ export function PdfField({
   onError,
 }: {
   label: string;
+  /** What the files are called when it asks about one: 발표자료, 강의자료. */
+  noun?: string;
   saved: SavedFile[];
   drop: string[];
   added: File[];
@@ -60,12 +64,8 @@ export function PdfField({
     onError(null);
     const picked = [...(files ?? [])];
     for (const file of picked) {
-      if (fileExtension(file.name) !== ".pdf") return onError("발표자료는 PDF로 업로드해 주세요.");
-      if (file.size > MAX_PRESENTATION_BYTES) {
-        return onError(
-          `${file.name}의 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
-        );
-      }
+      const problem = uploadProblem(file.name, file.size, "presentation");
+      if (problem) return onError(problem);
     }
     if (count + picked.length > limit) return onError(tooMany);
     onChange({ added: [...added, ...picked] });
@@ -146,7 +146,7 @@ export function PdfField({
         multiple={limit > 1}
         className="sr-only"
         tabIndex={-1}
-        aria-label="발표자료 PDF 파일"
+        aria-label={`${noun} PDF 파일`}
         onChange={(event) => {
           pick(event.target.files);
           event.target.value = "";
@@ -154,7 +154,7 @@ export function PdfField({
       />
       {removing ? (
         <ConfirmDialog
-          title="발표자료를 삭제하시겠습니까?"
+          title={`${noun}${objectParticle(noun)} 삭제하시겠습니까?`}
           confirmLabel="삭제"
           tone="danger"
           onCancel={() => setRemoving(null)}

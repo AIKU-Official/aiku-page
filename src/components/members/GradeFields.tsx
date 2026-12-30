@@ -1,6 +1,6 @@
 "use client";
 
-import { Checkbox, SelectField } from "@/components/admin/ui";
+import { CheckboxField, SelectField } from "@/components/admin/ui";
 import { needsPin, ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
 
 /**
@@ -42,13 +42,11 @@ export function GradeFields({
         ))}
       </SelectField>
       {pinned || needsPin(grade, generation, newest) ? (
-        <label className="flex cursor-pointer items-center gap-2 text-small text-body">
-          <Checkbox
-            checked={pinned}
-            onChange={(event) => onChange({ grade, pinned: event.target.checked })}
-          />
-          등급 고정 (OB로 자동 전환하지 않음)
-        </label>
+        <CheckboxField
+          label="등급 고정 (OB로 자동 전환하지 않음)"
+          checked={pinned}
+          onChange={(event) => onChange({ grade, pinned: event.target.checked })}
+        />
       ) : null}
     </div>
   );

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Loading } from "@/components/ui/Loading";
 
 /** An editor's fields once what it edits is read; until then, that it is being read or why it was not. */
 export function EditFields<T>({
@@ -13,13 +14,7 @@ export function EditFields<T>({
   children: (form: T) => ReactNode;
 }) {
   if (form) return children(form);
-  return problem ? (
-    <ErrorNotice>{problem}</ErrorNotice>
-  ) : (
-    <p role="status" className="text-muted">
-      불러오는 중입니다…
-    </p>
-  );
+  return problem ? <ErrorNotice>{problem}</ErrorNotice> : <Loading />;
 }
 
 /** Two short fields side by side; on phones too, unless `stack`. */

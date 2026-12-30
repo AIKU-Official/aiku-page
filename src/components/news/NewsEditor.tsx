@@ -1,6 +1,7 @@
 "use client";
 
-import { SelectField, TextAreaField, TextField } from "@/components/admin/ui";
+import clsx from "clsx";
+import { focusRingClassName, SelectField, TextAreaField, TextField } from "@/components/admin/ui";
 import { EditFields, FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
@@ -279,7 +280,10 @@ export function NewsEditor({
                                   },
                                 })
                               }
-                              className="h-9 !min-h-0 w-14 rounded-control border border-line bg-surface px-2 text-center text-ink tabular-nums focus:border-green-500 focus:outline-none"
+                              className={clsx(
+                                "h-9 !min-h-0 w-14 rounded-control border border-line bg-surface px-2 text-center text-ink tabular-nums",
+                                focusRingClassName,
+                              )}
                             />
                           </label>
                         </li>

@@ -9,22 +9,27 @@ import { revalidatePath } from "next/cache";
 export const CONTENT_KINDS = ["news", "projects", "members", "aikuthons", "recruitments"] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
-type Target = { path: string; type?: "page" };
-
-const PROFILE: Target = { path: "/members/[id]", type: "page" };
-
-const AFFECTED: Record<ContentKind, Target[]> = {
-  // Papers are on /publications, the rest on /news, all of them on the home page
-  // and on the profiles of the members concerned.
-  news: [{ path: "/" }, { path: "/news" }, { path: "/publications" }, PROFILE],
+const AFFECTED: Record<ContentKind, string[]> = {
+  // Papers are on /publications, the rest on /news, all of them on the home page.
+  // Profiles, which list them too, are read afresh on every visit.
+  news: ["/", "/news", "/publications"],
   // Projects are for members and are read afresh on every visit; no public page
   // holds them.
   projects: [],
-  members: [{ path: "/members" }, PROFILE],
-  // Profiles list the AIKUTHONs a member placed at or ran.
-  aikuthons: [{ path: "/aikuthon" }, PROFILE],
+  // A member's name card (picture, grade, positions, whether the profile is open) is
+  // on every page that names people, and the generations are chosen from when signing up.
+  members: [
+    "/members",
+    "/",
+    "/news",
+    "/publications",
+    "/aikuthon",
+    "/login/signup",
+    "/login/register",
+  ],
+  aikuthons: ["/aikuthon"],
   // The open recruiting round is announced on the home page and on Contact.
-  recruitments: [{ path: "/" }, { path: "/contact" }],
+  recruitments: ["/", "/contact"],
 };
 
 // The tables each kind of content is shown from, for writes that name the
@@ -64,13 +69,5 @@ export const isContentKind = (value: unknown): value is ContentKind =>
 
 /** Marks the public pages that show these kinds of content for rebuilding. */
 export function revalidateContent(kinds: readonly ContentKind[]): void {
-  const seen = new Set<string>();
-  for (const kind of kinds) {
-    for (const { path, type } of AFFECTED[kind]) {
-      const key = `${path} ${type ?? ""}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      revalidatePath(path, type);
-    }
-  }
+  for (const path of new Set(kinds.flatMap((kind) => AFFECTED[kind]))) revalidatePath(path);
 }

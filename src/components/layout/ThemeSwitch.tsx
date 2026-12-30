@@ -58,7 +58,7 @@ export function ThemeChoices({ className }: { className?: string }) {
       <div className="relative grid grid-cols-3 rounded-full bg-surface-soft p-0.5 ring-1 ring-line ring-inset">
         <span
           aria-hidden="true"
-          className="absolute inset-y-0.5 left-0.5 w-[calc((100%-0.25rem)/3)] rounded-full bg-surface shadow-[0_1px_3px_rgb(29_29_29/0.14)] ring-1 ring-line/70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute inset-y-0.5 left-0.5 w-[calc((100%-0.25rem)/3)] rounded-full bg-surface shadow-(--shadow-thumb) ring-1 ring-line/70 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ transform: `translateX(${Math.max(0, index) * 100}%)` }}
         />
         {THEME_CHOICES.map((option) => {

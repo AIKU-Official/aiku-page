@@ -6,8 +6,8 @@ lectures, from the AIKU Notion workspace into session_talks.
     python3 scripts/import-talks.py .env.local --apply    # write
 
 Sources (NOTION_TOKEN, read only):
-  * Each Seminar and Momentum session page (activity_sessions.notion_page_id,
-    from import-calendar.py). A talk starts at a heading such as "First Talk"
+  * Each Seminar and Momentum session page (activity_sessions.notion_page_id).
+    A talk starts at a heading such as "First Talk"
     or "Second Talk(NLP)"; under it, the bullets after "Title", "Talker" and
     "Topic" are its title, speakers and keywords. A Momentum track comes from
     "(CV)" on the talk's heading, or on the section heading ("Talk (CV)"), and

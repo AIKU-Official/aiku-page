@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { getProjects } from "@/actions/projects";
 import { ManageButton } from "@/components/edit/ManageButton";
@@ -19,13 +19,14 @@ import {
   hashForFilter,
 } from "@/lib/projects/filter";
 import { RANK_TONES, RANKS, rankLabel } from "@/components/ui/ranks";
-import { filterChipClassName } from "@/components/ui/filter-chip";
+import { chipShapeClassName, filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
 import { useCan } from "@/lib/ops/client";
 import type { ProjectArchive as Archive } from "@/lib/projects/load";
 import { seasonName, seasonOfDate } from "@/lib/seasons/name";
 import { useToday } from "@/lib/studio/use-today";
 import type { Project } from "@/lib/types";
+import { useHashChoice } from "@/lib/ui/use-hash-choice";
 
 import { preloadProjectBody } from "./ProjectBody";
 import { ProjectEditor } from "./ProjectEditor";
@@ -40,11 +41,6 @@ const groupLabelClassName = "mb-2.5 text-label text-muted";
 
 const toggled = <T,>(list: T[], value: T) =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-
-const subscribeToHash = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-};
 
 /** Every project, with its filters, for a signed-in member. */
 export function ProjectArchive() {
@@ -75,21 +71,8 @@ function ProjectList({
   const { year, term } = seasonOfDate(useToday());
   const thisSeason = seasonName(year, term);
   const seasons = getProjectSeasonList(allSeasons, projects);
-  const hash = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash,
-    () => "",
-  );
-  // A clicked filter wins until the hash is changed from outside (e.g. a link).
-  const [selected, setSelected] = useState<string | null>(null);
-  const filter = selected ?? filterFromHash(hash, seasons);
+  const [filter, setFilter] = useHashChoice((hash) => filterFromHash(hash, seasons), hashForFilter);
   const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onHashChange = () => setSelected(null);
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
 
   // Prize and tag filters narrow the season further; several of each may be on,
   // and a project matching any selected one is shown.
@@ -137,8 +120,7 @@ function ProjectList({
   const visibleCount = matching.length;
 
   const selectFilter = (next: string) => {
-    setSelected(next);
-    window.history.replaceState(null, "", hashForFilter(next));
+    setFilter(next);
     listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -183,7 +165,7 @@ function ProjectList({
                     aria-pressed={ranks.includes(rank)}
                     onClick={() => setRanks((current) => toggled(current, rank))}
                     className={clsx(
-                      "inline-flex h-10 items-center justify-center rounded-full border px-4 text-small font-semibold transition-[border-color,background-color,scale] active:scale-[0.97]",
+                      chipShapeClassName(),
                       RANK_TONES[rank].chip[ranks.includes(rank) ? "on" : "off"],
                     )}
                   >
@@ -216,17 +198,10 @@ function ProjectList({
                     type="button"
                     aria-pressed={tags.includes(tag)}
                     onClick={() => setTags((current) => toggled(current, tag))}
-                    className={clsx(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-label transition-[border-color,background-color,color]",
-                      tags.includes(tag)
-                        ? "border-ink bg-ink text-surface"
-                        : "border-line bg-surface text-body hover:border-line-strong hover:text-ink",
-                    )}
+                    className={filterChipClassName(tags.includes(tag), "sm")}
                   >
                     {tag}
-                    <span className={tags.includes(tag) ? "text-surface/70" : "text-muted"}>
-                      {count}
-                    </span>
+                    <span className="text-muted tabular-nums">{count}</span>
                   </button>
                 ))}
                 {can("tags:write") ? (
@@ -234,7 +209,7 @@ function ProjectList({
                 ) : null}
               </div>
               <FilterStatus
-                active={narrowed}
+                active={narrowed || filter !== ALL_PROJECTS}
                 action={
                   can("projects:write") ? (
                     <ManageButton
@@ -244,10 +219,10 @@ function ProjectList({
                     />
                   ) : null
                 }
-                resetLabel="조건 초기화"
                 onReset={() => {
                   setRanks([]);
                   setTags([]);
+                  setFilter(ALL_PROJECTS);
                 }}
               >
                 {filterStatusText(filter, visibleCount, projects.length, narrowed)}

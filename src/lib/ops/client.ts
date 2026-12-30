@@ -4,11 +4,21 @@ import { useEffect, useState } from "react";
 
 import { getMyRights, runSiteOperation } from "@/actions/ops";
 import type { ActionResult } from "@/lib/actions/result";
-import { useMemberAccount } from "@/lib/auth/member";
+import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { putUpload } from "@/lib/storage/keys";
 
 import type { Capability, OperationName } from "./names";
+
+/** What the signed-in account shows, or takes its rights from. */
+const ACCOUNT_TABLES = new Set<unknown>([
+  "members",
+  "generations",
+  "member_positions",
+  "member_access_grants",
+  "recruitment_officers",
+  "generation_handovers",
+]);
 
 /** Runs one operation as the signed-in member: what `aiku <area> <action>` does. */
 export async function runOp<T = Record<string, unknown>>(
@@ -16,7 +26,13 @@ export async function runOp<T = Record<string, unknown>>(
   args: Record<string, unknown>,
 ): Promise<ActionResult<T>> {
   try {
-    return (await runSiteOperation(await currentAccessToken(), name, args)) as ActionResult<T>;
+    const result = await runSiteOperation(await currentAccessToken(), name, args);
+    const tables = result.ok && !args.dry_run ? (result.data as { tables?: unknown }).tables : null;
+    // It may be about the one who made it: their name, grade or rights in the menu.
+    if (Array.isArray(tables) && tables.some((table) => ACCOUNT_TABLES.has(table))) {
+      void refreshMemberAccount();
+    }
+    return result as ActionResult<T>;
   } catch {
     return { ok: false, message: "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
@@ -54,34 +70,42 @@ export async function runOpWithFiles(
   return runOp(name, shaped(items.map((item, i) => ({ ...item, path: placed[i].path }))));
 }
 
-// Asked once a tab for each member; every editor on a page shares the answer.
-const asked = new Map<string, Promise<ReadonlySet<string>>>();
+// One answer for every editor on a page.
+let asked: { of: string; at: number; answer: Promise<ReadonlySet<string>> } | null = null;
+/** The last answer for each member, shown while a newer one is on its way. */
 const known = new Map<string, ReadonlySet<string>>();
 const NONE: ReadonlySet<string> = new Set();
+/** A page opening asks as soon as it knows the member, not again when their account is read in full. */
+const FRESH_MS = 5000;
 
-const rightsOf = (memberId: string) => {
-  let answer = asked.get(memberId);
-  if (!answer) {
-    answer = currentAccessToken()
-      .then(getMyRights)
-      .then((list) => {
-        const rights = new Set(list);
-        known.set(memberId, rights);
-        return rights;
-      });
-    answer.catch(() => asked.delete(memberId));
-    asked.set(memberId, answer);
-  }
+/** The member's rights, asked anew if the account was read again since (`readAt`). */
+const rightsOf = (memberId: string, readAt: number) => {
+  if (asked?.of === memberId && asked.at + FRESH_MS > readAt) return asked.answer;
+  const answer = currentAccessToken()
+    .then(getMyRights)
+    .then((list) => {
+      const rights = new Set(list);
+      known.set(memberId, rights);
+      return rights;
+    });
+  const mine = { of: memberId, at: Date.now(), answer };
+  asked = mine;
+  answer.catch(() => {
+    if (asked === mine) asked = null;
+  });
   return answer;
 };
 
 /**
  * Whether the signed-in member may do something ("sessions:write"), for showing an
  * editor's controls; false until known and for everyone else, who see the page as
- * it always was. The database checks again on every write.
+ * it always was. Asked again whenever the account is read again (on coming back to the
+ * tab, after a change of it). The database checks again on every write.
  */
 export function useCan(): (capability: Capability) => boolean {
-  const memberId = useMemberAccount()?.member?.id ?? null;
+  const account = useMemberAccount();
+  const memberId = account?.member?.id ?? null;
+  const readAt = account?.rightsAt ?? 0;
   const [rights, setRights] = useState<{ of: string | null; set: ReadonlySet<string> }>(() => ({
     of: memberId,
     set: (memberId && known.get(memberId)) || NONE,
@@ -89,13 +113,13 @@ export function useCan(): (capability: Capability) => boolean {
   useEffect(() => {
     if (!memberId) return;
     let cancelled = false;
-    rightsOf(memberId).then(
+    rightsOf(memberId, readAt).then(
       (set) => !cancelled && setRights({ of: memberId, set }),
       () => {},
     );
     return () => {
       cancelled = true;
     };
-  }, [memberId]);
+  }, [memberId, readAt]);
   return (capability) => rights.of === memberId && rights.set.has(capability);
 }

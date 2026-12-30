@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
+import { DAY_MS } from "@/lib/ui/days";
+
 import { todayInKorea } from "./timeline";
 
 /** Korea has kept UTC+9 without summer time since 1988, so its midnight is 15:00 UTC. */
-const DAY_MS = 86_400_000;
 const untilMidnight = (now: number) => DAY_MS - ((now + 9 * 3_600_000) % DAY_MS);
 
 /**

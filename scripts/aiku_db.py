@@ -203,7 +203,7 @@ class SupabaseRest:
 
     def refresh_pages(self, kinds):
         """Asks the site to rebuild the public pages showing these kinds of
-        content ("news", "projects", "members", "aikuthons") instead of waiting
+        content ("news", "projects", "members", "aikuthons", "recruitments") instead of waiting
         for the hourly refresh. Never fails the import; it only reports."""
         if not self.site_url:
             print("  pages not refreshed: no NEXT_PUBLIC_SITE_URL in the env file")
@@ -291,9 +291,9 @@ class NotionApi:
 
 def person_name(raw):
     """A person as written in Notion, made into a roster-style name, with the
-    generation written beside it: "고건영 (5기)" gives ("고건영", "5기"); "김민영."
-    gives "김민영"; a Notion mention shown given name first ("@규민 김") gives
-    "김규민"."""
+    generation written beside it: "홍길동 (5기)" gives ("홍길동", "5기"); "홍길동."
+    gives "홍길동"; a Notion mention shown given name first ("@길동 홍") gives
+    "홍길동"."""
     name = raw.strip().rstrip(".").strip()
     generation = None
     found = re.search(r"\s*\((\d+기)\)\s*$", name)
@@ -311,7 +311,7 @@ class Roster:
     """Roster members by exact name, for linking people written in Notion. A
     name shared by two members, a generation that does not match, or a name
     not on the roster is left unlinked and noted in `report` (a dict of lists).
-    `aliases` maps a name as written to the member it is, as "박승현 (2기)":
+    `aliases` maps a name as written to the member it is, as "홍길동 (2기)":
     misspellings and nicknames the owner has confirmed. Being names, they live
     in a file under data/, never in the repository."""
 

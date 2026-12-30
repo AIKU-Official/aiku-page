@@ -6,19 +6,26 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { getLinkedLogins } from "@/actions/membership";
 import { requestAvatarUpload, saveMyProfile, type ProfilePage } from "@/actions/profile";
 import {
-  Checkbox,
-  FormGrid,
+  CheckboxField,
   StatusMessage,
   TextAreaField,
   TextField,
   type Status,
 } from "@/components/admin/ui";
+import { RegisterNotice } from "@/components/auth/RegisterNotice";
+import { FieldPair } from "@/components/edit/EditFields";
+import { LeaveGuard } from "@/components/edit/UnsavedDialog";
 import { useMyProfile } from "@/components/profile/useMyProfile";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { KeywordInput } from "@/components/ui/KeywordInput";
+import { Loading } from "@/components/ui/Loading";
+import { Notice } from "@/components/ui/Notice";
+import { Pill } from "@/components/ui/Pill";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
+import { loginHref } from "@/lib/auth/return-to";
 import { MAX_AVATAR_BYTES, PROFILE_LIMITS, type MemberProfile } from "@/lib/members/profile";
 import { putUpload } from "@/lib/storage/keys";
 import { storageFileUrl } from "@/lib/storage/file-url";
@@ -148,7 +155,7 @@ function LoginMethods() {
       <div>
         <h2 className="text-subheading">로그인 방법</h2>
         <p className="mt-1 text-small text-muted">
-          연결한 방법 중 어느 것으로 로그인해도 같은 회원, 같은 프로필로 들어옵니다.
+          연결한 방법 중 어느 것으로 로그인해도 같은 계정과 프로필로 연결됩니다.
         </p>
       </div>
       <ul className="divide-y divide-soft-line border-y border-soft-line">
@@ -160,9 +167,7 @@ function LoginMethods() {
               {linked === null ? (
                 <span className="text-small text-muted">확인 중…</span>
               ) : isLinked ? (
-                <span className="inline-flex h-6 items-center rounded-full bg-green-100 px-2.5 text-label text-green-800">
-                  연결됨
-                </span>
+                <Pill tone="bg-green-100 text-green-800">연결됨</Pill>
               ) : method.id === "email" ? (
                 <ButtonLink href="/login/signup" variant="secondary" size="sm">
                   아이디 만들기
@@ -190,7 +195,7 @@ function LoginMethods() {
               ? {
                   tone: "error",
                   message:
-                    "연결하지 못했습니다. 그 계정이 이미 다른 회원에게 연결되어 있을 수 있습니다.",
+                    "연결하지 못했습니다. 그 계정이 이미 다른 학회원에게 연결되어 있을 수 있습니다.",
                 }
               : null
         }
@@ -198,6 +203,8 @@ function LoginMethods() {
     </section>
   );
 }
+
+const MAX_AVATAR_MB = Math.round(MAX_AVATAR_BYTES / 1024 / 1024);
 
 type Draft = Omit<
   MemberProfile,
@@ -226,7 +233,9 @@ const toDraft = (profile: MemberProfile): Draft => ({
 
 function EditorForm({ page }: { page: ProfilePage }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>(() => toDraft(page.profile));
+  const [saved] = useState<Draft>(() => toDraft(page.profile));
+  const [draft, setDraft] = useState(saved);
+  const unsaved = JSON.stringify(draft) !== JSON.stringify(saved);
   const [status, setStatus] = useState<Status>(null);
   // Which action is running; its button shows the progress and all are disabled meanwhile.
   const [task, setTask] = useState<"upload" | "save" | null>(null);
@@ -258,7 +267,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     if (file.size > MAX_AVATAR_BYTES) {
       setStatus({
         tone: "error",
-        message: `사진 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
+        message: `사진 용량이 제한을 초과했습니다. (최대 ${MAX_AVATAR_MB}MB)`,
       });
       return;
     }
@@ -313,7 +322,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
     <form onSubmit={onSubmit} className="mx-auto grid w-full max-w-[760px] gap-5">
       <Panel
         title="프로필 사진"
-        hint="PNG, JPG, WEBP, GIF · 최대 5MB. 원형으로 표시됩니다. 업로드하지 않으면 이름 첫 글자가 표시됩니다."
+        hint={`PNG, JPG, WEBP, GIF · 최대 ${MAX_AVATAR_MB}MB. 원형으로 표시됩니다. 업로드하지 않으면 기본 이미지가 표시됩니다.`}
       >
         <div className="flex flex-wrap items-center gap-5">
           <Avatar name={page.subject.name} src={avatarSrc} className="size-24 text-[2rem]" />
@@ -394,7 +403,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
           placeholder="name@example.com"
           {...text("contactEmail")}
         />
-        <FormGrid>
+        <FieldPair stack>
           <TextField
             label="GitHub"
             maxLength={300}
@@ -419,7 +428,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
             placeholder="https://"
             {...text("websiteUrl")}
           />
-        </FormGrid>
+        </FieldPair>
       </Panel>
 
       <Panel
@@ -484,20 +493,12 @@ function EditorForm({ page }: { page: ProfilePage }) {
       <LoginMethods />
 
       <Panel title="공개 여부">
-        <label className="flex cursor-pointer items-start gap-2.5 text-small text-body">
-          <Checkbox
-            checked={draft.isPublic}
-            onChange={(event) => set("isPublic", event.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            프로필 공개
-            <span className="block text-muted">
-              공개하면 Members 페이지에서 누구나 이 프로필을 볼 수 있으며, 카드에 링크 아이콘이
-              표시됩니다. 비공개로 전환하면 본인만 볼 수 있습니다.
-            </span>
-          </span>
-        </label>
+        <CheckboxField
+          label="프로필 공개"
+          hint="공개하면 Members 페이지에서 누구나 이 프로필을 볼 수 있습니다. 비공개로 전환하면 본인과 운영자만 볼 수 있습니다."
+          checked={draft.isPublic}
+          onChange={(event) => set("isPublic", event.target.checked)}
+        />
       </Panel>
 
       <StatusMessage status={status} />
@@ -509,6 +510,7 @@ function EditorForm({ page }: { page: ProfilePage }) {
           취소
         </ButtonLink>
       </div>
+      <LeaveGuard unsaved={unsaved} />
     </form>
   );
 }
@@ -519,30 +521,23 @@ export function ProfileEditor() {
   const [state] = useMyProfile(account);
 
   if (account === undefined || (account?.member && state.status === "loading")) {
+    return <Loading>프로필을 불러오는 중입니다…</Loading>;
+  }
+  if (!account) {
     return (
-      <p role="status" className="text-muted">
-        프로필을 불러오는 중입니다…
-      </p>
+      <Notice action={{ href: loginHref("/profile/edit"), label: "로그인" }}>
+        학회원으로 확인된 계정만 프로필을 수정할 수 있습니다.
+      </Notice>
     );
   }
-  if (!account?.member) {
+  if (!account.member) {
     return (
-      <div className="mx-auto grid w-full max-w-[520px] gap-4 card p-7 max-sm:p-5">
-        <p className="text-muted">학회원으로 확인된 계정만 프로필을 수정할 수 있습니다.</p>
-        <div>
-          <ButtonLink href={account ? "/login/register" : "/login"} variant="dark" size="sm">
-            {account ? "회원 등록 계속하기" : "로그인"}
-          </ButtonLink>
-        </div>
-      </div>
+      <RegisterNotice pending={account.pending}>
+        학회원으로 확인된 계정만 프로필을 수정할 수 있습니다.
+      </RegisterNotice>
     );
   }
-  if (state.status !== "ready") {
-    return (
-      <p role="alert" className="text-danger">
-        {state.status === "error" ? state.message : ""}
-      </p>
-    );
-  }
+  if (state.status === "error") return <ErrorNotice>{state.message}</ErrorNotice>;
+  if (state.status !== "ready") return null;
   return <EditorForm page={state.data} />;
 }

@@ -39,11 +39,11 @@ export const gradeDotClassName: Record<MemberGrade, string> = {
   ob: "bg-sand-800",
 };
 
-/** Officer titles are coloured by role: 회장, 부회장, then every other title. */
+/** The titles worn as a pill are coloured by role: 부회장 silver, 회장 amber. */
 export function positionToneClassName(position: string): string {
-  if (position.includes("부회장")) return "bg-silver-100 text-silver-800";
-  if (position.includes("회장")) return "bg-amber-100 text-amber-800";
-  return "bg-violet-100 text-violet-800";
+  return position.includes("부회장")
+    ? "bg-silver-100 text-silver-800"
+    : "bg-amber-100 text-amber-800";
 }
 
 /** A faint diagonal wash for the cards of officers, like the one on prize-winning projects. */

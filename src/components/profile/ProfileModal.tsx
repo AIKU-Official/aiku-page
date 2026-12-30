@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getProfileForViewer, type ProfilePage } from "@/actions/profile";
 import { CenterPeek } from "@/components/ui/CenterPeek";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Loading } from "@/components/ui/Loading";
 
 import { ProfileContent } from "./ProfileContent";
 
@@ -28,30 +30,24 @@ export function ProfileModal({
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
-  const read = useCallback(
-    async (stale: () => boolean = () => false) => {
-      const result = await getProfileForViewer(memberId);
-      if (stale()) return;
+  useEffect(() => {
+    let cancelled = false;
+    void getProfileForViewer(memberId).then((result) => {
+      if (cancelled) return;
       setState(
         result.ok
           ? { status: "ready", page: result.data }
           : { status: "error", message: result.message },
       );
-    },
-    [memberId],
-  );
-  useEffect(() => {
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void read(() => cancelled);
+    });
     return () => {
       cancelled = true;
     };
-  }, [read]);
+  }, [memberId]);
 
   return (
     <CenterPeek
-      label="회원 프로필"
+      label="학회원 프로필"
       onClose={onClose}
       origin={origin}
       expandHref={`/members/${memberId}`}
@@ -68,11 +64,12 @@ export function ProfileModal({
       ) : null}
       <div {...(face ? { "data-peek-panel-only": "" } : {})}>
         {state.status === "ready" ? (
-          <ProfileContent {...state.page} onSaved={() => void read()} onRemoved={onClose} />
+          <ProfileContent {...state.page} />
+        ) : state.status === "error" ? (
+          // Clear of the round buttons at the panel's top.
+          <ErrorNotice className="mt-10">{state.message}</ErrorNotice>
         ) : (
-          <p role="status" className="py-16 text-center text-muted">
-            {state.status === "loading" ? "프로필을 불러오는 중입니다…" : state.message}
-          </p>
+          <Loading className="py-16 text-center">프로필을 불러오는 중입니다…</Loading>
         )}
       </div>
     </CenterPeek>

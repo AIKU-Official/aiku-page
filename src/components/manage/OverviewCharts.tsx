@@ -169,7 +169,7 @@ export function OverviewCharts({
               ).map((column, index) => ({ ...column, alert: index === 0 }))}
             />
           ) : (
-            <Empty title="활동 점수 분포">활동 점수를 집계하지 않는 기간입니다.</Empty>
+            <Empty title="활동 점수 분포">이 기간의 활동 점수는 미집계 중입니다.</Empty>
           )}
         </div>
         <div className="col-span-2 min-w-0 max-lg:col-span-1">

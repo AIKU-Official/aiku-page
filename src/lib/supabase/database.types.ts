@@ -1819,6 +1819,7 @@ export type Database = {
         Args: { p_ids: string[]; p_scope?: string; p_table: string }
         Returns: undefined
       }
+      root_member_ids: { Args: never; Returns: string[] }
       season_for_date: {
         Args: { p_create?: boolean; p_day: string }
         Returns: string

@@ -5,15 +5,12 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { signUpWithPassword } from "@/actions/membership";
-import {
-  adminFormClassName,
-  SelectField,
-  StatusMessage,
-  TextField,
-  type Status,
-} from "@/components/admin/ui";
+import { adminFormClassName, StatusMessage, TextField, type Status } from "@/components/admin/ui";
+import { IdentityFields } from "@/components/auth/IdentityFields";
 import { MemberConfirmed } from "@/components/auth/MemberConfirmed";
+import { RegisterButton, registerStanding } from "@/components/auth/RegisterNotice";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { loginIdToEmail, MIN_PASSWORD_LENGTH } from "@/lib/auth/login-id";
 import { useMemberAccount, watchMemberAccount } from "@/lib/auth/member";
 import { getAuthClient } from "@/lib/supabase/auth-client";
@@ -30,44 +27,31 @@ export function SignupForm({ generations }: { generations: string[] }) {
   }
   if (confirmed) {
     return (
-      <div className="grid w-full max-w-[520px] gap-4 card p-7 max-sm:p-5">
-        <div role="status">
-          <h2 className="text-subheading">{confirmed.message}</h2>
-          <p className="mt-1 text-small text-muted">계정을 만들었습니다. 로그인해 주세요.</p>
-        </div>
-        <div>
-          <ButtonLink href="/login" variant="dark" size="sm">
-            로그인
-          </ButtonLink>
-        </div>
-      </div>
+      <Notice title={confirmed.message} status action={{ href: "/login", label: "로그인" }}>
+        계정을 만들었습니다. 로그인해 주세요.
+      </Notice>
     );
   }
 
   // Someone already signed in has no use for a second sign-up form.
   if (account) {
     return (
-      <div className="grid w-full max-w-[520px] gap-4 card p-7 max-sm:p-5">
-        <div>
-          <h2 className="text-subheading">이미 로그인되어 있습니다.</h2>
-          <p className="mt-1 text-small text-muted">
-            {account.member
-              ? `${account.member.generation} ${account.member.name} 학회원 계정입니다.`
-              : "아직 회원 명단과 연결되지 않은 계정입니다."}
-          </p>
-        </div>
-        <div>
-          {account.member ? (
+      <Notice
+        title="이미 로그인되어 있습니다."
+        actions={
+          account.member ? (
             <ButtonLink href="/profile" variant="dark" size="sm">
               내 프로필 보기
             </ButtonLink>
           ) : (
-            <ButtonLink href="/login/register" variant="dark" size="sm">
-              회원 등록 계속하기
-            </ButtonLink>
-          )}
-        </div>
-      </div>
+            <RegisterButton pending={account.pending} />
+          )
+        }
+      >
+        {account.member
+          ? `${account.member.generation} ${account.member.name} 학회원 계정입니다.`
+          : registerStanding(account.pending)}
+      </Notice>
     );
   }
 
@@ -113,7 +97,7 @@ export function SignupForm({ generations }: { generations: string[] }) {
       <div>
         <h2 className="text-subheading">회원가입</h2>
         <p className="mt-1 text-small text-muted">
-          AIKU 회원 명단과 대조해 본인임을 확인합니다. 학번은 본인 확인에만 쓰이고 공개되지
+          AIKU 학회원 명단과 대조해 본인임을 확인합니다. 학번은 본인 확인에만 쓰이고 공개되지
           않습니다.
         </p>
       </div>
@@ -146,27 +130,7 @@ export function SignupForm({ generations }: { generations: string[] }) {
         required
         maxLength={72}
       />
-      <TextField label="이름" name="name" autoComplete="name" required maxLength={60} />
-      <SelectField label="가입 기수" name="generation" required defaultValue="">
-        <option value="" disabled>
-          AIKU에 가입한 기수를 선택하세요
-        </option>
-        {generations.map((generation) => (
-          <option key={generation} value={generation}>
-            {generation}
-          </option>
-        ))}
-      </SelectField>
-      <TextField
-        label="학번"
-        name="studentId"
-        inputMode="numeric"
-        pattern="\d{10}"
-        maxLength={10}
-        placeholder="10자리 숫자"
-        autoComplete="off"
-        required
-      />
+      <IdentityFields generations={generations} />
       <StatusMessage status={status} />
       <Button type="submit" variant="dark" disabled={pending}>
         {pending ? "확인 중…" : "회원가입"}

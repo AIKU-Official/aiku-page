@@ -10,6 +10,7 @@ import { CenterPeek } from "@/components/ui/CenterPeek";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { openableCardClassName } from "@/components/ui/openable-card";
 import { useCardPeek } from "@/components/ui/use-card-peek";
 import { useCan } from "@/lib/ops/client";
 import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
@@ -313,8 +314,7 @@ function SessionCard({
           "relative rounded-card border bg-surface transition-[translate,box-shadow,background-color,border-color] duration-200",
           cardGrid,
           cardPadding,
-          opens &&
-            "hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
+          opens && openableCardClassName,
           marked
             ? "border-green-400 bg-green-50 duration-700"
             : clsx("border-line", opens && "hover:border-line-strong"),
@@ -342,7 +342,6 @@ function SessionCard({
           className={clsx(
             PROGRAMS[slug].tone.scope,
             "relative border border-line p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
-            sessionPage && "min-h-[min(60dvh,34rem)]",
           )}
         >
           {/* The card as it was, there at the start so the panel begins as the card, then faded out. */}

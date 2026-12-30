@@ -2,6 +2,7 @@ import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
 import type { SessionKind } from "@/lib/activity/calendar";
+import { AIKUTHON_KINDS, toAikuthonKind } from "@/lib/aikuthons/kinds";
 import { dashboardPrograms, PROGRAM_SLUGS, PROGRAMS } from "@/lib/studio/programs";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 
@@ -28,13 +29,6 @@ export type StudioEvent = {
    * July Seminar), else the season of its date. For links to its season.
    */
   season: string;
-};
-
-/** What kind of session each kind of contest (aikuthons.kind) is. */
-const AIKUTHON_KINDS: Record<string, SessionKind> = {
-  edition: "aikuthon",
-  juniorthon: "juniorthon",
-  joint: "jointcontest",
 };
 
 /**
@@ -95,7 +89,7 @@ export async function loadStudioEvents(
           ),
       )
       .map((row) => {
-        const kind = AIKUTHON_KINDS[row.kind] ?? "aikuthon";
+        const { session: kind, label } = AIKUTHON_KINDS[toAikuthonKind(row.kind)];
         return {
           id: row.id,
           session: false,
@@ -104,7 +98,7 @@ export async function loadStudioEvents(
           title: row.name,
           note: null,
           kind,
-          kindLabel: names.get(kind) ?? "AIKUTHON",
+          kindLabel: names.get(kind) ?? label,
           program: "aikuthon",
           season: row.seasons.name,
         };

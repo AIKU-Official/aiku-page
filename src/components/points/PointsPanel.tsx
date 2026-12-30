@@ -1,18 +1,21 @@
 "use client";
 
-import clsx from "clsx";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import type { ActivitySemester, PointEntry } from "@/actions/activity";
-import { Checkbox } from "@/components/admin/ui";
+import { CheckboxField } from "@/components/admin/ui";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
-import { formatPoints } from "@/lib/activity/calendar";
+import { formatDay, formatPoints } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
+import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 import { useToday } from "@/lib/studio/use-today";
+
+import { PointsValue } from "./PointsValue";
 
 // Downloaded only by those who open it; members see this panel on their own profile.
 const GivePointsEditor = dynamic(() =>
@@ -84,13 +87,8 @@ export function PointsPanel({
           {activity.semester} 활동 점수
         </p>
         <div className="flex items-center gap-2">
-          <p
-            className={clsx(
-              "mt-1 text-[2rem] leading-tight font-extrabold tabular-nums",
-              activity.total < 0 ? "text-danger" : "text-ink",
-            )}
-          >
-            {formatPoints(activity.total)}점
+          <p className="mt-1 text-[2rem] leading-tight">
+            <PointsValue points={activity.total} unit className="font-extrabold!" />
           </p>
           {manage ? (
             <ManageButton kind="add" label="활동 점수 부여" onClick={() => setGiving(true)} />
@@ -98,7 +96,7 @@ export function PointsPanel({
         </div>
         {activity.atRisk ? (
           <p className="mt-2 rounded-control bg-danger-soft px-3 py-2 text-small text-danger">
-            누적 활동 점수가 -5점 이하라 이번 기간의 재이수 기준에 해당합니다.
+            누적 활동 점수가 {RETAKE_THRESHOLD}점 이하로, 이 기간의 재이수 기준에 해당합니다.
           </p>
         ) : null}
       </div>
@@ -106,32 +104,24 @@ export function PointsPanel({
         <ul className="divide-y divide-soft-line border-y border-soft-line">
           {activity.entries.map((entry, index) => (
             <li key={index} className="flex items-baseline gap-3 py-3">
-              <span className="w-12 shrink-0 text-small text-muted tabular-nums">
-                {entry.date ? entry.date.slice(5).replace("-", "/") : ""}
+              <span className="w-24 shrink-0 text-small text-muted tabular-nums max-sm:w-[5.75rem]">
+                {entry.date ? formatDay(entry.date) : ""}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">{entry.title}</span>
                 <span className="block text-small text-muted">{entry.label}</span>
               </span>
-              <span
-                className={clsx(
-                  "shrink-0 font-semibold tabular-nums",
-                  entry.points < 0 ? "text-danger" : "text-green-800",
-                )}
-              >
-                {formatPoints(entry.points)}
-              </span>
+              <PointsValue points={entry.points} className="shrink-0" />
               {manage && entry.event ? (
-                <button
-                  type="button"
-                  aria-label={`${entry.title} 점수 취소`}
+                <IconButton
+                  label={`${entry.title} 점수 취소`}
                   title="점수 취소"
+                  className="-my-1.5 self-center"
                   disabled={busy !== null}
                   onClick={() => void ask(entry)}
-                  className="-my-1.5 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center self-center rounded-full text-muted transition-colors hover:bg-ink/6 hover:text-ink disabled:cursor-default disabled:opacity-50"
                 >
                   <CloseIcon className="size-4" />
-                </button>
+                </IconButton>
               ) : null}
             </li>
           ))}
@@ -141,8 +131,8 @@ export function PointsPanel({
       )}
       {error ? <ErrorNotice>{error}</ErrorNotice> : null}
       <p className="text-label text-muted">
-        점수는 두 시즌(한 학기)마다 0점으로 초기화됩니다.
-        {manage ? null : " 기록에 오류가 있는 경우 운영진에게 문의해 주세요."}
+        점수는 두 시즌마다 0점으로 초기화됩니다.
+        {manage ? null : " 기록에 오류가 있는 경우 운영자에게 문의해 주세요."}
       </p>
       {giving ? (
         <GivePointsEditor
@@ -164,13 +154,12 @@ export function PointsPanel({
             {taking.entry.title} · {formatPoints(taking.entry.points)}점
           </p>
           {taking.count > 1 ? (
-            <label className="mt-3 flex cursor-pointer items-center gap-2 text-body">
-              <Checkbox
-                checked={everyone}
-                onChange={(event) => setEveryone(event.target.checked)}
-              />
-              함께 부여된 {taking.count}명 모두 취소
-            </label>
+            <CheckboxField
+              label={`함께 부여된 ${taking.count}명 모두 취소`}
+              className="mt-3"
+              checked={everyone}
+              onChange={(event) => setEveryone(event.target.checked)}
+            />
           ) : null}
         </ConfirmDialog>
       ) : null}

@@ -38,7 +38,7 @@ export function TableNode({
       onPointerLeave={() => onHover(null)}
       style={{ left: position.x, top: position.y, width: NODE_WIDTH }}
       className={clsx(
-        "absolute cursor-pointer touch-none overflow-hidden rounded-[12px] border bg-surface shadow-[0_6px_18px_rgb(29_29_29/0.07)] transition-[border-color,box-shadow] select-none",
+        "absolute cursor-pointer touch-none overflow-hidden rounded-[12px] border bg-surface shadow-(--shadow-menu) transition-[border-color,box-shadow] select-none",
         highlighted
           ? "border-green-400 shadow-[0_8px_26px_rgb(31_157_99/0.18)]"
           : "border-line hover:border-line-strong",

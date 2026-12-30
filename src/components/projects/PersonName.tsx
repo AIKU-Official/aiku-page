@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Fragment, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { MemberNameLine } from "@/components/members/MemberNameLine";
 import { MemberTags } from "@/components/members/MemberTags";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
@@ -71,15 +72,7 @@ export function PersonName({ person }: { person: ProjectPerson }) {
             className="size-12"
           />
           <div className="grid min-w-0 gap-1.5">
-            <p className="flex min-w-0 items-baseline">
-              <span className="shrink-0 font-semibold text-ink">{member.name}</span>
-              {member.department ? (
-                <span className="truncate text-small text-muted">
-                  <span className="mx-1.5 text-line-strong">·</span>
-                  {member.department}
-                </span>
-              ) : null}
-            </p>
+            <MemberNameLine member={member} />
             <MemberTags
               position={member.position}
               grade={member.grade}

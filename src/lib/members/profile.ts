@@ -35,6 +35,7 @@ export type ProfileSubject = {
   grade: MemberGrade;
   position: string;
   headOf: HeldPosition[];
+  isRoot: boolean;
 };
 
 /** A project the member took part in; comes from the project records, not from the member. */

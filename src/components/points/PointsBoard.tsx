@@ -7,8 +7,7 @@ import { useRef, useState, useTransition } from "react";
 import { SelectField } from "@/components/admin/ui";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { ManageHead } from "@/components/manage/ManageHead";
-import { RoundButton } from "@/components/studio/RoundButton";
-import { CenterPeek } from "@/components/ui/CenterPeek";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
@@ -16,9 +15,11 @@ import { formatPoints } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
 import type { MemberPoints } from "@/lib/points/load";
 import type { Period } from "@/lib/points/period";
+import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 
 import { GivePointsEditor } from "./GivePointsEditor";
-import { PointsPanel } from "./PointsPanel";
+import { PointsPeek } from "./PointsPeek";
+import { PointsValue } from "./PointsValue";
 
 type ResetPlan = { through: string; seasons: string[]; count: number; events_removed: number };
 
@@ -110,7 +111,7 @@ export function PointsBoard({
         <>
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
             <p>
-              {members.length}명 · 재이수 기준(-5점 이하){" "}
+              {members.length}명 · 재이수 기준({RETAKE_THRESHOLD}점 이하){" "}
               <span className={clsx(atRisk > 0 && "font-semibold text-danger")}>{atRisk}명</span>
             </p>
             {manage && resetThrough ? (
@@ -140,18 +141,7 @@ export function PointsBoard({
                     <span className="block truncate font-semibold text-ink">{name}</span>
                     <span className="block text-label text-muted">{generation}</span>
                   </span>
-                  <span
-                    className={clsx(
-                      "shrink-0 font-semibold tabular-nums",
-                      points.total === 0
-                        ? "text-muted"
-                        : points.total < 0
-                          ? "text-danger"
-                          : "text-green-800",
-                    )}
-                  >
-                    {formatPoints(points.total)}
-                  </span>
+                  <PointsValue points={points.total} className="shrink-0" />
                 </button>
               </li>
             ))}
@@ -162,24 +152,16 @@ export function PointsBoard({
       )}
 
       {opened ? (
-        <CenterPeek
-          label={`${opened.name} 활동 점수`}
+        <PointsPeek
           origin={() => card.current?.getBoundingClientRect()}
           onClose={() => setOpenId(null)}
-          blend="fade"
-          expandable={false}
-          width="max-w-[44rem]"
-          className="p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14"
-        >
-          <PointsPanel
-            memberId={opened.id}
-            name={opened.name}
-            named
-            points={opened.points}
-            day={day}
-            onChanged={router.refresh}
-          />
-        </CenterPeek>
+          memberId={opened.id}
+          name={opened.name}
+          named
+          points={opened.points}
+          day={day}
+          onChanged={router.refresh}
+        />
       ) : null}
       {giving && countsFrom ? (
         <GivePointsEditor date={day} onSaved={router.refresh} onClose={() => setGiving(false)} />

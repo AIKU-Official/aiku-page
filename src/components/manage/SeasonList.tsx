@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Checkbox } from "@/components/admin/ui";
+import { CheckboxField } from "@/components/admin/ui";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { ManageHead } from "@/components/manage/ManageHead";
@@ -79,19 +79,17 @@ function NewSeasons({
       <ul className="grid gap-3">
         {names.map((name) => (
           <li key={name}>
-            <label className="flex cursor-pointer items-center gap-2.5 text-ink">
-              <Checkbox
-                checked={chosen.includes(name)}
-                onChange={(event) =>
-                  setChosen((now) =>
-                    names.filter((entry) =>
-                      entry === name ? event.target.checked : now.includes(entry),
-                    ),
-                  )
-                }
-              />
-              {name}
-            </label>
+            <CheckboxField
+              label={name}
+              checked={chosen.includes(name)}
+              onChange={(event) =>
+                setChosen((now) =>
+                  names.filter((entry) =>
+                    entry === name ? event.target.checked : now.includes(entry),
+                  ),
+                )
+              }
+            />
           </li>
         ))}
       </ul>

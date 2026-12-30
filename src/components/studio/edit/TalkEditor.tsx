@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { SelectField, TextField } from "@/components/admin/ui";
+import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PdfField } from "@/components/edit/PdfField";
 import { PeopleInput } from "@/components/edit/PeopleInput";
@@ -140,6 +141,9 @@ export function TalkEditor({
     return null;
   };
 
+  /** What its PDFs are called. */
+  const slides = lecture ? "강의자료" : "발표자료";
+
   return (
     <EditorPeek
       title={`${lecture ? "강의" : "발표"} ${talk ? "수정" : "추가"}`}
@@ -151,7 +155,7 @@ export function TalkEditor({
               question: lecture ? "이 강의를 삭제하시겠습니까?" : "이 발표를 삭제하시겠습니까?",
               consequence: async () => ({
                 text: talk.files.length
-                  ? `발표자료 ${talk.files.length}개도 함께 삭제됩니다.`
+                  ? `${slides} ${talk.files.length}개도 함께 삭제됩니다.`
                   : "제목과 키워드도 함께 삭제됩니다.",
               }),
               run: async () => {
@@ -176,7 +180,7 @@ export function TalkEditor({
         label={lecture ? "주제" : "제목"}
         value={title}
         maxLength={TALK_LIMITS.title}
-        placeholder="미정인 경우 비워 두세요"
+        placeholder="미정인 경우 생략"
         onChange={(event) => setTitle(event.target.value)}
       />
       <KeywordInput
@@ -187,7 +191,7 @@ export function TalkEditor({
         placeholder="예: VLA, Robotics"
       />
       {session.tracks.length || numbers.length > 1 ? (
-        <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+        <FieldPair stack>
           {session.tracks.length ? (
             <SelectField
               label="트랙"
@@ -214,16 +218,17 @@ export function TalkEditor({
               ))}
             </SelectField>
           ) : null}
-        </div>
+        </FieldPair>
       ) : null}
       <div className="grid gap-2">
         <PdfField
-          label={lecture ? "강의자료 (PDF)" : "발표자료 (PDF)"}
+          label={`${slides} (PDF)`}
+          noun={slides}
           saved={talk?.files ?? []}
           drop={drop}
           added={added}
           limit={MAX_FILES}
-          tooMany={`발표자료는 ${MAX_FILES}개까지 업로드할 수 있습니다.`}
+          tooMany={`${slides}는 ${MAX_FILES}개까지 업로드할 수 있습니다.`}
           onChange={(change) => {
             if (change.drop) setDrop(change.drop);
             if (change.added) setAdded(change.added);

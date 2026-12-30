@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-import { isContentKind, revalidateContent } from "@/lib/cache/content-paths";
+import { CONTENT_KINDS, isContentKind, revalidateContent } from "@/lib/cache/content-paths";
 import { serverEnv } from "@/lib/env.server";
 
 const digest = (value: string) => createHash("sha256").update(value, "utf8").digest();
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const kinds = (body as { kinds?: unknown } | null)?.kinds;
   if (!Array.isArray(kinds) || !kinds.length || !kinds.every(isContentKind)) {
     return Response.json(
-      { ok: false, message: "kinds must list news, projects, members or aikuthons" },
+      { ok: false, message: `kinds must list some of ${CONTENT_KINDS.join(", ")}` },
       { status: 400 },
     );
   }

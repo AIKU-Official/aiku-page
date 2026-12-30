@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
 import type { ActionResult } from "@/lib/actions/result";
 import { type MemberAccount, useMemberAccount } from "@/lib/auth/member";
@@ -56,9 +57,7 @@ export function MemberGate<T>({
 
   const inPlace =
     account === undefined || (member && state.status === "loading") ? (
-      <p role="status" className="text-muted">
-        {account ? loading : "계정을 확인 중입니다…"}
-      </p>
+      <Loading>{account ? loading : "계정을 확인 중입니다…"}</Loading>
     ) : account === null ? (
       <Notice action={{ href: loginHref(currentAddress()), label: "로그인" }}>{signedOut}</Notice>
     ) : state.status === "error" ? (

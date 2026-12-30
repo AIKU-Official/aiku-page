@@ -6,6 +6,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
+import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
@@ -39,7 +40,7 @@ function prizeRows(awards: AikuthonAward[]) {
 }
 
 /** "2026.08.28 – 08.29", or one date when the event fits in a day. */
-export function formatDates(
+function formatDates(
   startsOn: string,
   endsOn: string | null,
   precision: "day" | "month" = "day",
@@ -90,7 +91,11 @@ export function AikuthonCard({ event }: { event: Aikuthon }) {
           </div>
           <h3 className="mt-2 text-[1.5rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.1875rem]">
             {event.kind === "juniorthon" ? (
-              <span role="img" aria-label="JUNIORTHON" title="JUNIORTHON">
+              <span
+                role="img"
+                aria-label={AIKUTHON_KINDS.juniorthon.label}
+                title={AIKUTHON_KINDS.juniorthon.label}
+              >
                 🌱{" "}
               </span>
             ) : null}

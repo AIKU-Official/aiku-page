@@ -90,7 +90,7 @@ function DeviceSteps({
     return (
       <ApprovalCard
         title="이 기기를 내 AIKU 계정에 연결하시겠습니까?"
-        lead={`연결하면 이 기기의 AIKU CLI가 ${memberLabel} 회원의 권한으로 작업합니다.`}
+        lead={`연결하면 이 기기의 AIKU CLI가 ${memberLabel} 학회원의 권한으로 작업합니다.`}
         rows={[
           [
             "코드",

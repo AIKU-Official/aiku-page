@@ -1,3 +1,5 @@
+import { CopyrightYear } from "@/components/layout/CopyrightYear";
+import { todayInKorea } from "@/lib/studio/timeline";
 import Image from "next/image";
 
 import { FooterPages, footerLinkClassName } from "@/components/layout/FooterPages";
@@ -98,7 +100,9 @@ export function SiteFooter() {
             <SiteNavLink href="/privacy" className="transition-colors hover:text-ink">
               개인정보처리방침
             </SiteNavLink>
-            <span>© {new Date().getFullYear()} AIKU. All rights reserved.</span>
+            <span>
+              © <CopyrightYear built={todayInKorea().slice(0, 4)} /> AIKU. All rights reserved.
+            </span>
           </p>
         </div>
       </div>

@@ -16,7 +16,7 @@ import { ManageButton } from "@/components/edit/ManageButton";
 import { SessionEditor } from "@/components/studio/edit/SessionEditor";
 import { CalendarSubscribe } from "@/components/studio/CalendarSubscribe";
 import { EventPill } from "@/components/studio/EventPill";
-import { RoundButton } from "@/components/studio/RoundButton";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { SeasonTicker } from "@/components/studio/SeasonTicker";
 import { StepButton } from "@/components/ui/StepButton";
 import { formatDay } from "@/lib/activity/calendar";
@@ -31,6 +31,7 @@ import {
   PROGRAMS,
   type ProgramSlug,
 } from "@/lib/studio/programs";
+import { daysBetween } from "@/lib/ui/days";
 import { PHONE_QUERY } from "@/lib/ui/viewport";
 import {
   addDays,
@@ -101,7 +102,6 @@ const TODAY_INSET = 24;
 const LABEL_WIDTH = 140;
 const PHONE_LABEL_WIDTH = 96;
 const ROW_HEIGHT = 56;
-const DAY_MS = 86_400_000;
 
 const subscribePhone = (change: () => void) => {
   const query = window.matchMedia(PHONE_QUERY);
@@ -157,7 +157,7 @@ export function StudioTimeline({
     (max, e) => ((e.until ?? e.date) > max ? (e.until ?? e.date) : max),
     monthEnd(today, 4),
   );
-  const weeks = Math.floor((Date.parse(last) - Date.parse(first)) / DAY_MS / 7) + 1;
+  const weeks = Math.floor(daysBetween(first, last) / 7) + 1;
   // One array per range, so the season ticker's scroll listener is not re-attached on every hover.
   const days = useMemo(() => timelineDays(first, weeks * 7), [first, weeks]);
   const phone = useSyncExternalStore(
@@ -175,10 +175,9 @@ export function StudioTimeline({
     events
       .filter((event) => event.kind === "holiday")
       .flatMap((event) =>
-        timelineDays(
-          event.date,
-          Math.round((Date.parse(event.until ?? event.date) - Date.parse(event.date)) / DAY_MS) + 1,
-        ).map((day) => day.iso),
+        timelineDays(event.date, daysBetween(event.date, event.until ?? event.date) + 1).map(
+          (day) => day.iso,
+        ),
       ),
   );
 

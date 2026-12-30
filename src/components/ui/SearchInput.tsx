@@ -1,3 +1,7 @@
+import clsx from "clsx";
+
+import { focusRingClassName } from "@/components/admin/ui";
+
 import { SearchIcon } from "./icons";
 
 /** The round search field over a list of people (Members, 운영자's 회원). */
@@ -7,7 +11,7 @@ export function SearchInput({
   placeholder,
   onChange,
 }: {
-  /** For a screen reader: "멤버 검색". */
+  /** For a screen reader: "학회원 검색". */
   label: string;
   value: string;
   placeholder: string;
@@ -24,7 +28,10 @@ export function SearchInput({
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="search"
-        className="h-12 w-full rounded-full border border-line bg-surface pr-5 pl-11 text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-green-500 focus:shadow-[0_0_0_3px_rgb(33_208_129/0.14)] focus:outline-none"
+        className={clsx(
+          "h-12 w-full rounded-full border border-line bg-surface pr-5 pl-11 text-ink placeholder:text-muted/70",
+          focusRingClassName,
+        )}
       />
     </label>
   );

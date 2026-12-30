@@ -63,19 +63,19 @@ describe("matchesFilter", () => {
 
 describe("directoryStatusText", () => {
   it("describes the current view", () => {
-    expect(directoryStatusText(filter(), 0, 0)).toBe("공개된 멤버가 없습니다.");
-    expect(directoryStatusText(filter(), 158, 158)).toBe("전체 멤버 158명을 표시하고 있습니다.");
+    expect(directoryStatusText(filter(), 0, 0)).toBe("공개된 학회원이 없습니다.");
+    expect(directoryStatusText(filter(), 158, 158)).toBe("전체 학회원 158명을 표시하고 있습니다.");
     expect(directoryStatusText(filter({ generation: "8기", grade: "junior" }), 18, 158)).toBe(
-      "8기 주니어 멤버 18명을 표시하고 있습니다.",
+      "8기 주니어 학회원 18명을 표시하고 있습니다.",
     );
     expect(directoryStatusText(filter({ query: " 회장 " }), 8, 158)).toBe(
-      '전체 멤버 중 "회장" 검색 결과 8명을 표시하고 있습니다.',
+      '전체 학회원 중 "회장" 검색 결과 8명을 표시하고 있습니다.',
     );
     expect(directoryStatusText(filter({ grade: "ob", query: "zz" }), 0, 158)).toBe(
-      'OB 멤버 중 "zz"에 해당하는 멤버가 없습니다.',
+      'OB 학회원 중 "zz"에 해당하는 학회원이 없습니다.',
     );
     expect(directoryStatusText(filter({ generation: "0기", grade: "junior" }), 0, 158)).toBe(
-      "0기 주니어 조건에 해당하는 멤버가 없습니다.",
+      "0기 주니어 조건에 해당하는 학회원이 없습니다.",
     );
   });
 });

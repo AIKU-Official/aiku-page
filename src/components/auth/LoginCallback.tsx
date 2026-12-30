@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { linkAccount } from "@/actions/membership";
+import { Loading } from "@/components/ui/Loading";
 import { loadMembership, watchMemberAccount } from "@/lib/auth/member";
 import { returnTo, takeReturnPath } from "@/lib/auth/return-to";
 import { getAuthClient, takeLinkToken } from "@/lib/supabase/auth-client";
@@ -61,9 +62,5 @@ export function LoginCallback() {
     return () => data.subscription.unsubscribe();
   }, [router]);
 
-  return (
-    <p role="status" className="text-muted">
-      로그인 중입니다…
-    </p>
-  );
+  return <Loading>로그인 중입니다…</Loading>;
 }

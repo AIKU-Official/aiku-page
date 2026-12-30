@@ -19,7 +19,7 @@ import { type PeekBlend, PeekMotion, type PeekOrigin } from "@/components/ui/pee
 const subscribeNothing = () => () => {};
 
 const controlClassName =
-  "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-body shadow-[0_2px_10px_rgb(29_29_29/0.14)] transition-colors hover:text-ink";
+  "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-body shadow-(--shadow-floating) transition-colors hover:text-ink";
 
 /**
  * A panel opened over the page, centred with the page blurred behind it; on
@@ -35,6 +35,11 @@ const controlClassName =
  * a wrong password. `closing` folds it away, as its close button does (a form
  * that saved).
  *
+ * A `tall` panel (each that shows a thing with a page of its own: a profile, a
+ * project, a session) has one size, set by the window and not by what is in
+ * it: it opens at that size, stays so when its content arrives, and scrolls
+ * inside. Any other panel is as tall as its content, up to that same height.
+ *
  * Rendered at the end of <body>, so a transformed ancestor cannot trap it.
  */
 export function CenterPeek({
@@ -46,6 +51,7 @@ export function CenterPeek({
   blend = "morph",
   expandable = true,
   width = "max-w-[1120px]",
+  tall = Boolean(expandHref),
   alarm = 0,
   closing: closeNow = false,
   hold,
@@ -71,6 +77,8 @@ export function CenterPeek({
   expandable?: boolean;
   /** Largest width of the floating panel, as a class; it stays centred. */
   width?: string;
+  /** One height set by the window, whatever is inside: for much content, or content still to load. */
+  tall?: boolean;
   /** Raised by one at each refused attempt; the panel shakes in red. */
   alarm?: number;
   /** True folds the panel away and then calls `onClose`. */
@@ -87,6 +95,7 @@ export function CenterPeek({
   const backdrop = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const entered = useRef(false);
@@ -100,11 +109,12 @@ export function CenterPeek({
   );
 
   const motion = () =>
-    shell.current && panel.current
+    shell.current && panel.current && scroller.current
       ? new PeekMotion(
           {
             shell: shell.current,
             panel: panel.current,
+            scroller: scroller.current,
             backdrop: backdrop.current,
             controls: controls.current,
           },
@@ -195,7 +205,7 @@ export function CenterPeek({
         className={clsx(
           // A panel whose width changes while open (e.g. a side editor opening) eases to it.
           "relative w-full will-change-transform motion-safe:transition-[max-width] motion-safe:duration-300 motion-safe:ease-out max-sm:drop-shadow-none",
-          expanded ? "max-w-none" : clsx(width, "drop-shadow-[0_24px_60px_rgb(29_29_29/0.2)]"),
+          expanded ? "max-w-none" : clsx(width, "drop-shadow-(--shadow-dialog)"),
         )}
       >
         {/* Beside the panel on wide screens, so they never cover the panel's own controls. */}
@@ -236,18 +246,31 @@ export function CenterPeek({
             <CloseIcon className="size-4" />
           </button>
         </div>
+        {/* Clips, so that the scrollbar inside follows the round corners too. */}
         <div
           ref={panel}
           role="dialog"
           aria-modal="true"
           aria-label={label}
           className={clsx(
-            "overflow-y-auto overscroll-contain bg-surface max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none",
-            expanded ? "h-dvh rounded-none" : "max-h-[calc(100dvh-6rem)] rounded-[20px]",
-            className ?? "p-12 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+            "flex flex-col overflow-hidden bg-surface max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none",
+            expanded
+              ? "h-dvh rounded-none"
+              : clsx(
+                  "max-h-[calc(100dvh-6rem)] rounded-[20px]",
+                  tall && "sm:h-[min(100dvh-6rem,60rem)]",
+                ),
           )}
         >
-          {children}
+          <div
+            ref={scroller}
+            className={clsx(
+              "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit]",
+              className ?? "p-12 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+            )}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </div>,

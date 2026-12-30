@@ -6,6 +6,7 @@ import { unwrap } from "@/lib/actions/admin-action";
 import type { AttendanceStatus } from "@/lib/activity/calendar";
 import { runOperation } from "@/lib/ops/agent";
 import { createAdminClient } from "@/lib/supabase/admin-client";
+import { allRows } from "@/lib/supabase/all-rows";
 import { todayInKorea } from "@/lib/studio/timeline";
 
 import { sheetNames, STATUSES, type Sheet, type SheetSession } from "./sheet";
@@ -16,17 +17,19 @@ import { sheetNames, STATUSES, type Sheet, type SheetSession } from "./sheet";
  */
 export async function loadSheetSessions(): Promise<SheetSession[]> {
   const today = todayInKorea();
-  const rows = unwrap(
-    await createAdminClient()
+  const rows = await allRows((from, to) =>
+    createAdminClient()
       .from("activity_sessions")
       .select(
         "id, title, number, kind, held_on, seasons(name), program_runs(seasons(name)), session_kinds!inner(label, takes_attendance, sort_order, activity_programs!inner(name)), attendance(count)",
       )
       .eq("session_kinds.takes_attendance", true)
       .eq("attendance.status", "present")
-      .order("held_on", { ascending: false }),
+      .order("held_on", { ascending: false })
+      .order("id")
+      .range(from, to),
   );
-  const sessions = (rows ?? [])
+  const sessions = rows
     .toSorted(
       (a, b) =>
         b.held_on.localeCompare(a.held_on) ||

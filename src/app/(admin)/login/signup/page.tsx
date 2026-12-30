@@ -20,7 +20,7 @@ export default async function SignupPage() {
       <PageHero
         eyebrow="Sign up"
         title="회원가입"
-        lead="AIKU 아이디를 만들고 회원 명단과 연결합니다."
+        lead="AIKU 아이디를 만들고 학회원 명단과 연결합니다."
       />
       <Section>
         <div className="site-container grid justify-items-center">

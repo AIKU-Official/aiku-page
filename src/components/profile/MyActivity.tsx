@@ -1,21 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import {
   getActivity,
   type ActivitySemester as Activity,
   type ActivitySession,
 } from "@/actions/activity";
-import { CenterPeek } from "@/components/ui/CenterPeek";
-import {
-  ATTENDANCE_LABELS,
-  ATTENDANCE_TONES,
-  formatDay,
-  formatPoints,
-} from "@/lib/activity/calendar";
-import { PointsPanel } from "@/components/points/PointsPanel";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { ATTENDANCE_LABELS, ATTENDANCE_TONES, formatDay } from "@/lib/activity/calendar";
+import { PointsPeek } from "@/components/points/PointsPeek";
+import { PointsValue } from "@/components/points/PointsValue";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
 import { LockIcon } from "@/components/ui/icons";
@@ -44,6 +40,13 @@ export function MyActivity({ memberId, name }: { memberId: string; name: string 
 
   const activity = semesters[page];
   if (!allowed) return null;
+  if (state.status === "error") {
+    return (
+      <section className="border-t border-soft-line pt-6" aria-label="내 출결과 활동 점수">
+        <ErrorNotice>{state.message}</ErrorNotice>
+      </section>
+    );
+  }
   // OB members are outside attendance and points, so they get no panel at all.
   if (ob) return null;
   if (!activity) return null;
@@ -172,32 +175,18 @@ function PointsButton({
         className="flex h-11 items-center justify-between rounded-control border border-line bg-surface px-4 text-small font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-soft"
       >
         활동 점수 내역
-        <span
-          className={clsx(
-            "tabular-nums",
-            activity.total === 0
-              ? "text-muted"
-              : activity.total < 0
-                ? "text-danger"
-                : "text-green-800",
-          )}
-        >
-          {formatPoints(activity.total)}점
-        </span>
+        <PointsValue points={activity.total} unit />
       </button>
       {open ? (
-        <CenterPeek
-          label="활동 점수 내역"
+        <PointsPeek
           origin={() => button.current?.getBoundingClientRect()}
           originRadius="10px"
           onClose={() => setOpen(false)}
-          blend="fade"
-          expandable={false}
-          width="max-w-[44rem]"
-          className="p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14"
-        >
-          <PointsPanel memberId={memberId} name={name} points={activity} onChanged={onChanged} />
-        </CenterPeek>
+          memberId={memberId}
+          name={name}
+          points={activity}
+          onChanged={onChanged}
+        />
       ) : null}
     </>
   );

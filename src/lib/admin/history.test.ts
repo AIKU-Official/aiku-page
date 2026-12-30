@@ -71,6 +71,20 @@ describe("revertBlocked", () => {
     expect(revertBlocked([rejected])).toMatch(/되돌릴 수 없습니다/);
   });
 
+  it("allows undoing an approval, whose login was linked and kept", () => {
+    const request = entry({
+      op: "delete",
+      table_name: "member_signup_requests",
+      old_row: { user_id: "u", email: loginIdToEmail("someone") },
+    });
+    const account = entry({
+      op: "insert",
+      table_name: "member_accounts",
+      new_row: { user_id: "u", member_id: "m" },
+    });
+    expect(revertBlocked([account, request])).toBeNull();
+  });
+
   it("allows other saves, including a rejected Google sign-up", () => {
     const google = entry({
       op: "delete",

@@ -8,11 +8,16 @@ import { matchMembers, type Person, type RosterMember } from "@/lib/members/peop
 import { rosterGradeLabel } from "@/lib/members/roster-edits";
 import { runOp } from "@/lib/ops/client";
 
-// The whole roster, OB included, asked once a tab; `known` once it is there.
+// The whole roster, OB included, asked again after a minute, since others change it too;
+// `known` is the last one there.
+const ROSTER_MS = 60_000;
 let roster: Promise<RosterMember[]> | null = null;
+let askedAt = 0;
 let known: RosterMember[] = [];
 
 const loadRoster = () => {
+  if (Date.now() - askedAt > ROSTER_MS) roster = null;
+  if (!roster) askedAt = Date.now();
   roster ??= runOp<{ members: RosterMember[] }>("members.roster", { include_ob: true }).then(
     (result) => {
       if (!result.ok) throw new Error(result.message);

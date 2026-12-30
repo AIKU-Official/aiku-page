@@ -1,9 +1,12 @@
 "use client";
 
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
+import { RegisterNotice } from "@/components/auth/RegisterNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { Notice } from "@/components/ui/Notice";
+import { Loading } from "@/components/ui/Loading";
+import { Notice, noticeCardClassName } from "@/components/ui/Notice";
 import { type MemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { loginHref } from "@/lib/auth/return-to";
 
@@ -26,11 +29,7 @@ export function ApproverGate({
 }) {
   const account = useMemberAccount({ eager: true });
   if (account === undefined) {
-    return (
-      <p role="status" className="text-center text-muted">
-        계정을 확인 중입니다…
-      </p>
-    );
+    return <Loading className="text-center">계정을 확인 중입니다…</Loading>;
   }
   if (account === null) {
     return (
@@ -41,16 +40,9 @@ export function ApproverGate({
   }
   if (!account.member) {
     return (
-      <Notice
-        action={{
-          href: "/login/register",
-          label: `회원 등록 ${account.pending ? "다시 하기" : "계속하기"}`,
-        }}
-      >
-        {account.pending
-          ? "회원 등록 요청이 운영진의 승인을 기다리고 있습니다. 회원 명단과 연결된 계정만 연결을 허용할 수 있습니다."
-          : "아직 회원 명단과 연결되지 않은 계정입니다. 회원 명단과 연결된 계정만 연결을 허용할 수 있습니다."}
-      </Notice>
+      <RegisterNotice pending={account.pending}>
+        학회원으로 확인된 계정만 연결을 허용할 수 있습니다.
+      </RegisterNotice>
     );
   }
   return children(account.member);
@@ -76,7 +68,7 @@ export function ApprovalCard({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-[520px] gap-5 card p-7 max-sm:p-5">
+    <div className={clsx(noticeCardClassName, "gap-5")}>
       <div>
         <h2 className="text-subheading text-ink">{title}</h2>
         {lead ? <p className="mt-1.5 text-small text-muted">{lead}</p> : null}

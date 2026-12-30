@@ -1,3 +1,4 @@
+import { IconButton } from "@/components/ui/IconButton";
 import { PencilIcon, PlusIcon } from "@/components/ui/icons";
 
 /**
@@ -17,14 +18,8 @@ export function ManageButton({
 }) {
   const Icon = kind === "add" ? PlusIcon : PencilIcon;
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/6 hover:text-ink"
-    >
+    <IconButton label={label} title={label} onClick={onClick}>
       <Icon className={kind === "add" ? "size-[1.125rem]" : "size-4"} />
-    </button>
+    </IconButton>
   );
 }

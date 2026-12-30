@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { SelectField } from "@/components/admin/ui";
-import { RoundButton } from "@/components/studio/RoundButton";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { formatDay } from "@/lib/activity/calendar";
 import { latestIn, programsIn, type SheetSession } from "@/lib/attendance/sheet";
 

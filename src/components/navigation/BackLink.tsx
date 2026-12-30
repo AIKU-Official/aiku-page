@@ -33,7 +33,13 @@ export function BackLink({
 
   if (previous) {
     return (
-      <button type="button" onClick={() => router.back()} className={clsx(className, extra)}>
+      <button
+        type="button"
+        // A form with unsaved changes asks first (LeaveGuard).
+        data-leaves
+        onClick={() => router.back()}
+        className={clsx(className, extra)}
+      >
         <span aria-hidden="true">←</span>
         <span className="truncate">{previous.title || "이전 페이지"}</span>
       </button>

@@ -13,6 +13,7 @@ import { PersonNames } from "./PersonName";
 import { ProjectBody } from "./ProjectBody";
 import { ProjectResources } from "./ProjectResources";
 import { RANK_TONES, RankPill } from "@/components/ui/ranks";
+import { openableCardClassName } from "@/components/ui/openable-card";
 import { useCardPeek } from "@/components/ui/use-card-peek";
 
 function Heading({
@@ -126,7 +127,8 @@ export function ProjectEntry({
         ref={card}
         id={`project-${id}`}
         className={clsx(
-          "relative reveal scroll-mt-[calc(var(--header-height)+24px)] card transition-[translate,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgb(29_29_29/0.09)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-500",
+          "relative reveal scroll-mt-[calc(var(--header-height)+24px)] card",
+          openableCardClassName,
           cardPadding,
           awardRank ? RANK_TONES[awardRank].card : "hover:border-line-strong",
           // While open, the panel is this card: the original steps out of view.

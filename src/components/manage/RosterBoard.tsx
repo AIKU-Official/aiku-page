@@ -3,10 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ManageRoster } from "@/components/members/ManageMembers";
 import { MemberEditor } from "@/components/members/MemberEditor";
 import { OrgChart } from "@/components/members/OrgChart";
-import { isPillTitle, RoleSigns, roleSignTexts } from "@/components/members/RoleSigns";
+import { RoleSigns, roleSignTexts } from "@/components/members/RoleSigns";
 import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
@@ -17,6 +16,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import type { RosterEntry, Signup } from "@/lib/manage/load";
 import { matchesQuery } from "@/lib/members/directory";
 import type { Officers } from "@/lib/members/org-chart";
+import { isDepartmentHead } from "@/lib/members/positions";
 import {
   type GivenAccess,
   ROSTER_GRADES,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/members/roster-edits";
 
 import { ManageHead } from "./ManageHead";
+import { ManageRoster } from "./ManageRoster";
 import { SignupRequests } from "./SignupRequests";
 
 const toneOf = (grade: RosterGrade) => gradeToneClassName[grade === "active_ob" ? "ob" : grade];
@@ -77,7 +78,7 @@ export function RosterBoard({
 
       <div className="grid gap-4">
         <SearchInput
-          label="회원 검색"
+          label="학회원 검색"
           value={query}
           placeholder="이름, 학과, 직책으로 검색 (초성 가능)"
           onChange={setQuery}
@@ -142,11 +143,13 @@ export function RosterBoard({
                           </span>
                         </span>
                         <span className="flex flex-wrap gap-1">
-                          {titles.filter(isPillTitle).map((title) => (
-                            <Pill key={title} tone={positionToneClassName(title)}>
-                              {title}
-                            </Pill>
-                          ))}
+                          {titles
+                            .filter((title) => !isDepartmentHead(title))
+                            .map((title) => (
+                              <Pill key={title} tone={positionToneClassName(title)}>
+                                {title}
+                              </Pill>
+                            ))}
                           <Pill tone={toneOf(member.grade)}>
                             {ROSTER_GRADE_LABELS[member.grade]}
                           </Pill>
@@ -159,7 +162,7 @@ export function RosterBoard({
             </section>
           );
         })}
-        {shown.length ? null : <EmptyNotice>조건에 맞는 회원이 없습니다.</EmptyNotice>}
+        {shown.length ? null : <EmptyNotice>조건에 맞는 학회원이 없습니다.</EmptyNotice>}
       </div>
 
       {editing ? (

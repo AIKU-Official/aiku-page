@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { Checkbox, SelectField, TextField } from "@/components/admin/ui";
+import { CheckboxField, SelectField, TextField } from "@/components/admin/ui";
+import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { formatDay } from "@/lib/activity/calendar";
@@ -10,6 +11,7 @@ import type { Person } from "@/lib/members/people";
 import { runOp } from "@/lib/ops/client";
 import { programOfKind, PROGRAMS } from "@/lib/studio/programs";
 import { changedRows, draftRows, NO_TRACK, type DraftRow } from "@/lib/studio/schedule-draft";
+import { daysBetween } from "@/lib/ui/days";
 import { objectParticle } from "@/lib/ui/korean";
 import {
   getSchedule,
@@ -20,8 +22,6 @@ import {
   type KindRow,
   type Schedule,
 } from "@/lib/studio/session-edits";
-
-const DAY_MS = 86_400_000;
 
 /** What a new entry starts from: on a program's page its kind, the season shown and the next number and day. */
 export type NewSession = {
@@ -109,8 +109,7 @@ export function SessionEditor({
   // On a program's page the kind is known before the list of kinds is.
   const numbered = session ? session.number !== null : (chosen?.numbered ?? start.kind === kind);
   const label = chosen?.label ?? start.label ?? "";
-  const moved =
-    session && date ? Math.round((Date.parse(date) - Date.parse(session.date)) / DAY_MS) : 0;
+  const moved = session && date ? daysBetween(session.date, date) : 0;
 
   /** What schedule.set is given for this session's presenters, when they changed. */
   const presenterRows = (own: number, day: string) => {
@@ -211,7 +210,7 @@ export function SessionEditor({
     if (weeks !== null && !(Number(weeks) >= 2))
       return "추가할 회차 수를 2 이상으로 입력해 주세요.";
     if (!numbered && until && until <= date) {
-      return "종료일은 시작일 이후여야 합니다. 하루 일정인 경우 비워 주세요.";
+      return "종료일은 시작일 이후여야 합니다. 하루 일정인 경우 종료일을 생략해 주세요.";
     }
     return session ? change(session) : add();
   };
@@ -271,7 +270,7 @@ export function SessionEditor({
         </SelectField>
       )}
       {numbered ? (
-        <div className="grid grid-cols-2 gap-4 max-sm:gap-3">
+        <FieldPair>
           <TextField
             label={weeks === null ? "회차" : "시작 회차"}
             type="number"
@@ -287,7 +286,7 @@ export function SessionEditor({
             value={date}
             onChange={(event) => setDate(event.target.value)}
           />
-        </div>
+        </FieldPair>
       ) : kind ? (
         <>
           <TextField
@@ -297,7 +296,7 @@ export function SessionEditor({
             placeholder="예: 개강총회"
             onChange={(event) => setTitle(event.target.value)}
           />
-          <div className="grid grid-cols-2 gap-4 max-sm:gap-3">
+          <FieldPair>
             <TextField
               label="날짜"
               type="date"
@@ -311,7 +310,7 @@ export function SessionEditor({
               value={until}
               onChange={(event) => setUntil(event.target.value)}
             />
-          </div>
+          </FieldPair>
         </>
       ) : null}
       {places.map((place) => (
@@ -334,13 +333,11 @@ export function SessionEditor({
       ) : null}
       {numbered && !session ? (
         <div className="grid gap-4">
-          <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">
-            <Checkbox
-              checked={weeks !== null}
-              onChange={(event) => setWeeks(event.target.checked ? "2" : null)}
-            />
-            매주 여러 회차 일괄 추가
-          </label>
+          <CheckboxField
+            label="매주 여러 회차 일괄 추가"
+            checked={weeks !== null}
+            onChange={(event) => setWeeks(event.target.checked ? "2" : null)}
+          />
           {weeks !== null ? (
             <TextField
               label="추가할 회차 수"
@@ -355,10 +352,11 @@ export function SessionEditor({
         </div>
       ) : null}
       {numbered && moved ? (
-        <label className="flex cursor-pointer items-center gap-2.5 text-small text-body">
-          <Checkbox checked={following} onChange={(event) => setFollowing(event.target.checked)} />
-          이후 회차도 모두 {Math.abs(moved)}일 {moved > 0 ? "뒤로" : "앞으로"} 옮기기
-        </label>
+        <CheckboxField
+          label={`이후 회차도 모두 ${Math.abs(moved)}일 ${moved > 0 ? "연기" : "앞당김"}`}
+          checked={following}
+          onChange={(event) => setFollowing(event.target.checked)}
+        />
       ) : null}
     </EditorPeek>
   );

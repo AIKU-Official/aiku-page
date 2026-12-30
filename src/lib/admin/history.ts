@@ -101,13 +101,20 @@ export const formatSavedAt = (iso: string) => SAVED_AT.format(new Date(iso));
 /**
  * Why a save cannot be undone, or null. Rejecting an AIKU ID sign-up deletes
  * the login with it (see commitChanges), and a deleted login cannot be put
- * back, so restoring the request would fail.
+ * back, so restoring the request would fail. An approval deletes the request
+ * too, but links its login to a member in the same save, and can be undone.
  */
 export function revertBlocked(entries: LogEntry[]): string | null {
+  const linked = new Set(
+    entries
+      .filter((entry) => entry.op !== "delete" && entry.table_name === "member_accounts")
+      .map((entry) => entry.new_row?.user_id),
+  );
   const removedLogin = entries.some(
     (entry) =>
       entry.op === "delete" &&
       entry.table_name === "member_signup_requests" &&
+      !linked.has(entry.old_row?.user_id) &&
       Boolean(emailToLoginId(String(entry.old_row?.email ?? ""))),
   );
   return removedLogin

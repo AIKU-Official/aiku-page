@@ -5,6 +5,7 @@ import { AikuthonCard } from "@/components/aikuthon/AikuthonCard";
 import { ManageAikuthon } from "@/components/aikuthon/ManageAikuthon";
 import { PageHero } from "@/components/layout/PageHero";
 import { Section } from "@/components/layout/Section";
+import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { getAikuthons } from "@/lib/data/public";
 
 export const metadata: Metadata = {
@@ -29,6 +30,14 @@ export default async function AikuthonPage() {
 
       <Section>
         <div className="site-container">
+          {events.length ? null : (
+            <div className="grid justify-items-end gap-4">
+              <div className="w-full">
+                <EmptyNotice>등록된 대회가 없습니다.</EmptyNotice>
+              </div>
+              <ManageAikuthon />
+            </div>
+          )}
           <div className="grid gap-5 max-sm:gap-3">
             {events.map((event, index) => {
               const year = event.startsOn.slice(0, 4);

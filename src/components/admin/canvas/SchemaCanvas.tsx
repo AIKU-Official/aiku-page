@@ -329,7 +329,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
       </div>
 
       {/* Zoom controls, top right. */}
-      <div className="absolute top-6 right-6 flex flex-col overflow-hidden rounded-control border border-line bg-surface shadow-[0_6px_18px_rgb(29_29_29/0.08)]">
+      <div className="absolute top-6 right-6 flex flex-col overflow-hidden rounded-control border border-line bg-surface shadow-(--shadow-menu)">
         {[
           { label: "확대", icon: <PlusIcon className="size-4" />, onClick: () => zoomBy(1.2) },
           {
@@ -380,7 +380,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
         <p
           role={notice.tone === "error" ? "alert" : "status"}
           className={clsx(
-            "absolute top-6 left-1/2 max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 rounded-control px-4 py-2.5 text-small shadow-[0_6px_18px_rgb(29_29_29/0.08)]",
+            "absolute top-6 left-1/2 max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 rounded-control px-4 py-2.5 text-small shadow-(--shadow-menu)",
             notice.tone === "error" ? "bg-danger-soft text-danger" : "bg-surface text-body",
           )}
         >
@@ -506,7 +506,7 @@ function ChangeToolbar({
     <div
       role="toolbar"
       aria-label="변경 사항"
-      className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-[14px] border border-line bg-surface p-1.5 shadow-[0_10px_30px_rgb(29_29_29/0.12)] max-sm:bottom-4"
+      className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-[14px] border border-line bg-surface p-1.5 shadow-(--shadow-menu) max-sm:bottom-4"
     >
       <button
         type="button"

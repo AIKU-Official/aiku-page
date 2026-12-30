@@ -1,13 +1,16 @@
 "use client";
 
+import clsx from "clsx";
 import { useState } from "react";
 
 import { getMyCalendar } from "@/actions/studio";
-import { RoundButton } from "@/components/studio/RoundButton";
+import { focusRingClassName } from "@/components/admin/ui";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { Button, ButtonLink, buttonClassName } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Loading } from "@/components/ui/Loading";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 
 /**
@@ -107,7 +110,10 @@ export function CalendarSubscribe() {
                       readOnly
                       value={address}
                       onFocus={(event) => event.currentTarget.select()}
-                      className="min-h-10 min-w-0 flex-1 rounded-control border border-line bg-surface-soft px-3 text-small text-body"
+                      className={clsx(
+                        "min-h-10 min-w-0 flex-1 rounded-control border border-line bg-surface-soft px-3 text-small text-body",
+                        focusRingClassName,
+                      )}
                     />
                     <Button
                       variant="dark"
@@ -133,11 +139,7 @@ export function CalendarSubscribe() {
                 </div>
               </>
             ) : (
-              !error && (
-                <p role="status" className="text-small text-muted">
-                  주소를 불러오는 중입니다…
-                </p>
-              )
+              !error && <Loading className="text-small">주소를 불러오는 중입니다…</Loading>
             )}
           </div>
         </CenterPeek>

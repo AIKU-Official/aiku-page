@@ -1,3 +1,4 @@
+import type { AikuthonKind } from "@/lib/aikuthons/kinds";
 import type { HeldPosition } from "@/lib/members/positions";
 import type { NewsKind } from "@/lib/news/kinds";
 import type { Rank } from "@/lib/ranks";
@@ -49,6 +50,10 @@ export type ProjectPersonMember = {
   grade: MemberGrade;
   /** Officer titles such as "8기 회장"; empty without one. */
   position: string;
+  /** The departments the member heads or headed, shown as icons beside the name. */
+  headOf: HeldPosition[];
+  /** Holds the root's rights, which has an icon beside the name too. */
+  isRoot: boolean;
   avatarPath: string | null;
   hasPublicProfile: boolean;
 };
@@ -106,6 +111,8 @@ export type Member = {
   position: string;
   /** The departments the member heads or headed, shown as icons beside the name. */
   headOf: HeldPosition[];
+  /** Holds the root's rights, which has an icon beside the name too. */
+  isRoot: boolean;
   /** Picture uploaded on a public profile (storage object key). */
   avatarPath: string | null;
   /** The member wrote a profile and made it public; the card opens it. */
@@ -124,7 +131,7 @@ export type Aikuthon = {
   /** Edition number; null for a joint datathon without one. */
   edition: number | null;
   /** A regular edition, one for 주니어 (JUNIORTHON), or one held with other societies. */
-  kind: "edition" | "juniorthon" | "joint";
+  kind: AikuthonKind;
   format: "datathon" | "hackathon";
   name: string;
   /** ISO dates. */

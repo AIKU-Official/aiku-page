@@ -1,3 +1,4 @@
+import { toAikuthonKind } from "@/lib/aikuthons/kinds";
 import { formatPositions, headPositions, type PositionRow } from "@/lib/members/positions";
 import type { Tables } from "@/lib/supabase/database.types";
 import {
@@ -39,8 +40,14 @@ type ProjectPersonRow = Pick<Tables<"project_members">, "name" | "role" | "sort_
 export const onRoster = <T extends { members: unknown }>(rows: readonly T[]): T[] =>
   rows.filter((row) => row.members !== null);
 
+/** The members who hold the root's rights (rootMemberIds), which the mappers mark. */
+type Roots = ReadonlySet<string>;
+
 /** What a name card needs, from the joined member; null when the name is not on the roster. */
-export function mapPersonMember(member: PersonMemberRow | null): ProjectPersonMember | null {
+export function mapPersonMember(
+  member: PersonMemberRow | null,
+  roots: Roots,
+): ProjectPersonMember | null {
   if (!member) return null;
   // Visitors can read public profiles only, so a private one arrives as null.
   const profile = member.member_profiles?.is_public ? member.member_profiles : null;
@@ -51,6 +58,8 @@ export function mapPersonMember(member: PersonMemberRow | null): ProjectPersonMe
     department: member.department,
     grade: toGrade(member.grade),
     position: formatPositions(member.member_positions),
+    headOf: headPositions(member.member_positions),
+    isRoot: roots.has(member.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),
   };
@@ -71,6 +80,7 @@ const tagNames = (links: TagLinkRow[] = []): string[] =>
 export const mapProject = (
   row: Tables<"projects"> & { project_members?: ProjectPersonRow[]; project_tags?: TagLinkRow[] },
   period: string,
+  roots: Roots,
 ): Project => ({
   id: row.id,
   seasonId: row.season_id,
@@ -92,12 +102,15 @@ export const mapProject = (
     .map((person) => ({
       name: person.members?.name ?? person.name,
       role: person.role === "leader" ? "leader" : "member",
-      member: mapPersonMember(person.members),
+      member: mapPersonMember(person.members, roots),
     })),
 });
 
-export const mapNews = (row: Tables<"news"> & { news_members: EventPersonRow[] }): NewsItem => {
-  const people = eventPeople(row.news_members);
+export const mapNews = (
+  row: Tables<"news"> & { news_members: EventPersonRow[] },
+  roots: Roots,
+): NewsItem => {
+  const people = eventPeople(row.news_members, roots);
   return {
     id: row.id,
     date: knownDate(row.published_on, row.published_precision),
@@ -130,6 +143,7 @@ export const mapMember = (
     member_profiles?: PublicProfile | null;
     member_positions?: PositionRow[];
   },
+  roots: Roots,
 ): Member => {
   const profile = row.member_profiles?.is_public ? row.member_profiles : null;
   return {
@@ -142,6 +156,7 @@ export const mapMember = (
     gradePinned: row.grade_pinned,
     position: formatPositions(row.member_positions),
     headOf: headPositions(row.member_positions),
+    isRoot: roots.has(row.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),
   };
@@ -167,19 +182,19 @@ const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
 /** Those of them on the roster, in their stored order. */
-const eventPeople = (rows: EventPersonRow[]) =>
+const eventPeople = (rows: EventPersonRow[], roots: Roots) =>
   onRoster(rows)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((person) => ({
       name: person.members?.name ?? person.name,
       role: "member" as const,
-      member: mapPersonMember(person.members),
+      member: mapPersonMember(person.members, roots),
     }));
 
-export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
+export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
   id: row.id,
   edition: row.edition,
-  kind: row.kind === "joint" || row.kind === "juniorthon" ? row.kind : "edition",
+  kind: toAikuthonKind(row.kind),
   format: row.format === "hackathon" ? "hackathon" : "datathon",
   name: row.name,
   startsOn: row.starts_on,
@@ -214,9 +229,9 @@ export const mapAikuthon = (row: AikuthonRow): Aikuthon => ({
       rank: award.rank as Rank,
       prize: award.prize,
       teamName: award.team_name,
-      people: eventPeople(award.aikuthon_award_members),
+      people: eventPeople(award.aikuthon_award_members, roots),
     }))
     // A team none of whose members is on the roster is not shown.
     .filter((award) => award.people.length > 0),
-  organizers: eventPeople(row.aikuthon_organizers),
+  organizers: eventPeople(row.aikuthon_organizers, roots),
 });

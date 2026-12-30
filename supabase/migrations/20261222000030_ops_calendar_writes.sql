@@ -1,6 +1,6 @@
 -- Calendar and attendance writes through the ops schema: an officer adds, moves
 -- and removes calendar entries and marks attendance in one command over many
--- rows, as SQL does ("26-2 세미나 3, 4회 이찬, 김용주 결석").
+-- rows, as SQL does ("26-2 세미나 3, 4회 홍길동, 김철수 결석").
 --
 --   session_kinds (runs_in: a numbered program, or null: an event, notice …)
 --     └──< activity_sessions (kind, held_on, run_id, number, title "N회", note)

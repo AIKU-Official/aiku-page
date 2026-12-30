@@ -18,7 +18,7 @@ import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { sessionAnchor } from "@/lib/studio/timeline";
 
-import { RoundButton } from "./RoundButton";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { SeasonPart } from "./SeasonPart";
 import { UploadLabel } from "./TalkUpload";
 
