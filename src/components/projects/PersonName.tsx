@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 
 import { MemberNameLine } from "@/components/members/MemberNameLine";
 import { MemberTags } from "@/components/members/MemberTags";
-import { MemberSigns } from "@/components/members/RoleSigns";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { storageFileUrl } from "@/lib/storage/file-url";
@@ -66,24 +65,19 @@ export function PersonName({ person }: { person: ProjectPerson }) {
         </span>
       )}
       {point ? (
-        <CursorTip
-          point={point}
-          className="flex w-max max-w-[calc(100vw-1rem)] min-w-[270px] items-center gap-3"
-        >
+        <CursorTip point={point} className="flex w-[270px] items-center gap-3">
           <Avatar
             name={member.name}
             src={member.avatarPath ? storageFileUrl(member.avatarPath) : null}
             className="size-12"
           />
           <div className="grid min-w-0 gap-1.5">
-            <MemberNameLine member={member} signs={false} />
+            <MemberNameLine member={member} />
             <MemberTags
               position={member.position}
               grade={member.grade}
               generation={member.generation}
-            >
-              <MemberSigns member={member} />
-            </MemberTags>
+            />
           </div>
         </CursorTip>
       ) : null}
