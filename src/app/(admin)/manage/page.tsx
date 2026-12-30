@@ -44,6 +44,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
 
   return (
     <div className="pb-24 max-sm:pb-14">
+      <OrgChart officers={officers} me={memberId} className="mb-14 max-sm:mb-11" />
       <Overview
         today={today}
         next={upcomingOf(sessions, today) ?? null}
@@ -60,7 +61,6 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
             .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null
         }
       />
-      <OrgChart officers={officers} me={memberId} className="mt-14 max-sm:mt-11" />
       {stats && plotted ? (
         <OverviewCharts periods={periods} period={plotted} stats={stats} />
       ) : null}
