@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import { getMyRights, runSiteOperation } from "@/actions/ops";
-import type { ActionResult } from "@/lib/actions/result";
+import { getMyRights, runSiteOperation, runSiteOperations } from "@/actions/ops";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import type { ActionResult } from "@/lib/result";
 import { putUpload } from "@/lib/storage/keys";
 
 import type { Capability, OperationName } from "./names";
+import type { Step, StepsAnswer } from "./steps";
 
 /** What the signed-in account shows, or takes its rights from. */
 const ACCOUNT_TABLES = new Set<unknown>([
@@ -20,6 +21,20 @@ const ACCOUNT_TABLES = new Set<unknown>([
   "generation_handovers",
 ]);
 
+/**
+ * The account is read again after a write about the one who made it: their name, grade or
+ * rights in the menu.
+ */
+function noteChanges(answers: readonly unknown[]) {
+  const about = answers.some((answer) => {
+    const { dry_run, tables } = (answer ?? {}) as { dry_run?: unknown; tables?: unknown };
+    return !dry_run && Array.isArray(tables) && tables.some((table) => ACCOUNT_TABLES.has(table));
+  });
+  if (about) void refreshMemberAccount();
+}
+
+const OFFLINE = "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+
 /** Runs one operation as the signed-in member: what `aiku <area> <action>` does. */
 export async function runOp<T = Record<string, unknown>>(
   name: OperationName,
@@ -27,14 +42,24 @@ export async function runOp<T = Record<string, unknown>>(
 ): Promise<ActionResult<T>> {
   try {
     const result = await runSiteOperation(await currentAccessToken(), name, args);
-    const tables = result.ok && !args.dry_run ? (result.data as { tables?: unknown }).tables : null;
-    // It may be about the one who made it: their name, grade or rights in the menu.
-    if (Array.isArray(tables) && tables.some((table) => ACCOUNT_TABLES.has(table))) {
-      void refreshMemberAccount();
-    }
+    if (result.ok) noteChanges([result.data]);
     return result as ActionResult<T>;
   } catch {
-    return { ok: false, message: "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+    return { ok: false, message: OFFLINE };
+  }
+}
+
+/** Runs several as one change, held back while the database warns of something not in `accepted`. */
+export async function runOps(
+  steps: readonly Step[],
+  accepted: readonly string[],
+): Promise<ActionResult<StepsAnswer>> {
+  try {
+    const result = await runSiteOperations(await currentAccessToken(), steps, accepted);
+    if (result.ok) noteChanges(result.data.results);
+    return result;
+  } catch {
+    return { ok: false, message: OFFLINE };
   }
 }
 

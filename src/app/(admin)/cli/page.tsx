@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { DeviceApproval } from "@/components/auth/DeviceApproval";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
+import { Section } from "@/components/ui/Section";
 import { normalizeUserCode } from "@/lib/oauth/codes";
 
 export const metadata: Metadata = {

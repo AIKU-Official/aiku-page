@@ -1,21 +1,16 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
-
-import { z } from "zod";
-
-import { ActionError, adminAction } from "@/lib/actions/admin-action";
-import type { ActionResult } from "@/lib/actions/result";
+import { adminAction } from "@/lib/actions/admin-action";
+import { Reply } from "@/lib/actions/run-action";
+import { ActionError, type ActionResult } from "@/lib/result";
 import {
-  createObjectKey,
   isObjectKeyOf,
   type SignedUpload,
-  UPLOAD_SCOPES,
-  type UploadScope,
   uploadProblem,
+  type UploadScope,
 } from "@/lib/storage/keys";
-import { removeObjects, signedUpload } from "@/lib/storage/server";
-import { idSchema, uploadRequestSchema } from "@/lib/validators";
+import { discardSchema, uploadRequestSchema } from "@/lib/storage/schemas";
+import { newUpload, removeObjects } from "@/lib/storage/server";
 
 /**
  * Issues one-time signed URLs so the browser can upload straight to the
@@ -26,31 +21,18 @@ export async function requestUploadUrls(input: unknown): Promise<ActionResult<Si
   return adminAction(
     { schema: uploadRequestSchema, input, root: true },
     async ({ scope, entityId, files }) => {
-      const uploads: SignedUpload[] = [];
-
-      for (const file of files) {
-        if (file.kind === "presentation" && scope !== "projects") {
-          throw new ActionError("발표자료는 프로젝트에만 업로드할 수 있습니다.");
-        }
-        const problem = uploadProblem(file.name, file.size, file.kind);
-        if (problem) {
-          throw new ActionError(problem);
-        }
-
-        const path = createObjectKey(scope, entityId, file.name, randomBytes(3).toString("hex"));
-        uploads.push(await signedUpload(path, file.size));
+      for (const { name, size, kind } of files) {
+        const problem =
+          kind === "presentation" && scope !== "projects"
+            ? "발표자료는 프로젝트에만 업로드할 수 있습니다."
+            : uploadProblem(name, size, kind);
+        if (problem) throw new ActionError(problem);
       }
-
-      return { message: "업로드를 준비했습니다.", data: uploads };
+      const uploads = files.map(({ name, size }) => newUpload(scope, entityId, name, size));
+      return new Reply("업로드를 준비했습니다.", await Promise.all(uploads));
     },
   );
 }
-
-const discardSchema = z.object({
-  scope: z.enum(UPLOAD_SCOPES),
-  entityId: idSchema,
-  paths: z.array(z.string()).max(30),
-});
 
 /** Removes files uploaded for a save that then failed. */
 export async function discardUploads(input: {
@@ -62,7 +44,7 @@ export async function discardUploads(input: {
     { schema: discardSchema, input, root: true },
     async ({ scope, entityId, paths }) => {
       await removeObjects(paths.filter((path) => isObjectKeyOf(path, scope, entityId)));
-      return { message: "업로드한 파일을 정리했습니다." };
+      return new Reply("업로드한 파일을 정리했습니다.", undefined);
     },
   );
 }

@@ -33,7 +33,7 @@ select is_empty($$
                       'resolve_people', 'guest_warnings', 'talk_keywords', 'talk_title', 'talk_session_json',
                       'talk_json', 'project_files', 'project_json', 'project_link', 'project_award',
                       'resolve_tag', 'resolve_tag_names', 'project_tag_names', 'project_person_is',
-                      'project_people_add', 'project_people_remove', 'project_leaders_set')
+                      'project_people_add', 'project_people_remove', 'project_leads_set')
     and (p.prosecdef or has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
       or has_function_privilege('public', p.oid, 'EXECUTE'))
 $$, 'the helpers are neither security definer nor executable by aiku_agent or PUBLIC');
@@ -218,10 +218,12 @@ select is((ops.talks_remove('00000000-0000-4000-8000-0000000000a1',
 select is(jsonb_array_length(ops.talks_list('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks}'), 1,
   'talks.remove: one talk is left');
--- Batches made in one transaction share created_at, so the batch is picked by its summary.
+-- Batches made in one transaction share created_at, so the batch is picked by its summary:
+-- the newest of that one, whatever this database holds.
 select is((ops.history_undo('00000000-0000-4000-8000-0000000000a1', jsonb_build_object('batch',
     (select b ->> 'id' from jsonb_array_elements(ops.history_list('00000000-0000-4000-8000-0000000000a1',
-      '{"limit":100}') -> 'batches') b where b ->> 'summary' = 'talks.remove: 발표 1개'))) ->> 'undone')::int, 3,
+      '{"limit":100}') -> 'batches') with ordinality as h (b, place)
+      where b ->> 'summary' = 'talks.remove: 발표 1개' order by place limit 1))) ->> 'undone')::int, 3,
   'history.undo: takes back the talk, its speaker and its file row');
 select is((ops.talks_list('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-2","kind":"seminar","number":2}') #> '{sessions,0,talks,0}') - 'speakers' - 'keywords' - 'track'
@@ -247,12 +249,12 @@ select throws_ok($$ select ops.projects_add('00000000-0000-4000-8000-0000000000a
   'P0002', 'OPS_NOT_FOUND', 'projects.add: a participant not on the roster is refused unless given as a guest');
 select is(ops.projects_add('00000000-0000-4000-8000-0000000000a3',
     '{"season":"98-2","title":"테스트프로젝트1","one_line":"한 줄","github_url":"https://example.com/x",
-      "members":"테스트회원, 테스트임원","guests":"외부참가자","leaders":"테스트임원",
+      "members":"테스트회원, 테스트임원","guests":"외부참가자","leads":"테스트임원",
       "tags":["테스트태그A","테스트태그B"]}') #> '{project,members}',
   '[{"name":"테스트회원","role":"member","member_id":"00000000-0000-4000-8000-0000000000a2"},
-    {"name":"테스트임원","role":"leader","member_id":"00000000-0000-4000-8000-0000000000a1"},
+    {"name":"테스트임원","role":"lead","member_id":"00000000-0000-4000-8000-0000000000a1"},
     {"name":"외부참가자","role":"member","member_id":null}]'::jsonb,
-  'projects.add: tech adds a project; members, a guest by plain name and a leader among them');
+  'projects.add: tech adds a project; members, a guest by plain name and a lead among them');
 select is(ops.projects_list('00000000-0000-4000-8000-0000000000a1', '{"query":"테스트프로젝트1"}') #> '{projects,0,tags}',
   '["테스트태그A","테스트태그B"]'::jsonb, 'projects.add: its tags, through set_project_tags');
 select is(ops.projects_add('00000000-0000-4000-8000-0000000000a1',
@@ -262,8 +264,8 @@ select is(ops.projects_add('00000000-0000-4000-8000-0000000000a1',
   'projects.add: a guest named like a member is kept with a warning; a tag in another case is the existing one');
 
 select throws_ok($$ select ops.projects_add('00000000-0000-4000-8000-0000000000a1',
-  '{"season":"98-2","title":"테스트프로젝트3","members":"테스트회원","leaders":[]}') $$,
-  '22023', 'OPS_INVALID_ARGS', 'projects.add: leaders, when given, name at least one');
+  '{"season":"98-2","title":"테스트프로젝트3","members":"테스트회원","leads":[]}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'projects.add: leads, when given, name at least one');
 
 -- Projects: changing.
 
@@ -271,7 +273,7 @@ select is(ops.projects_update('00000000-0000-4000-8000-0000000000a1', jsonb_buil
     'project', ops.projects_list('00000000-0000-4000-8000-0000000000a1', '{"query":"테스트프로젝트1"}') #>> '{projects,0,id}',
     'add_members', '테스트기술', 'remove_members', '외부참가자')) #> '{projects,0,members}',
   '[{"name":"테스트회원","role":"member","member_id":"00000000-0000-4000-8000-0000000000a2"},
-    {"name":"테스트임원","role":"leader","member_id":"00000000-0000-4000-8000-0000000000a1"},
+    {"name":"테스트임원","role":"lead","member_id":"00000000-0000-4000-8000-0000000000a1"},
     {"name":"테스트기술","role":"member","member_id":"00000000-0000-4000-8000-0000000000a3"}]'::jsonb,
   'projects.update: add_members and remove_members edit the participants');
 select is(ops.projects_update('00000000-0000-4000-8000-0000000000a1', jsonb_build_object(
@@ -304,10 +306,10 @@ select is((ops.projects_update('00000000-0000-4000-8000-0000000000a1', jsonb_bui
     'members', '테스트임원(99), 테스트동명(99)', 'remove_tags', '테스트태그c', 'github_url', '')) #> '{projects,0}')
     - 'id' - 'season' - 'files' - 'markdown_chars' - 'one_line' - 'title' - 'award_rank',
   '{"github_url":null,
-    "members":[{"name":"테스트임원","role":"leader","member_id":"00000000-0000-4000-8000-0000000000a1"},
+    "members":[{"name":"테스트임원","role":"lead","member_id":"00000000-0000-4000-8000-0000000000a1"},
                {"name":"테스트동명","role":"member","member_id":"00000000-0000-4000-8000-0000000000a4"}],
     "tags":["테스트태그A","테스트태그B"]}'::jsonb,
-  'projects.update: members replaces the participants (a leader who stays still leads), remove_tags and an empty link');
+  'projects.update: members replaces the participants (a lead who stays still leads), remove_tags and an empty link');
 
 -- Projects: removing, and taking it back.
 

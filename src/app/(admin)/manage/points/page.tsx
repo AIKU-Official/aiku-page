@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { PointsBoard } from "@/components/points/PointsBoard";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { requireAdmin } from "@/lib/auth/session";
-import { loadPoints, loadSeasons } from "@/lib/points/load";
 import { periodsOf, periodToOpen } from "@/lib/points/period";
-import { todayInKorea } from "@/lib/studio/timeline";
+import { PointsRepository } from "@/lib/points/repository";
+import { SeasonRepository } from "@/lib/seasons/repository";
+import { todayInKorea } from "@/lib/time/days";
 
 export const metadata: Metadata = {
   title: "활동 점수",
@@ -18,7 +19,7 @@ export default async function PointsPage({ searchParams }: PageProps<"/manage/po
   const key = typeof asked === "string" ? asked : undefined;
   await requireAdmin(key ? `/manage/points?period=${encodeURIComponent(key)}` : "/manage/points");
 
-  const seasons = await loadSeasons();
+  const seasons = await new SeasonRepository().all();
   const today = todayInKorea();
   const periods = periodsOf(seasons);
   const period = periodToOpen(periods, today, key);
@@ -33,7 +34,7 @@ export default async function PointsPage({ searchParams }: PageProps<"/manage/po
           key={period.key}
           periods={periods}
           period={period}
-          members={period.counts ? await loadPoints(period) : []}
+          members={period.counts ? await new PointsRepository().ofPeriod(period) : []}
           today={today}
           resetThrough={now?.counts ? now.name : null}
         />

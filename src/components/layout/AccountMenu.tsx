@@ -5,16 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import {
-  headerMenuItemClassName as itemClassName,
-  headerMenuPanelClassName,
-  useDismiss,
-} from "@/components/layout/header-menu";
 import { ThemeChoices, themeMenuPanelClassName } from "@/components/layout/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
-import { startTrail } from "@/lib/navigation/trail";
-import type { MemberAccount } from "@/lib/auth/member";
+import { useDismiss } from "@/components/ui/use-dismiss";
+import type { MemberAccount } from "@/lib/auth/member-account";
 import { signOut } from "@/lib/auth/sign-out";
+import { startTrail } from "@/lib/navigation/trail";
+
+import { headerMenuPanelClassName, headerMenuItemClassName as itemClassName } from "./header-menu";
 
 /**
  * Signed-in replacement for the header's Login link, a line between its parts: 프로필;

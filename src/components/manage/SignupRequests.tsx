@@ -5,10 +5,11 @@ import { useState } from "react";
 
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
+import { useOperations } from "@/components/edit/use-operations";
 import { GroupHeading } from "@/components/ui/GroupHeading";
-import type { Signup } from "@/lib/manage/load";
+import type { Signup } from "@/lib/manage/operations";
 import type { Person } from "@/lib/members/people";
-import { runOp, useCan } from "@/lib/ops/client";
+import { useCan } from "@/lib/ops/client";
 
 const accountOf = ({ login_id, email }: Signup) =>
   login_id ? `AIKU 아이디 ${login_id}` : (email ?? "이메일 없음");
@@ -53,18 +54,15 @@ export function SignupRequests({ requests }: { requests: Signup[] }) {
 
 /** One request: signups.approve with the member it belongs to, or signups.reject. */
 function SignupEditor({ request, onClose }: { request: Signup; onClose: () => void }) {
-  const router = useRouter();
+  const { save, removal } = useOperations(useRouter().refresh);
   const [people, setPeople] = useState<Person[]>(() => {
     const same = request.candidates.filter((member) => member.same_generation);
     return same.length === 1 ? [{ ref: same[0].id, name: same[0].name, guest: false }] : [];
   });
-  const approve = async (): Promise<EditOutcome> => {
-    if (!people.length) return "이 계정과 연결할 학회원을 선택해 주세요.";
-    const result = await runOp("signups.approve", { request: request.id, member: people[0].ref });
-    if (!result.ok) return result.message;
-    router.refresh();
-    return null;
-  };
+  const approve = async (): Promise<EditOutcome> =>
+    people.length
+      ? save([{ name: "signups.approve", args: { request: request.id, member: people[0].ref } }])
+      : "이 계정과 연결할 학회원을 선택해 주세요.";
   return (
     <EditorPeek
       title="가입 요청"
@@ -72,20 +70,14 @@ function SignupEditor({ request, onClose }: { request: Signup; onClose: () => vo
       width="max-w-[520px]"
       words={{ save: "승인", remove: "거절" }}
       onSave={approve}
-      remove={{
+      remove={removal({
         question: `${request.name}님의 가입 요청을 거절하시겠습니까?`,
-        consequence: async () => ({
-          text: request.login_id
+        step: { name: "signups.reject", args: { request: request.id } },
+        consequence: () =>
+          request.login_id
             ? `AIKU 아이디 ${request.login_id}도 함께 삭제되며, 되돌릴 수 없습니다. 다시 가입할 수는 있습니다.`
             : "요청이 목록에서 삭제되며, 되돌릴 수 없습니다. 같은 계정으로 다시 요청할 수는 있습니다.",
-        }),
-        run: async () => {
-          const result = await runOp("signups.reject", { request: request.id });
-          if (!result.ok) return result.message;
-          router.refresh();
-          return null;
-        },
-      }}
+      })}
       onClose={onClose}
     >
       <PeopleInput label="연결할 학회원" max={1} value={people} onChange={setPeople} />

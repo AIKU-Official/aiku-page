@@ -29,3 +29,6 @@ export type Schema = SchemaTable[];
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Row = Record<string, Json>;
+
+/** A choice for a column that points at another table. */
+export type RowOption = { value: Json; label: string };

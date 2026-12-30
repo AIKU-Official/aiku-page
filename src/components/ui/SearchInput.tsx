@@ -1,7 +1,6 @@
 import clsx from "clsx";
 
-import { focusRingClassName } from "@/components/admin/ui";
-
+import { focusRingClassName } from "./fields";
 import { SearchIcon } from "./icons";
 
 /** The round search field over a list of people (Members, 운영자's 회원). */

@@ -40,8 +40,9 @@ from public.member_positions p join public.generations g on g.id = p.generation_
 where g.number >= 90 and ops.title_level(p.title) is not null
 order by p.member_id, g.number, ops.title_level(p.title);
 
--- Whatever news this database holds is out of the way until the rollback.
+-- Whatever news and rounds this database holds are out of the way until the rollback.
 delete from public.news;
+delete from public.recruitments;
 
 grant usage on schema extensions to aiku_agent;
 grant execute on all functions in schema extensions to aiku_agent;

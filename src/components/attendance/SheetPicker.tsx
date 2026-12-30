@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { SelectField } from "@/components/admin/ui";
+import { SelectField } from "@/components/ui/fields";
 import { RoundButton } from "@/components/ui/RoundButton";
-import { formatDay } from "@/lib/activity/calendar";
 import { latestIn, programsIn, type SheetSession } from "@/lib/attendance/sheet";
+import { formatDay } from "@/lib/time/days";
 
 const stateOf = (session: SheetSession, today: string) => {
   if (session.taken) return "저장됨";

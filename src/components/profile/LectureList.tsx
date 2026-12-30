@@ -2,7 +2,7 @@
 
 import { RecordList, RecordRow } from "@/components/profile/RecordRow";
 import { useMemberAccount } from "@/lib/auth/member";
-import type { ProfileLecture } from "@/lib/members/profile";
+import type { ProfileLecture } from "@/lib/profile/profile";
 import { programHref } from "@/lib/studio/programs";
 import { sessionAnchor } from "@/lib/studio/timeline";
 

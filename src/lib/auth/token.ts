@@ -4,7 +4,7 @@ import { jwtVerify, SignJWT } from "jose";
 // its subject and an audience of its own, so one is never taken for the other:
 // the admin session, and the file pass that opens members' files. Kept free of
 // server-only imports so proxy.ts can verify the first too; the server also
-// re-checks the member in the database (lib/auth/session.ts, lib/storage/access.ts).
+// re-checks the member in the database (lib/auth/session.ts, lib/auth/file-access.ts).
 
 export const SESSION_COOKIE = "aiku_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;

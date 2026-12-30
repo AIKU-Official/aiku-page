@@ -1,25 +1,32 @@
 "use client";
 
-import { TextField } from "@/components/admin/ui";
-import { EditFields, FieldPair } from "@/components/edit/EditFields";
-import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
-import { forgetRoster } from "@/components/edit/PeopleInput";
-import { changedArgs, NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
-import type { ActionResult } from "@/lib/actions/result";
-import { removalText, type RemovalPlan } from "@/lib/members/roster-edits";
-import { accessLabel } from "@/lib/members/access";
+import { EditFields, FieldPair, textFields } from "@/components/edit/EditFields";
+import { EditorPeek } from "@/components/edit/EditorPeek";
+import { NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
+import { useRosterOperations } from "@/components/edit/use-roster-operations";
+import { CheckboxField, SelectField } from "@/components/ui/fields";
+import { accessLabel, accessOfTitle } from "@/lib/access/rights";
+import {
+  type Holder,
+  type MemberForm,
+  memberProblem,
+  memberSteps,
+  type RemovalPlan,
+  removalText,
+  replacedBy,
+} from "@/lib/manage/member-edits";
+import { POSITION_TITLES, type PositionTitle } from "@/lib/members/positions";
 import { runOp } from "@/lib/ops/client";
+import type { ActionResult } from "@/lib/result";
 
 import { GradeFields } from "./GradeFields";
 
-type Form = {
-  name: string;
-  generation: string;
-  department: string;
-  grade: string;
-  pinned: boolean;
+type Form = MemberForm & {
   /** The newest generation on the roster, by which older ones are OB. */
   newest: number;
+  /** The generation in office ("8기"), whose positions are the current ones, and who holds each. */
+  office: string;
+  holders: Holder[];
 };
 
 async function readMember(id: string): Promise<ActionResult<Form>> {
@@ -31,11 +38,12 @@ async function readMember(id: string): Promise<ActionResult<Form>> {
       grade: string;
       grade_pinned: boolean;
     }>("members.get", { member: id }),
-    runOp<{ newest_number: number }>("positions.list", {}),
+    runOp<{ generation: string; newest_number: number; positions: Holder[] }>("positions.list", {}),
   ]);
   if (!member.ok) return member;
   if (!positions.ok) return positions;
   const { data } = member;
+  const { generation: office, newest_number: newest, positions: holders } = positions.data;
   return {
     ok: true,
     message: "",
@@ -45,20 +53,18 @@ async function readMember(id: string): Promise<ActionResult<Form>> {
       department: data.department,
       grade: data.grade,
       pinned: data.grade_pinned,
-      newest: positions.data.newest_number,
+      title: (holders.find((row) => row.member.id === id)?.title ?? "") as Form["title"],
+      together: false,
+      newest,
+      office,
+      holders,
     },
   };
 }
 
-const fieldsOf = (form: Form) => ({
-  set_name: form.name.trim(),
-  set_generation: Number(form.generation),
-  set_department: form.department.trim(),
-});
-
 /**
- * One member of the roster: members.update and members.remove. Their position is
- * changed on the organisation chart, and their rights on 권한.
+ * One member of the roster, with their position in the generation in office. What the
+ * change means for their rights is said here; the rights are changed on 권한.
  */
 export function MemberEditor({
   id,
@@ -74,86 +80,98 @@ export function MemberEditor({
   onClose: () => void;
 }) {
   const { before, form, set, problem } = useEditForm<Form>(null, () => readMember(id));
-
-  const save = async (): Promise<EditOutcome> => {
-    if (!form || !before) return NOT_READ;
-    if (!form.name.trim()) return "이름을 입력해 주세요.";
-    if (!/^\d+$/.test(form.generation.trim())) return "가입 기수를 숫자로 입력해 주세요. 예: 9";
-    const grade = form.grade !== before.grade || form.pinned !== before.pinned;
-    const change = {
-      ...changedArgs(fieldsOf(before), fieldsOf(form)),
-      ...(grade ? { set_grade: form.grade, set_grade_pinned: form.pinned } : {}),
-    };
-    if (Object.keys(change).length) {
-      const result = await runOp("members.update", { members: [id], ...change });
-      if (!result.ok) return result.message;
-      forgetRoster();
-    }
-    onSaved();
-    return null;
-  };
+  const { save } = useRosterOperations(onSaved);
+  const { removal } = useRosterOperations(onRemoved);
 
   return (
     <EditorPeek
       title="학회원 수정"
       about={name}
-      onSave={save}
-      remove={{
+      onSave={async () =>
+        !form || !before
+          ? NOT_READ
+          : (memberProblem(form) ?? (await save(memberSteps(id, before, form))))
+      }
+      remove={removal<RemovalPlan>({
         question: `${name}님을 명단에서 삭제하시겠습니까?`,
-        consequence: async () => {
-          const plan = await runOp<RemovalPlan>("members.remove", { members: [id], dry_run: true });
-          return plan.ok ? { text: removalText(plan.data) } : { refused: plan.message };
-        },
-        run: async () => {
-          const result = await runOp("members.remove", { members: [id] });
-          if (!result.ok) return result.message;
-          forgetRoster();
-          onRemoved();
-          return null;
-        },
-      }}
+        step: { name: "members.remove", args: { members: [id] } },
+        consequence: removalText,
+      })}
       onClose={onClose}
     >
       <EditFields form={form} problem={problem}>
-        {(now) => (
-          <>
-            <FieldPair>
-              <TextField
-                label="이름"
-                value={now.name}
-                onChange={(event) => set({ name: event.target.value })}
-              />
-              <TextField
-                label="가입 기수"
-                inputMode="numeric"
-                value={now.generation}
-                onChange={(event) => set({ generation: event.target.value })}
-              />
-            </FieldPair>
-            <FieldPair stack>
-              <TextField
-                label="학과"
-                value={now.department}
-                onChange={(event) => set({ department: event.target.value })}
-              />
-              <GradeFields
-                grade={now.grade}
-                pinned={now.pinned}
-                generation={Number(now.generation)}
-                newest={now.newest}
-                onChange={set}
-              />
-            </FieldPair>
-            {before && (now.grade === "ob") !== (before.grade === "ob") ? (
-              <p className="text-small text-muted">
-                저장 시 이 학회원의 기본 권한이{" "}
-                {accessLabel(now.grade === "ob" ? "external" : "general")}
-                으로 변경됩니다.
-              </p>
-            ) : null}
-          </>
-        )}
+        {(now) => {
+          const text = textFields<Form>(now, set);
+          return (
+            <>
+              <FieldPair>
+                {text("name", "이름")}
+                {text("generation", "가입 기수", { inputMode: "numeric" })}
+              </FieldPair>
+              {text("department", "학과")}
+              <FieldPair stack>
+                <GradeFields
+                  grade={now.grade}
+                  pinned={now.pinned}
+                  generation={Number(now.generation)}
+                  newest={now.newest}
+                  onChange={set}
+                />
+                <TitleFields id={id} now={now} before={before?.title ?? ""} onChange={set} />
+              </FieldPair>
+              {before && (now.grade === "ob") !== (before.grade === "ob") ? (
+                <p className="text-small text-muted">
+                  저장 시 이 학회원의 기본 권한이{" "}
+                  {accessLabel(now.grade === "ob" ? "external" : "general")}
+                  으로 변경됩니다.
+                </p>
+              ) : null}
+            </>
+          );
+        }}
       </EditFields>
     </EditorPeek>
+  );
+}
+
+/** The position in the generation in office, and for one that somebody holds whether they keep it too. */
+function TitleFields({
+  id,
+  now,
+  before,
+  onChange,
+}: {
+  id: string;
+  now: Form;
+  before: Form["title"];
+  onChange: (change: Partial<Form>) => void;
+}) {
+  const others = now.title === before ? [] : replacedBy(id, now.title, now.holders);
+  const access = accessOfTitle(now.title);
+  return (
+    <div className="grid content-start gap-2.5">
+      <SelectField
+        label={`${now.office} 직책`}
+        value={now.title}
+        onChange={(event) =>
+          onChange({ title: event.target.value as PositionTitle | "", together: false })
+        }
+      >
+        <option value="">없음</option>
+        {POSITION_TITLES.map((title) => (
+          <option key={title}>{title}</option>
+        ))}
+      </SelectField>
+      {others.length ? (
+        <CheckboxField
+          label={`${others.map(({ member }) => member.name).join(", ")}님과 공동 담당`}
+          checked={now.together}
+          onChange={(event) => onChange({ together: event.target.checked })}
+        />
+      ) : null}
+      {access && now.title !== before ? (
+        <p className="text-small text-muted">{accessLabel(access)}이 함께 배정됩니다.</p>
+      ) : null}
+    </div>
   );
 }

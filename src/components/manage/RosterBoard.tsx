@@ -4,22 +4,23 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { MemberEditor } from "@/components/members/MemberEditor";
-import { RoleSigns, roleSignTexts } from "@/components/members/RoleSigns";
-import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
+import { RoleSigns, roleSignTexts } from "@/components/people/RoleSigns";
+import { gradeToneClassName, positionToneClassName } from "@/components/people/tones";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { filterChipClassName } from "@/components/ui/filter-chip";
+import { FilterChips } from "@/components/ui/FilterChips";
 import { FilterStatus } from "@/components/ui/FilterStatus";
 import { GroupHeading } from "@/components/ui/GroupHeading";
+import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
 import { SearchInput } from "@/components/ui/SearchInput";
-import type { RosterEntry, Signup } from "@/lib/manage/load";
-import type { AccessLevel } from "@/lib/members/access";
+import type { AccessLevel } from "@/lib/access/rights";
+import type { Signup } from "@/lib/manage/operations";
 import { matchesQuery } from "@/lib/members/directory";
 import type { Officers } from "@/lib/members/org-chart";
 import { SHOWN_POSITION_TITLES } from "@/lib/members/positions";
-import { ROSTER_GRADES, ROSTER_GRADE_LABELS, type RosterGrade } from "@/lib/members/roster-edits";
+import { ROSTER_GRADE_LABELS, ROSTER_GRADES, type RosterGrade } from "@/lib/members/grades";
+import type { RosterEntry } from "@/lib/members/types";
 
-import { ManageHead } from "./ManageHead";
 import { ManageRoster } from "./ManageRoster";
 import { SignupRequests } from "./SignupRequests";
 
@@ -73,20 +74,16 @@ export function RosterBoard({
           placeholder="이름, 학과, 직책으로 검색 (초성 가능)"
           onChange={setQuery}
         />
-        <div className="flex flex-wrap gap-2" role="group" aria-label="등급 필터">
-          {[null, ...ROSTER_GRADES].map((value) => (
-            <button
-              key={value ?? "all"}
-              type="button"
-              aria-pressed={grade === value}
-              onClick={() => setGrade(value)}
-              className={`${filterChipClassName(grade === value)} cursor-pointer`}
-            >
-              {value ? ROSTER_GRADE_LABELS[value] : "전체"}
-              <span className="font-medium text-muted tabular-nums">{count(value)}</span>
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label="등급 필터"
+          options={[null, ...ROSTER_GRADES].map((value) => ({
+            value,
+            text: value ? ROSTER_GRADE_LABELS[value] : "전체",
+            count: count(value),
+          }))}
+          isOn={(value) => grade === value}
+          onPress={setGrade}
+        />
       </div>
       <FilterStatus
         active={grade !== null || query.trim() !== ""}

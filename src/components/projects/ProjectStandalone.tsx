@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { getProject } from "@/actions/projects";
 import { BackLink } from "@/components/navigation/BackLink";
 import { usePageTitle } from "@/lib/navigation/use-page-title";
+import type { Project } from "@/lib/projects/types";
 import { siteName } from "@/lib/site";
-import type { Project } from "@/lib/types";
 
 import { EditProject } from "./EditProject";
 import { ProjectBody } from "./ProjectBody";

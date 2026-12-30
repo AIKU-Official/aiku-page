@@ -1,31 +1,21 @@
 "use client";
 
 import clsx from "clsx";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { CloseIcon, CollapseIcon, ExpandIcon } from "@/components/ui/icons";
-import { type PeekBlend, PeekMotion, type PeekOrigin } from "@/components/ui/peek-motion";
-import { useOutOfSight } from "@/components/ui/use-out-of-sight";
-import { useSmoothHeight } from "@/components/ui/use-smooth-height";
+import { useMounted } from "@/lib/ui/use-mounted";
 
-const subscribeNothing = () => () => {};
+import { CloseIcon, CollapseIcon, ExpandIcon } from "./icons";
+import type { PeekBlend, PeekOrigin } from "./peek-motion";
+import { useOutOfSight } from "./use-out-of-sight";
+import { usePeekMotion } from "./use-peek-motion";
+import { useSmoothHeight } from "./use-smooth-height";
+import { useTopDialog } from "./use-top-dialog";
 
 const controlClassName =
   "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-body shadow-(--shadow-floating) transition-colors hover:text-ink";
-
-// Where the content is cut while there is more that way: it blurs and fades out there.
-const edgeClassName =
-  "pointer-events-none absolute inset-x-0 z-5 h-10 from-surface to-transparent backdrop-blur-[3px] transition-opacity duration-200";
 
 /**
  * A panel opened over the page, centred with the page blurred behind it; on
@@ -59,7 +49,7 @@ export function CenterPeek({
   width = "max-w-[1120px]",
   tall = false,
   alarm = 0,
-  closing: closeNow = false,
+  closing = false,
   hold,
   children,
   className,
@@ -104,92 +94,22 @@ export function CenterPeek({
   const scroller = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const entered = useRef(false);
-  const closing = useRef(false);
   // Fills the window instead of floating in the middle of it.
   const [expanded, setExpanded] = useState(false);
-  const mounted = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
+  const mounted = useMounted();
 
   const [top, moreAbove] = useOutOfSight();
   const [bottom, moreBelow] = useOutOfSight();
   useSmoothHeight(panel, !mounted || expanded);
 
-  const motion = () =>
-    shell.current && panel.current && scroller.current
-      ? new PeekMotion(
-          {
-            shell: shell.current,
-            panel: panel.current,
-            scroller: scroller.current,
-            backdrop: backdrop.current,
-            controls: controls.current,
-          },
-          origin,
-          originRadius,
-          blend,
-        )
-      : null;
-
-  useLayoutEffect(() => {
-    if (!mounted || entered.current) return;
-    entered.current = true;
-    motion()?.open();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the portal mounts
-  }, [mounted]);
-
-  const close = useCallback(() => {
-    if (closing.current) return;
-    closing.current = true;
-    const current = motion();
-    if (current) current.close(onClose);
-    else onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- motion() reads refs, not state
-  }, [onClose, origin, originRadius, blend]);
-
-  useEffect(() => {
-    if (alarm) motion()?.shake();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- motion() reads refs, not state
-  }, [alarm]);
-
-  useEffect(() => {
-    if (closeNow) close();
-  }, [closeNow, close]);
-
+  const close = usePeekMotion(
+    { shell, panel, scroller, backdrop, controls },
+    { mounted, origin, originRadius, blend, alarm, closing, onClose },
+  );
   const leave = () => {
     if (!hold?.()) close();
   };
-
-  // The latest close for Escape, so the listener and the first focus are set up
-  // once: a panel whose parent re-renders it (a form being typed in) must not
-  // send the cursor back to its close button.
-  const latestClose = useRef(leave);
-  useEffect(() => {
-    latestClose.current = leave;
-  });
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // With a peek or a confirmation opened over this one, Escape is theirs.
-      const dialogs = document.querySelectorAll('[aria-modal="true"]');
-      if (dialogs[dialogs.length - 1] !== panel.current) return;
-      // Else the same press would also cancel the question `hold` puts up.
-      event.preventDefault();
-      latestClose.current();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    closeButton.current?.focus({ preventScroll: true });
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
+  useTopDialog(panel, closeButton, leave);
 
   if (!mounted) return null;
 
@@ -218,44 +138,15 @@ export function CenterPeek({
           expanded ? "max-w-none" : clsx(width, "drop-shadow-(--shadow-dialog)"),
         )}
       >
-        {/* Beside the panel on wide screens, so they never cover the panel's own controls. */}
-        <div
-          ref={controls}
-          className={clsx(
-            "z-10 flex gap-2 max-sm:fixed max-sm:top-2 max-sm:right-2",
-            expanded ? "fixed top-3 right-4" : "absolute -top-12 right-0",
-          )}
-        >
-          {expandHref ? (
-            <Link
-              href={expandHref}
-              aria-label="페이지로 열기"
-              title="페이지로 열기"
-              className={clsx(controlClassName, "max-sm:hidden")}
-            >
-              <ExpandIcon className="size-4" />
-            </Link>
-          ) : expandable ? (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              aria-label={expanded ? "창 크기로 보기" : "전체 화면으로 보기"}
-              aria-pressed={expanded}
-              className={clsx(controlClassName, "max-sm:hidden")}
-            >
-              {expanded ? <CollapseIcon className="size-4" /> : <ExpandIcon className="size-4" />}
-            </button>
-          ) : null}
-          <button
-            ref={closeButton}
-            type="button"
-            onClick={leave}
-            aria-label="닫기"
-            className={controlClassName}
-          >
-            <CloseIcon className="size-4" />
-          </button>
-        </div>
+        <PeekControls
+          box={controls}
+          closeButton={closeButton}
+          expandHref={expandHref}
+          expandable={expandable}
+          expanded={expanded}
+          onExpand={() => setExpanded((value) => !value)}
+          onClose={leave}
+        />
         {/* Clips, so that the scrollbar inside follows the round corners too. */}
         <div
           ref={panel}
@@ -287,25 +178,91 @@ export function CenterPeek({
             {children}
             <div ref={bottom} aria-hidden="true" />
           </div>
-          <div
-            aria-hidden="true"
-            className={clsx(
-              edgeClassName,
-              "top-0 bg-linear-to-b mask-b-from-30%",
-              !moreAbove && "opacity-0",
-            )}
-          />
-          <div
-            aria-hidden="true"
-            className={clsx(
-              edgeClassName,
-              "bottom-0 bg-linear-to-t mask-t-from-30% group-has-data-sticky-footer/peek:hidden",
-              !moreBelow && "opacity-0",
-            )}
-          />
+          <CutEdge at="top" shown={moreAbove} />
+          <CutEdge at="bottom" shown={moreBelow} />
         </div>
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** The round buttons beside a panel: to its page or the full screen, where it has either, and 닫기. */
+function PeekControls({
+  box,
+  closeButton,
+  expandHref,
+  expandable,
+  expanded,
+  onExpand,
+  onClose,
+}: {
+  box: RefObject<HTMLDivElement | null>;
+  closeButton: RefObject<HTMLButtonElement | null>;
+  expandHref: string | undefined;
+  expandable: boolean;
+  expanded: boolean;
+  onExpand: () => void;
+  onClose: () => void;
+}) {
+  return (
+    // Beside the panel on wide screens, so they never cover the panel's own controls.
+    <div
+      ref={box}
+      className={clsx(
+        "z-10 flex gap-2 max-sm:fixed max-sm:top-2 max-sm:right-2",
+        expanded ? "fixed top-3 right-4" : "absolute -top-12 right-0",
+      )}
+    >
+      {expandHref ? (
+        <Link
+          href={expandHref}
+          aria-label="페이지로 열기"
+          title="페이지로 열기"
+          className={clsx(controlClassName, "max-sm:hidden")}
+        >
+          <ExpandIcon className="size-4" />
+        </Link>
+      ) : expandable ? (
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-label={expanded ? "창 크기로 보기" : "전체 화면으로 보기"}
+          aria-pressed={expanded}
+          className={clsx(controlClassName, "max-sm:hidden")}
+        >
+          {expanded ? <CollapseIcon className="size-4" /> : <ExpandIcon className="size-4" />}
+        </button>
+      ) : null}
+      <button
+        ref={closeButton}
+        type="button"
+        onClick={onClose}
+        aria-label="닫기"
+        className={controlClassName}
+      >
+        <CloseIcon className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+const edgeClassNames = {
+  top: "top-0 bg-linear-to-b mask-b-from-30%",
+  // A bar that stays at the panel's bottom (StickyFooter) has a blur of its own.
+  bottom: "bottom-0 bg-linear-to-t mask-t-from-30% group-has-data-sticky-footer/peek:hidden",
+};
+
+/** Where the content is cut while there is more that way: it blurs and fades out there. */
+function CutEdge({ at, shown }: { at: "top" | "bottom"; shown: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={clsx(
+        "pointer-events-none absolute inset-x-0 z-5 h-10 from-surface to-transparent backdrop-blur-[3px] transition-opacity duration-200",
+        edgeClassNames[at],
+        !shown && "opacity-0",
+      )}
+    />
   );
 }

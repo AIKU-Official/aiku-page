@@ -7,7 +7,8 @@ import { RegisterNotice } from "@/components/auth/RegisterNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Loading } from "@/components/ui/Loading";
 import { Notice, noticeCardClassName } from "@/components/ui/Notice";
-import { type MemberAccount, useMemberAccount } from "@/lib/auth/member";
+import { useMemberAccount } from "@/lib/auth/member";
+import type { MemberAccount } from "@/lib/auth/member-account";
 import { loginHref } from "@/lib/auth/return-to";
 
 type Member = NonNullable<MemberAccount["member"]>;

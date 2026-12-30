@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import type { ComponentType, SVGProps } from "react";
 
-import { resourceIconClassName } from "@/components/projects/ProjectResources";
 import { ArxivIcon, GitHubIcon, GlobeIcon, HuggingFaceIcon } from "@/components/ui/icons";
-import type { PaperLink, PaperLinkUrls } from "@/lib/types";
+import { resourceIconClassName } from "@/components/ui/resource-link";
+import type { PaperLink, PaperLinkUrls } from "@/lib/news/types";
 
 /** Where else a paper is found, in the order shown. */
 const PAPER_LINKS: {

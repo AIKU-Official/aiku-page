@@ -3,17 +3,19 @@
 import clsx from "clsx";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { headerMenuPanelClassName, useDismiss } from "@/components/layout/header-menu";
 import { MonitorIcon, MoonIcon, SunIcon } from "@/components/ui/icons";
+import { useDismiss } from "@/components/ui/use-dismiss";
 import {
-  THEME_CHOICES,
-  THEME_LABELS,
   applyTheme,
   readThemeChoice,
   setThemeChoice,
   subscribeTheme,
+  THEME_CHOICES,
+  THEME_LABELS,
   type ThemeChoice,
 } from "@/lib/ui/theme";
+
+import { headerMenuPanelClassName } from "./header-menu";
 
 const ICONS: Record<ThemeChoice, typeof SunIcon> = {
   system: MonitorIcon,

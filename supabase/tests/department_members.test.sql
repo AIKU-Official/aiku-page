@@ -32,18 +32,18 @@ do $$ begin
   perform ops.generations_handover(pg_temp.who('d1'), jsonb_build_object('day', ops.today() + 5));
 end $$;
 
-select is(ops.positions_set(pg_temp.who('d1'), '{"member":"테스트부원가","title":"planning_member"}') ->> 'title', '기획부원',
+select is(ops.positions_set(pg_temp.who('d1'), '{"member":"테스트부원가","title":"planning_member"}') ->> 'title', '기획집행부원',
   'a member of a department is named in English in a command');
 select is(ops.positions_set(pg_temp.who('d1'), '{"member":"테스트부원나","title":"planning_member"}') -> 'replaced', '[]'::jsonb,
   'a second one replaces nobody');
 select is((select count(*)::int from jsonb_array_elements(ops.positions_list(pg_temp.who('d1'), '{}') -> 'positions') p
-  where p ->> 'title' = '기획부원'), 2, 'and the chart has both');
+  where p ->> 'title' = '기획집행부원'), 2, 'and the chart has both');
 select is(public.member_access_level(pg_temp.who('d2')), 'general', 'who have a member''s rights');
 select is(jsonb_array_length(ops.positions_set(pg_temp.who('d1'),
     '{"member":"테스트일반","title":"planning_member","keep_others":false,"dry_run":false}') -> 'replaced'), 2,
   'unless the others are to go');
 select is(ops.positions_remove(pg_temp.who('d1'), '{"member":"테스트일반","title":"planning_member"}') -> 'removed',
-  '["기획부원"]'::jsonb, 'and one is taken off');
+  '["기획집행부원"]'::jsonb, 'and one is taken off');
 do $$ begin
   perform ops.positions_set(pg_temp.who('d1'), '{"member":"테스트부원가","title":"tech_member"}');
   perform ops.positions_set(pg_temp.who('d1'), '{"member":"테스트차기회장","title":"president","generation":100}');

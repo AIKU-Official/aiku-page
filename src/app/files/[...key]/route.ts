@@ -1,4 +1,4 @@
-import { fileAccess, refuseFile } from "@/lib/storage/access";
+import { fileAccess, refuseFile } from "@/lib/auth/file-access";
 import { SIGNED_URL_SECONDS } from "@/lib/storage/bucket";
 import { CONTENT_TYPES, fileExtension } from "@/lib/storage/keys";
 import { uploadsBucket } from "@/lib/storage/server";

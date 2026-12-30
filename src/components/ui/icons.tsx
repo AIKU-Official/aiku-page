@@ -128,7 +128,7 @@ export const UserPlusIcon = (props: IconProps) => (
   </svg>
 );
 
-/** A calendar with a tick: 기획부. */
+/** A calendar with a tick: 기획집행부. */
 export const PlanIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />

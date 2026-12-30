@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { MemberGate, type GateMember } from "@/components/auth/MemberGate";
-import type { ActionResult } from "@/lib/actions/result";
+import { type GateMember, MemberGate } from "@/components/auth/MemberGate";
+import type { ActionResult } from "@/lib/result";
 
 /** MemberGate for projects: the members whose right opens the members' side (isInsider), and no one else. */
 export function ProjectGate<T>(props: {

@@ -1,4 +1,4 @@
-import type { NewsItem } from "@/lib/types";
+import type { NewsItem } from "./types";
 
 /**
  * What an item is headed by, and the small print that goes with it: a paper is

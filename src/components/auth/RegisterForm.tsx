@@ -1,15 +1,16 @@
 "use client";
 
 import clsx from "clsx";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 import { registerMember } from "@/actions/membership";
-import { adminFormClassName, StatusMessage, type Status } from "@/components/admin/ui";
 import { IdentityFields } from "@/components/auth/IdentityFields";
 import { MemberConfirmed } from "@/components/auth/MemberConfirmed";
 import { Button } from "@/components/ui/Button";
+import { adminFormClassName } from "@/components/ui/fields";
 import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
+import { type Status, StatusMessage } from "@/components/ui/StatusMessage";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { getAuthClient } from "@/lib/supabase/auth-client";
 

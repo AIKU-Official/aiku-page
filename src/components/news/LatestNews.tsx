@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { SectionHead } from "@/components/layout/Section";
 import { PageSteps } from "@/components/ui/PageSteps";
-import type { NewsItem } from "@/lib/types";
+import { SectionHead } from "@/components/ui/Section";
+import type { NewsItem } from "@/lib/news/types";
 
 import { NewsList } from "./NewsList";
 

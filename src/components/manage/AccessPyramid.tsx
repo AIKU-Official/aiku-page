@@ -5,19 +5,19 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
-import { AccessIcon, RoleSigns } from "@/components/members/RoleSigns";
+import { AccessIcon, RoleSigns } from "@/components/people/RoleSigns";
+import { ManageHead } from "@/components/ui/ManageHead";
 import {
   ACCESS_LEVELS,
   ACCESS_NAMES,
   type AccessHolder,
   accessLabel,
   type AccessLevel,
-} from "@/lib/members/access";
-import { isDepartmentHead } from "@/lib/members/positions";
+} from "@/lib/access/rights";
+import { isDepartmentLead, isDepartmentMember } from "@/lib/members/positions";
 import { useCan } from "@/lib/ops/client";
 
 import { GiveAccess, MemberAccess, TransferRoot } from "./AccessEditor";
-import { ManageHead } from "./ManageHead";
 
 /** What each right adds to the one under it. */
 const GIVES: Record<AccessLevel, string> = {
@@ -25,7 +25,7 @@ const GIVES: Record<AccessLevel, string> = {
   general: "Dashboard, Projects, CLI와 MCP",
   recruiting: "리크루팅 일정 관리",
   tech: "회원 정보를 제외한 콘텐츠 관리",
-  president: "운영자 페이지, 회원 정보, 직책과 권한 관리",
+  presidency: "운영자 페이지, 회원 정보, 직책과 권한 관리",
   root: "관리자 페이지, 루트 권한 이전",
 };
 
@@ -33,29 +33,26 @@ const GIVES: Record<AccessLevel, string> = {
 const LAYERS = ACCESS_LEVELS.filter((level) => level !== "external").toReversed();
 const TONES: Partial<Record<AccessLevel, string>> = {
   root: "bg-green-500/60",
-  president: "bg-green-500/45",
+  presidency: "bg-green-500/45",
   tech: "bg-green-500/30",
   recruiting: "bg-green-500/20",
   general: "bg-green-500/10",
 };
-/** A layer's slanted sides, its corners taken off; --in is how far its head is in from its foot. */
-const SHAPE = `polygon(${[
-  "calc(var(--in) + 4px) 0",
-  "calc(100% - var(--in) - 4px) 0",
-  "calc(100% - var(--in) - 1px) 1.5px",
-  "calc(100% - var(--in) + 2px) 5px",
-  "calc(100% - 2px) calc(100% - 5px)",
-  "calc(100% - 1px) calc(100% - 1.5px)",
+/** The whole pyramid is cut out of its layers at once, so its sides stay straight however tall each layer is. */
+const TRIANGLE = `polygon(${[
+  "calc(50% - 1px) 1.5px",
+  "calc(50% + 1px) 1.5px",
+  "calc(50% + 2.5px) 5px",
+  "calc(100% - 2.5px) calc(100% - 5px)",
+  "calc(100% - 1.5px) calc(100% - 1.5px)",
   "calc(100% - 5px) 100%",
   "5px 100%",
-  "1px calc(100% - 1.5px)",
-  "2px calc(100% - 5px)",
-  "calc(var(--in) - 2px) 5px",
-  "calc(var(--in) + 1px) 1.5px",
+  "1.5px calc(100% - 1.5px)",
+  "2.5px calc(100% - 5px)",
+  "calc(50% - 2.5px) 5px",
 ].join(", ")})`;
-/** How wide the pyramid is, in percent, at the head of a layer, and so at the foot of the one above. */
-const widthAt = (index: number) => 5 + (95 * index) / LAYERS.length;
-const SHOWN_AT_FIRST = 12;
+/** How many names a right shows until the rest are asked for: 외부 has the most of them. */
+const shownAtFirst = (level: AccessLevel) => (level === "external" ? 24 : 12);
 
 /**
  * Who may do what, drawn as a pyramid, since each right holds all of those under it:
@@ -96,7 +93,11 @@ export function AccessPyramid({ members }: { members: AccessHolder[] }) {
     </div>
   );
   const names = (level: AccessLevel) => (
-    <Names members={heldBy(level)} onOpen={mayGive && level !== "root" ? setMember : undefined} />
+    <Names
+      members={heldBy(level)}
+      atFirst={shownAtFirst(level)}
+      onOpen={mayGive && level !== "root" ? setMember : undefined}
+    />
   );
 
   return (
@@ -106,28 +107,25 @@ export function AccessPyramid({ members }: { members: AccessHolder[] }) {
         피라미드의 위쪽 권한은 아래쪽 권한을 모두 포함합니다.
         {mayGive ? " 이름을 선택하면 권한을 변경할 수 있습니다." : ""}
       </p>
-      <div aria-hidden="true" className="mx-auto mb-6 grid w-56 gap-1 lg:hidden">
-        {LAYERS.map((level, index) => (
-          <Layer key={level} level={level} index={index} className="h-9" />
-        ))}
-      </div>
-      <div className="grid gap-1 max-lg:gap-5">
+      <Pyramid className="mx-auto mb-6 w-56 auto-rows-[2.25rem] gap-1 lg:hidden" />
+      {/* Beside each other each layer is as tall as the words and names of its row, but for the
+          lowest: it keeps its height, and a long list goes on under it in a row of its own. */}
+      <div className="grid gap-1 max-lg:gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_4.5rem_auto] lg:gap-x-16">
+        <Pyramid className="z-1 row-[1/6] grid-rows-subgrid max-lg:hidden" />
         {LAYERS.map((level, index) => (
           <section
             key={level}
             aria-labelledby={`access-${level}`}
-            className="relative grid grid-cols-[20rem_minmax(0,1fr)] gap-x-16 max-lg:block"
+            style={{ "--row": index + 1 } as CSSProperties}
+            className={clsx(
+              "relative lg:col-start-2 lg:row-start-(--row)",
+              index === LAYERS.length - 1 && "lg:row-end-[span_2]",
+            )}
           >
             {/* From behind the layer to the words. */}
             <span
               aria-hidden="true"
-              className="absolute top-9 left-40 w-52 border-t border-line-strong max-lg:hidden"
-            />
-            <Layer
-              level={level}
-              index={index}
-              // The lowest keeps its height however many names there are beside it.
-              className={clsx("min-h-18 max-lg:hidden", level === "general" && "h-18")}
+              className="absolute top-9 right-[calc(100%+1rem)] w-52 border-t border-line-strong max-lg:hidden"
             />
             <div
               className={clsx(
@@ -161,37 +159,21 @@ export function AccessPyramid({ members }: { members: AccessHolder[] }) {
   );
 }
 
-/** One layer of the pyramid, opaque so that the line from it starts at its edge. */
-function Layer({
-  level,
-  index,
-  className,
-}: {
-  level: AccessLevel;
-  index: number;
-  className: string;
-}) {
-  const [top, foot] = [widthAt(index), widthAt(index + 1)];
+/** The layers, the root's at the top; opaque, so that the line from each starts at its edge. */
+function Pyramid({ className }: { className: string }) {
   return (
     <div
-      style={
-        {
-          width: `${foot}%`,
-          clipPath: SHAPE,
-          "--in": `${((foot - top) / 2 / foot) * 100}%`,
-        } as CSSProperties
-      }
-      className={clsx("relative justify-self-center bg-surface", className)}
+      aria-hidden="true"
+      style={{ clipPath: TRIANGLE }}
+      className={clsx("relative grid", className)}
     >
-      <div
-        className={clsx(
-          "grid size-full place-items-center",
-          TONES[level],
-          index === 0 && "pt-[20%]",
-        )}
-      >
-        <AccessIcon level={level} />
-      </div>
+      {LAYERS.map((level, index) => (
+        <div key={level} className="grid bg-surface">
+          <div className={clsx("grid place-items-center", TONES[level], index === 0 && "pt-[6%]")}>
+            <AccessIcon level={level} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -199,15 +181,17 @@ function Layer({
 /** The members with one right, by generation from the newest; many are cut short until asked for. */
 function Names({
   members,
+  atFirst,
   onOpen,
 }: {
   members: AccessHolder[];
+  atFirst: number;
   onOpen?: (member: AccessHolder) => void;
 }) {
   const [all, setAll] = useState(false);
   if (!members.length) return <p className="self-center text-small text-muted">해당 학회원 없음</p>;
-  const more = members.length - SHOWN_AT_FIRST;
-  const shown = all ? members : members.slice(0, SHOWN_AT_FIRST);
+  const more = members.length - atFirst;
+  const shown = all ? members : members.slice(0, atFirst);
   return (
     <div className="grid content-center gap-3 lg:py-[1.21875rem]">
       {[...Map.groupBy(shown, (row) => row.generation)].map(([generation, rows]) => (
@@ -238,10 +222,10 @@ function Names({
   );
 }
 
-/** A member with a right, and the position they hold now: 회장 and 부회장 in words, the head of a department as their icon. */
+/** A member with a right, and the position they hold now: 회장 and 부회장 in words, the lead of a department as their icon. */
 function Name({ member, onOpen }: { member: AccessHolder; onOpen?: () => void }) {
-  const [title] = member.titles.filter((held) => !held.endsWith("부원"));
-  const icon = title && isDepartmentHead(title) ? title : null;
+  const [title] = member.titles.filter((held) => !isDepartmentMember(held));
+  const icon = title && isDepartmentLead(title) ? title : null;
   const className = clsx(
     icon ? "items-center" : "items-baseline",
     "inline-flex gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 whitespace-nowrap",

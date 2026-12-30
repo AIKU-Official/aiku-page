@@ -3,15 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { CheckboxField } from "@/components/admin/ui";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { ManageButton } from "@/components/edit/ManageButton";
-import { ManageHead } from "@/components/manage/ManageHead";
+import { useOperations } from "@/components/edit/use-operations";
+import { CheckboxField } from "@/components/ui/fields";
+import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
-import { formatDay } from "@/lib/activity/calendar";
-import { runOp, useCan } from "@/lib/ops/client";
-import type { SeasonDays } from "@/lib/points/load";
+import { useCan } from "@/lib/ops/client";
 import { seasonsAfter } from "@/lib/seasons/name";
+import type { SeasonDays } from "@/lib/seasons/repository";
+import { formatDay } from "@/lib/time/days";
 
 /** The seasons there are, newest first, with a "+" that adds the ones that follow. */
 export function SeasonList({ seasons, today }: { seasons: SeasonDays[]; today: string }) {
@@ -67,13 +68,11 @@ function NewSeasons({
   onClose: () => void;
 }) {
   const [chosen, setChosen] = useState<string[]>([names[0]]);
-  const save = async (): Promise<EditOutcome> => {
-    if (!chosen.length) return "추가할 시즌을 선택해 주세요.";
-    const result = await runOp("seasons.add", { seasons: chosen });
-    if (!result.ok) return result.message;
-    onSaved();
-    return null;
-  };
+  const { save: run } = useOperations(onSaved);
+  const save = async (): Promise<EditOutcome> =>
+    chosen.length
+      ? run([{ name: "seasons.add", args: { seasons: chosen } }])
+      : "추가할 시즌을 선택해 주세요.";
   return (
     <EditorPeek title="시즌 추가" width="max-w-[420px]" onSave={save} onClose={onClose}>
       <ul className="grid gap-3">

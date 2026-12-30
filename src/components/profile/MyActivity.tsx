@@ -1,23 +1,21 @@
 "use client";
 
 import clsx from "clsx";
-import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
 
-import {
-  getActivity,
-  type ActivitySemester as Activity,
-  type ActivitySession,
-} from "@/actions/activity";
-import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { ATTENDANCE_LABELS, ATTENDANCE_TONES, formatDay } from "@/lib/activity/calendar";
+import { getActivity } from "@/actions/activity";
 import { PointsPeek } from "@/components/points/PointsPeek";
 import { PointsValue } from "@/components/points/PointsValue";
-import { useMemberAccount } from "@/lib/auth/member";
-import { useSignedInData } from "@/lib/auth/signed-in-data";
+import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { IconNote } from "@/components/ui/IconNote";
 import { LockIcon } from "@/components/ui/icons";
 import { StepButton } from "@/components/ui/StepButton";
-import { IconNote } from "@/components/ui/IconNote";
-import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
+import { ATTENDANCE_LABELS, ATTENDANCE_TONES } from "@/lib/activity/calendar";
+import { useMemberAccount } from "@/lib/auth/member";
+import { useSignedInData } from "@/lib/auth/signed-in-data";
+import { type ActivitySemester as Activity, type ActivitySession } from "@/lib/points/types";
+import { formatDay } from "@/lib/time/days";
 
 /**
  * The member's own attendance calendar and points, at the foot of their

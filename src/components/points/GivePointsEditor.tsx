@@ -1,13 +1,14 @@
 "use client";
 
-import { SelectField, TextField } from "@/components/admin/ui";
-import { EditFields, FieldPair } from "@/components/edit/EditFields";
+import { EditFields, FieldPair, textFields } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
-import { formatPoints } from "@/lib/activity/calendar";
+import { useOperations } from "@/components/edit/use-operations";
+import { SelectField } from "@/components/ui/fields";
 import type { Person } from "@/lib/members/people";
 import { runOp } from "@/lib/ops/client";
+import { formatPoints } from "@/lib/points/rules";
 
 /** Given or taken by an amount of one's own, before the rules that have a fixed one. */
 const BONUS = "bonus";
@@ -66,6 +67,8 @@ export function GivePointsEditor({
     };
   });
 
+  const { save: run } = useOperations(onSaved);
+
   const save = async (): Promise<EditOutcome> => {
     if (!form) return NOT_READ;
     if (!form.to && !form.people.length) return "점수를 부여할 학회원을 선택해 주세요.";
@@ -77,77 +80,72 @@ export function GivePointsEditor({
       return "횟수를 1 이상으로 입력해 주세요.";
     if (!form.title.trim()) return "사유를 입력해 주세요.";
     if (!form.date) return "날짜를 선택해 주세요.";
-    const result = await runOp("points.add", {
-      ...(form.to ? GROUPS[form.to].args : { members: form.people.map((person) => person.ref) }),
-      ...(byHand
-        ? { points: form.kind === PENALTY ? -amount : amount }
-        : { rule: form.kind, quantity: amount }),
-      title: form.title.trim(),
-      date: form.date,
-    });
-    if (!result.ok) return result.message;
-    onSaved();
-    return null;
+    return run([
+      {
+        name: "points.add",
+        args: {
+          ...(form.to
+            ? GROUPS[form.to].args
+            : { members: form.people.map((person) => person.ref) }),
+          ...(byHand
+            ? { points: form.kind === PENALTY ? -amount : amount }
+            : { rule: form.kind, quantity: amount }),
+          title: form.title.trim(),
+          date: form.date,
+        },
+      },
+    ]);
   };
 
   return (
     <EditorPeek title="활동 점수 부여" onSave={save} onClose={onClose}>
       <EditFields form={form} problem={problem}>
-        {(now) => (
-          <>
-            <SelectField
-              label="대상"
-              value={now.to}
-              onChange={(event) => set({ to: event.target.value })}
-            >
-              <option value="">이름으로 선택</option>
-              {Object.entries(GROUPS).map(([value, { label }]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            {now.to ? null : (
-              <PeopleInput
-                label="학회원"
-                value={now.people}
-                onChange={(people) => set({ people })}
-              />
-            )}
-            <FieldPair>
+        {(now) => {
+          const text = textFields(now, set);
+          return (
+            <>
               <SelectField
-                label="종류"
-                value={now.kind}
-                onChange={(event) => set({ kind: event.target.value, amount: "1" })}
+                label="대상"
+                value={now.to}
+                onChange={(event) => set({ to: event.target.value })}
               >
-                <option value={BONUS}>가점</option>
-                <option value={PENALTY}>감점</option>
-                {now.rules.map((rule) => (
-                  <option key={rule.code} value={rule.code}>
-                    {`${rule.label} (${formatPoints(rule.points)}점)`}
+                <option value="">이름으로 선택</option>
+                {Object.entries(GROUPS).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </SelectField>
-              <TextField
-                label={now.kind === BONUS || now.kind === PENALTY ? "점수" : "횟수"}
-                inputMode="decimal"
-                value={now.amount}
-                onChange={(event) => set({ amount: event.target.value })}
-              />
-            </FieldPair>
-            <TextField
-              label="사유"
-              value={now.title}
-              onChange={(event) => set({ title: event.target.value })}
-            />
-            <TextField
-              label="날짜"
-              type="date"
-              value={now.date}
-              onChange={(event) => set({ date: event.target.value })}
-            />
-          </>
-        )}
+              {now.to ? null : (
+                <PeopleInput
+                  label="학회원"
+                  value={now.people}
+                  onChange={(people) => set({ people })}
+                />
+              )}
+              <FieldPair>
+                <SelectField
+                  label="종류"
+                  value={now.kind}
+                  onChange={(event) => set({ kind: event.target.value, amount: "1" })}
+                >
+                  <option value={BONUS}>가점</option>
+                  <option value={PENALTY}>감점</option>
+                  {now.rules.map((rule) => (
+                    <option key={rule.code} value={rule.code}>
+                      {`${rule.label} (${formatPoints(rule.points)}점)`}
+                    </option>
+                  ))}
+                </SelectField>
+                {text("amount", now.kind === BONUS || now.kind === PENALTY ? "점수" : "횟수", {
+                  inputMode: "decimal",
+                })}
+              </FieldPair>
+              {text("title", "사유")}
+              {text("date", "날짜", { type: "date" })}
+            </>
+          );
+        }}
       </EditFields>
     </EditorPeek>
   );

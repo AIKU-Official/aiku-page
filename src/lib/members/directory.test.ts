@@ -35,10 +35,10 @@ describe("matchesQuery", () => {
     expect(matchesQuery({ ...member, name: "Alex Kim" }, "alexk")).toBe(true);
   });
 
-  it("matches a department the member heads", () => {
-    const head = { ...member, headOf: [{ generation: "8기", title: "기획부장" }] } as const;
-    expect(matchesQuery({ ...head, headOf: [...head.headOf] }, "8기 기획부장")).toBe(true);
-    expect(matchesQuery(member, "기획부장")).toBe(false);
+  it("matches a department the member leads", () => {
+    const lead = { ...member, leadOf: [{ generation: "8기", title: "기획집행부장" }] } as const;
+    expect(matchesQuery({ ...lead, leadOf: [...lead.leadOf] }, "8기 기획집행부장")).toBe(true);
+    expect(matchesQuery(member, "기획집행부장")).toBe(false);
   });
 
   it("matches names by initial consonants", () => {

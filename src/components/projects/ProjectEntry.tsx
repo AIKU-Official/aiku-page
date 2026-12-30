@@ -3,18 +3,19 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
+import { PersonNames } from "@/components/people/PersonName";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
-import type { Project, ProjectPerson } from "@/lib/types";
+import { openableCardClassName } from "@/components/ui/openable-card";
+import { RANK_TONES, RankPill } from "@/components/ui/ranks";
+import { useCardPeek } from "@/components/ui/use-card-peek";
+import type { NamedPerson } from "@/lib/members/types";
+import type { Project } from "@/lib/projects/types";
 
 import { EditProject } from "./EditProject";
-import { PersonNames } from "./PersonName";
 import { ProjectBody } from "./ProjectBody";
 import { ProjectResources } from "./ProjectResources";
-import { RANK_TONES, RankPill } from "@/components/ui/ranks";
-import { openableCardClassName } from "@/components/ui/openable-card";
-import { useCardPeek } from "@/components/ui/use-card-peek";
 
 function Heading({
   period,
@@ -30,16 +31,16 @@ function Heading({
   );
 }
 
-function People({ people }: { people: ProjectPerson[] }) {
+function People({ people }: { people: NamedPerson[] }) {
   if (!people.length) return null;
   return (
     // Above the card's click layer, so names can be hovered and clicked.
     <dl className="relative z-10 mt-4 grid w-fit gap-1 text-small max-sm:mt-3">
-      {(["leader", "member"] as const).map((role) => {
+      {(["lead", "member"] as const).map((role) => {
         const group = people.filter((person) => person.role === role);
         return group.length ? (
           <div key={role} className="flex gap-3">
-            <dt className="w-9 shrink-0 text-muted">{role === "leader" ? "팀장" : "팀원"}</dt>
+            <dt className="w-9 shrink-0 text-muted">{role === "lead" ? "팀장" : "팀원"}</dt>
             <dd className="min-w-0 text-body">
               <PersonNames people={group} />
             </dd>

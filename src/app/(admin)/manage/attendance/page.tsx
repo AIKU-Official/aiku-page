@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 
 import { AttendanceSheet } from "@/components/attendance/AttendanceSheet";
 import { SheetPicker } from "@/components/attendance/SheetPicker";
-import { ManageHead } from "@/components/manage/ManageHead";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { formatDay } from "@/lib/activity/calendar";
-import { loadDeductions, loadSheet, loadSheetSessions } from "@/lib/attendance/load";
+import { ManageHead } from "@/components/ui/ManageHead";
+import { AttendanceRepository } from "@/lib/attendance/repository";
 import { sessionToOpen, upcomingOf } from "@/lib/attendance/sheet";
 import { requireAdmin } from "@/lib/auth/session";
-import { todayInKorea } from "@/lib/studio/timeline";
+import { formatDay, todayInKorea } from "@/lib/time/days";
 
 export const metadata: Metadata = {
   title: "출석부",
@@ -23,7 +22,8 @@ export default async function AttendancePage({ searchParams }: PageProps<"/manag
       ? `/manage/attendance?session=${encodeURIComponent(asked)}`
       : "/manage/attendance",
   );
-  const [sessions, today] = [await loadSheetSessions(), todayInKorea()];
+  const attendance = new AttendanceRepository();
+  const [sessions, today] = [await attendance.sessions(), todayInKorea()];
   const chosen = sessions.find((session) => session.id === asked) ?? sessionToOpen(sessions, today);
   const upcoming = upcomingOf(sessions, today);
 
@@ -35,8 +35,8 @@ export default async function AttendancePage({ searchParams }: PageProps<"/manag
     );
   }
   const [sheet, deductions] = await Promise.all([
-    loadSheet(memberId, chosen.id),
-    loadDeductions(chosen),
+    attendance.sheet(memberId, chosen.id),
+    attendance.deductions(chosen),
   ]);
 
   return (

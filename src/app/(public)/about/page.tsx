@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { CurriculumSections } from "@/components/curriculum/CurriculumSections";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { Section } from "@/components/ui/Section";
 
 export const metadata: Metadata = {
   title: "소개",

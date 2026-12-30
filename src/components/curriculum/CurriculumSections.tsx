@@ -1,12 +1,12 @@
-import { TrackDiagram } from "@/components/curriculum/TrackDiagram";
 import {
   CalendarLane,
   CalendarRow,
   CurriculumCard,
-  TrackCard,
   type Pill,
+  TrackCard,
 } from "@/components/curriculum/CurriculumParts";
-import { Section, SectionHead } from "@/components/layout/Section";
+import { TrackDiagram } from "@/components/curriculum/TrackDiagram";
+import { Section, SectionHead } from "@/components/ui/Section";
 import { MEETINGS, meetingTime } from "@/lib/studio/meetings";
 import { PROGRAMS } from "@/lib/studio/programs";
 
@@ -92,8 +92,8 @@ export function CurriculumSections() {
             >
               {seniorMomentum}과 {seminar} 발표를 맡고, 방학과 학기마다 프로젝트를 하나씩
               진행합니다. 프로젝트는 시니어 전원이 주제를 발제하고 투표로 팀을 꾸립니다. 또한 집행부
-              부서(기획부, 재정총무부, 대외협력부, 홍보전략부, 기술학술부) 중 한 곳에 소속되어 학회
-              운영을 함께합니다.
+              부서(기획집행부, 재정총무부, 대외협력부, 홍보전략부, 기술학술부) 중 한 곳에 소속되어
+              학회 운영을 함께합니다.
             </CurriculumCard>
           </div>
         </div>

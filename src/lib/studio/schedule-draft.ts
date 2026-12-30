@@ -1,5 +1,5 @@
-import { peopleArgs, samePeople, type Person } from "@/lib/members/people";
-import { addDays } from "@/lib/studio/timeline";
+import { peopleArgs, type Person, samePeople } from "@/lib/members/people";
+import { addDays } from "@/lib/time/days";
 
 import type { Schedule } from "./session-edits";
 

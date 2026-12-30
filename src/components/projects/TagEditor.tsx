@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-import { SelectField, TextField } from "@/components/admin/ui";
 import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
+import { useOperations } from "@/components/edit/use-operations";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { runOp } from "@/lib/ops/client";
-import { loadTags, type TagRow } from "@/lib/projects/tag-rows";
+import { SelectField, TextField } from "@/components/ui/fields";
+import { changeSteps } from "@/lib/ops/args";
+import { loadTags, type TagRow } from "@/lib/ops/tag-rows";
 
 /** "프로젝트 6개, AIKUTHON 1개", or that nothing carries it. */
 const uses = (tag: TagRow) =>
@@ -34,6 +35,7 @@ export function TagEditor({
   const [name, setName] = useState("");
   const [short, setShort] = useState("");
   const [into, setInto] = useState("");
+  const { save: run, removal } = useOperations(onSaved);
   const tag = tags.find((row) => row.id === id);
 
   useEffect(() => {
@@ -50,20 +52,13 @@ export function TagEditor({
   const save = async (): Promise<EditOutcome> => {
     if (!tag) return "수정할 태그를 선택해 주세요.";
     if (!name.trim()) return "이름을 입력해 주세요.";
+    const target = tags.find((row) => row.id === into);
+    if (target) return run([{ name: "tags.merge", args: { tags: [tag.id], into: target.name } }]);
     const renamed = {
       ...(name.trim() !== tag.name ? { name: name.trim() } : {}),
       ...(short.trim() !== (tag.abbreviation ?? "") ? { abbreviation: short.trim() } : {}),
     };
-    if (into) {
-      const target = tags.find((row) => row.id === into)!;
-      const result = await runOp("tags.merge", { tags: [tag.id], into: target.name });
-      if (!result.ok) return result.message;
-    } else if (Object.keys(renamed).length) {
-      const result = await runOp("tags.rename", { tag: tag.id, ...renamed });
-      if (!result.ok) return result.message;
-    }
-    await onSaved();
-    return null;
+    return run(changeSteps("tags.rename", { tag: tag.id }, renamed));
   };
 
   return (
@@ -73,27 +68,14 @@ export function TagEditor({
       onSave={save}
       remove={
         tag
-          ? {
+          ? removal({
               question: `${tag.name} 태그를 삭제하시겠습니까?`,
-              consequence: async () => {
-                const plan = await runOp("tags.remove", {
-                  tags: [tag.id],
-                  force: true,
-                  dry_run: true,
-                });
-                if (!plan.ok) return { refused: plan.message };
+              step: { name: "tags.remove", args: { tags: [tag.id], force: true } },
+              consequence: () => {
                 const used = uses(tag);
-                return {
-                  text: used ? `${used}에서 이 태그가 제외됩니다.` : "사용되지 않는 태그입니다.",
-                };
+                return used ? `${used}에서 이 태그가 제외됩니다.` : "사용되지 않는 태그입니다.";
               },
-              run: async () => {
-                const result = await runOp("tags.remove", { tags: [tag.id], force: true });
-                if (!result.ok) return result.message;
-                await onSaved();
-                return null;
-              },
-            }
+            })
           : undefined
       }
       onClose={onClose}

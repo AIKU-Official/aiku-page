@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { AccessPyramid } from "@/components/manage/AccessPyramid";
 import { requireAdmin } from "@/lib/auth/session";
-import { loadAccess } from "@/lib/manage/load";
+import { ManageOperations } from "@/lib/manage/operations";
 
 export const metadata: Metadata = {
   title: "권한 관리",
@@ -14,7 +14,7 @@ export default async function ManageAccessPage() {
   const { memberId } = await requireAdmin("/manage/access");
   return (
     <div className="pb-24 max-sm:pb-14">
-      <AccessPyramid members={await loadAccess(memberId)} />
+      <AccessPyramid members={await new ManageOperations(memberId).access()} />
     </div>
   );
 }

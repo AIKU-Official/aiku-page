@@ -1,7 +1,15 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
+
 import { openBucket, type Bucket } from "./bucket";
-import { CONTENT_TYPES, fileExtension, type SignedUpload } from "./keys";
+import {
+  CONTENT_TYPES,
+  createObjectKey,
+  fileExtension,
+  type SignedUpload,
+  type UploadScope,
+} from "./keys";
 
 let bucket: Bucket | undefined;
 
@@ -18,6 +26,17 @@ export async function signedUpload(path: string, bytes: number): Promise<SignedU
     throw new Error(`no content type for ${path}`);
   }
   return { path, contentType, url: await uploadsBucket().signUpload(path, contentType, bytes) };
+}
+
+/** A signed upload for a new file of an entity, under a key of its own. */
+export function newUpload(
+  scope: UploadScope,
+  entityId: string,
+  fileName: string,
+  bytes: number,
+): Promise<SignedUpload> {
+  const path = createObjectKey(scope, entityId, fileName, randomBytes(3).toString("hex"));
+  return signedUpload(path, bytes);
 }
 
 // Best-effort cleanup: a failed delete leaves an orphaned file behind (which

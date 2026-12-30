@@ -2,23 +2,27 @@
 
 import { useEffect, useState } from "react";
 
-import { SelectField, TextField } from "@/components/admin/ui";
 import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PdfField } from "@/components/edit/PdfField";
 import { PeopleInput } from "@/components/edit/PeopleInput";
+import { useFileChanges } from "@/components/edit/use-file-changes";
+import { useOperations } from "@/components/edit/use-operations";
+import { useSaveInParts } from "@/components/edit/use-save-in-parts";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { SelectField, TextField } from "@/components/ui/fields";
 import { KeywordInput } from "@/components/ui/KeywordInput";
-import { formatDay } from "@/lib/activity/calendar";
-import { peopleArgs, samePeople, storedPerson, type Person } from "@/lib/members/people";
-import { runOp, runOpWithFiles } from "@/lib/ops/client";
-import type { ProgramSession, ProgramTalk } from "@/lib/studio/load-sessions";
+import { peopleArgs, type Person, samePeople, storedPerson } from "@/lib/members/people";
+import { changeSteps } from "@/lib/ops/args";
+import { runOp } from "@/lib/ops/client";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { getSchedule } from "@/lib/studio/session-edits";
 import { TALK_LIMITS } from "@/lib/studio/session-page";
+import { TALK_KEYWORD_LIMITS } from "@/lib/studio/talk-draft";
+import type { ProgramSession, ProgramTalk } from "@/lib/studio/types";
+import { formatDay } from "@/lib/time/days";
 import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
 
-const KEYWORD_LIMITS = { max: TALK_LIMITS.keywords, length: TALK_LIMITS.keyword };
 /** As many as talks.files_add takes; a presenter's own form keeps one. */
 const MAX_FILES = 5;
 
@@ -58,11 +62,14 @@ export function TalkEditor({
   const [trackId, setTrackId] = useState(talk?.track?.id ?? track ?? session.tracks[0]?.id ?? "");
   const [number, setNumber] = useState(session.number);
   const [numbers, setNumbers] = useState<{ number: number; date: string }[]>([]);
-  const [drop, setDrop] = useState<string[]>([]);
-  const [added, setAdded] = useState<File[]>([]);
+  const files = useFileChanges();
   const [fileError, setFileError] = useState<string | null>(null);
-  // A new talk that was made while its slides failed to go up: saving again only adds those.
-  const [made, setMade] = useState<string | null>(null);
+  const { removal } = useOperations(onSaved);
+  const saveInParts = useSaveInParts<{ talks: { id: string }[] }>({
+    id: talk?.id ?? null,
+    idOf: (added) => added.talks[0].id,
+    onSaved,
+  });
 
   useEffect(() => {
     if (!talk) return;
@@ -89,56 +96,48 @@ export function TalkEditor({
   }, [talk, kind, session.id, session.season]);
 
   const save = async (): Promise<EditOutcome> => {
-    const words = draftKeywords(keywords, KEYWORD_LIMITS);
+    const words = draftKeywords(keywords, TALK_KEYWORD_LIMITS);
     setKeywords(keywordDraft(words));
     if (before && !people.length)
       return `${lecture ? "강의자" : "발표자"}를 한 명 이상 입력해 주세요.`;
     const speakers = peopleArgs(people, "speakers");
     const trackName = session.tracks.find((row) => row.id === trackId)?.name;
-    let id = talk?.id ?? made;
-    if (!id) {
-      const result = await runOp<{ talks: { id: string }[] }>("talks.add", {
-        session: session.id,
-        ...speakers,
-        title: title.trim(),
-        keywords: words,
-        ...(trackName ? { track: trackName } : {}),
-      });
-      if (!result.ok) return result.message;
-      id = result.data.talks[0].id;
-      setMade(id);
-    } else {
-      const changes = {
-        ...(!talk || title.trim() !== talk.title ? { title: title.trim() } : {}),
-        ...(!talk || words.join("\n") !== talk.keywords.join("\n") ? { keywords: words } : {}),
-        ...(trackName && trackId !== talk?.track?.id ? { track: trackName } : {}),
-        ...(before && !samePeople(people, before) ? speakers : {}),
-      };
-      if (Object.keys(changes).length) {
-        const result = await runOp("talks.update", { talk: id, ...changes });
-        if (!result.ok) return result.message;
-      }
-    }
-    if (drop.length) {
-      const result = await runOp("talks.files_remove", { talk: id, files: drop });
-      if (!result.ok) return result.message;
-      setDrop([]);
-    }
-    if (added.length) {
-      const result = await runOpWithFiles("talks.files_add", { talk: id }, "files", added);
-      if (!result.ok) {
-        // What was saved so far is on the page; the slides stay picked to try again.
-        await onSaved();
-        return result.message;
-      }
-      setAdded([]);
-    }
-    if (talk && number !== session.number) {
-      const result = await runOp("talks.move", { talk: id, to: number });
-      if (!result.ok) return result.message;
-    }
-    await onSaved();
-    return null;
+    const changes = {
+      ...(!talk || title.trim() !== talk.title ? { title: title.trim() } : {}),
+      ...(!talk || words.join("\n") !== talk.keywords.join("\n") ? { keywords: words } : {}),
+      ...(trackName && trackId !== talk?.track?.id ? { track: trackName } : {}),
+      ...(before && !samePeople(people, before) ? speakers : {}),
+    };
+    return saveInParts({
+      add: {
+        name: "talks.add",
+        args: {
+          session: session.id,
+          ...speakers,
+          title: title.trim(),
+          keywords: words,
+          ...(trackName ? { track: trackName } : {}),
+        },
+      },
+      steps: (id, made) => {
+        const of = { talk: id };
+        const moved = talk && number !== session.number;
+        return [
+          ...(made ? [] : changeSteps("talks.update", of, changes)),
+          ...changeSteps("talks.files_remove", of, files.drop.length ? { files: files.drop } : {}),
+          ...changeSteps("talks.move", of, moved ? { to: number } : {}),
+        ];
+      },
+      onSteps: () => files.change({ drop: [] }),
+      uploads: (id) => [
+        {
+          step: { name: "talks.files_add", args: { talk: id } },
+          arg: "files",
+          files: files.added,
+          onDone: () => files.change({ added: [] }),
+        },
+      ],
+    });
   };
 
   /** What its PDFs are called. */
@@ -151,20 +150,14 @@ export function TalkEditor({
       onSave={save}
       remove={
         talk
-          ? {
+          ? removal({
               question: lecture ? "이 강의를 삭제하시겠습니까?" : "이 발표를 삭제하시겠습니까?",
-              consequence: async () => ({
-                text: talk.files.length
+              step: { name: "talks.remove", args: { talk: talk.id, force: true } },
+              consequence: () =>
+                talk.files.length
                   ? `${slides} ${talk.files.length}개도 함께 삭제됩니다.`
                   : "제목과 키워드도 함께 삭제됩니다.",
-              }),
-              run: async () => {
-                const result = await runOp("talks.remove", { talk: talk.id, force: true });
-                if (!result.ok) return result.message;
-                await onSaved();
-                return null;
-              },
-            }
+            })
           : undefined
       }
       onClose={onClose}
@@ -187,7 +180,7 @@ export function TalkEditor({
         label="키워드"
         value={keywords}
         onChange={setKeywords}
-        limits={KEYWORD_LIMITS}
+        limits={TALK_KEYWORD_LIMITS}
         placeholder="예: VLA, Robotics"
       />
       {session.tracks.length || numbers.length > 1 ? (
@@ -225,14 +218,11 @@ export function TalkEditor({
           label={`${slides} (PDF)`}
           noun={slides}
           saved={talk?.files ?? []}
-          drop={drop}
-          added={added}
+          drop={files.drop}
+          added={files.added}
           limit={MAX_FILES}
           tooMany={`${slides}는 ${MAX_FILES}개까지 업로드할 수 있습니다.`}
-          onChange={(change) => {
-            if (change.drop) setDrop(change.drop);
-            if (change.added) setAdded(change.added);
-          }}
+          onChange={files.change}
           onError={setFileError}
         />
         {fileError ? <ErrorNotice>{fileError}</ErrorNotice> : null}

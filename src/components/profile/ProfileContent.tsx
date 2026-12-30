@@ -1,7 +1,13 @@
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { MemberTags } from "@/components/members/MemberTags";
-import { MemberSigns } from "@/components/members/RoleSigns";
+import { MemberTags } from "@/components/people/MemberTags";
+import { MemberSigns } from "@/components/people/RoleSigns";
+import { AchievementList } from "@/components/profile/AchievementList";
+import { LectureList } from "@/components/profile/LectureList";
+import { MainSection } from "@/components/profile/MainSection";
+import { MyActivity } from "@/components/profile/MyActivity";
+import { ProjectList } from "@/components/profile/ProjectList";
+import { RecordList, RecordRow } from "@/components/profile/RecordRow";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   GitHubIcon,
@@ -10,22 +16,16 @@ import {
   LinkedInIcon,
   MailIcon,
 } from "@/components/ui/icons";
-import { AchievementList } from "@/components/profile/AchievementList";
-import { LectureList } from "@/components/profile/LectureList";
-import { MainSection } from "@/components/profile/MainSection";
-import { ProjectList } from "@/components/profile/ProjectList";
-import { RecordList, RecordRow } from "@/components/profile/RecordRow";
-import { MyActivity } from "@/components/profile/MyActivity";
+import { Pill } from "@/components/ui/Pill";
+import { RankPill } from "@/components/ui/ranks";
+import type { NewsItem } from "@/lib/news/types";
 import type {
   MemberProfile,
   ProfileAikuthon,
   ProfileLecture,
   ProfileSubject,
-} from "@/lib/members/profile";
+} from "@/lib/profile/profile";
 import { storageFileUrl } from "@/lib/storage/file-url";
-import type { NewsItem } from "@/lib/types";
-import { Pill } from "@/components/ui/Pill";
-import { RankPill } from "@/components/ui/ranks";
 
 function IconLink({
   href,

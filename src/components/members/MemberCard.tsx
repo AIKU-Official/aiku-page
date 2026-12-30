@@ -4,16 +4,15 @@ import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import type { CSSProperties, Ref } from "react";
 
+import { MemberNameLine } from "@/components/people/MemberNameLine";
+import { MemberTags } from "@/components/people/MemberTags";
+import { cardHoverBorderClassName, positionCardClassName } from "@/components/people/tones";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { openableCardClassName } from "@/components/ui/openable-card";
 import { useCardPeek } from "@/components/ui/use-card-peek";
+import type { Member } from "@/lib/members/types";
 import { storageFileUrl } from "@/lib/storage/file-url";
-import type { Member } from "@/lib/types";
-
-import { MemberNameLine } from "./MemberNameLine";
-import { MemberTags } from "./MemberTags";
-import { cardHoverBorderClassName, positionCardClassName } from "./tones";
 
 /**
  * A member of the directory. The card unfolds into their profile when the viewer may see

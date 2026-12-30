@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { GenerationEditor } from "@/components/members/GenerationEditor";
 import { NewMembersEditor } from "@/components/members/NewMembersEditor";
-import { OB_AFTER_GENERATIONS } from "@/lib/members/roster-edits";
+import { OB_AFTER_GENERATIONS } from "@/lib/members/grades";
 import { useCan } from "@/lib/ops/client";
 
 /** The roster's "+", or with `generation` the pencil of one generation. */

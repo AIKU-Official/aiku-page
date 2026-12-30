@@ -5,17 +5,17 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
-import { formatDay } from "@/lib/activity/calendar";
 import {
   daysToNextStep,
   nextPhaseChange,
-  recruitmentPeriod,
-  recruitmentPhase,
   type Recruitment,
   type RecruitmentNotice,
+  recruitmentPeriod,
+  recruitmentPhase,
   type RecruitmentPhase,
 } from "@/lib/recruitment/phase";
 import { instagramUrl } from "@/lib/site";
+import { formatDay } from "@/lib/time/days";
 
 import { ManageRecruitment } from "./ManageRecruitment";
 

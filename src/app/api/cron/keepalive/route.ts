@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/admin-client";
+import { UpkeepRepository } from "@/lib/admin/upkeep-repository";
 
 /**
  * Daily job (see vercel.json). Supabase pauses free-plan projects after about
@@ -12,17 +12,12 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const db = createAdminClient();
-  const ping = await db.from("seasons").select("id", { count: "exact", head: true });
-  const prune = await db
-    .from("login_attempts")
-    .delete()
-    .lt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-
-  const error = ping.error ?? prune.error;
-  if (error) {
-    console.error("[cron/keepalive]", error.message);
+  try {
+    const upkeep = new UpkeepRepository();
+    await Promise.all([upkeep.touch(), upkeep.pruneLoginAttempts()]);
+    return Response.json({ ok: true });
+  } catch (error) {
+    console.error("[cron/keepalive]", error);
     return Response.json({ ok: false }, { status: 500 });
   }
-  return Response.json({ ok: true });
 }

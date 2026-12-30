@@ -2,11 +2,12 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { decideDeviceCode, type DeviceRequest, showDeviceCode } from "@/actions/oauth";
-import { TextField } from "@/components/admin/ui";
+import { decideDeviceCode, showDeviceCode } from "@/actions/oauth";
 import { ApprovalCard, ApproverGate } from "@/components/auth/ApprovalCard";
 import { Button } from "@/components/ui/Button";
+import { TextField } from "@/components/ui/fields";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import type { DeviceRequest } from "@/lib/oauth/approvals";
 
 type Step =
   | { kind: "enter" }

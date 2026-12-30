@@ -1,22 +1,15 @@
 "use client";
 
 import clsx from "clsx";
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+import { useMounted } from "@/lib/ui/use-mounted";
 
 const GAP = 14;
 const EDGE = 8;
 
 export type CursorPoint = { x: number; y: number };
-
-const subscribeNothing = () => () => {};
 
 /**
  * Follows the pointer for a small box beside the cursor: call `follow` from
@@ -48,11 +41,7 @@ export function CursorTip({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: point.x + GAP, top: point.y + GAP });
-  const mounted = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
+  const mounted = useMounted();
 
   useLayoutEffect(() => {
     const width = box.current?.offsetWidth ?? 0;

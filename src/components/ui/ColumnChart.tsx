@@ -1,11 +1,13 @@
 "use client";
 
 import clsx from "clsx";
-import { useState, type FocusEvent, type MouseEvent } from "react";
 
-import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
-import { LineKey } from "@/components/ui/LineChart";
 import { countTicks } from "@/lib/ui/curve";
+
+import { ColumnLabels } from "./ColumnLabels";
+import { CursorTip } from "./CursorTip";
+import { LineKey } from "./LineKey";
+import { useColumnPointer } from "./use-column-pointer";
 
 /** One colour's part of a column: who is in it, by name. */
 export type ColumnPart = { name: string; tone: string; people: string[] };
@@ -24,21 +26,12 @@ export function ColumnChart({
   axis: string;
   columns: { key: string; label: string; name: string; alert?: boolean; parts: ColumnPart[] }[];
 }) {
-  const { point, follow, hide } = useCursorPoint();
-  const [at, setAt] = useState<number | null>(null);
+  const { at, point, leave, targetOf } = useColumnPointer();
   const totals = columns.map(({ parts }) =>
     parts.reduce((sum, { people }) => sum + people.length, 0),
   );
   const ticks = countTicks(Math.max(...totals), 4);
   const top = ticks[ticks.length - 1];
-  const show = (event: MouseEvent, index: number) => {
-    setAt(index);
-    follow(event);
-  };
-  const leave = () => {
-    setAt(null);
-    hide();
-  };
 
   return (
     <figure className="min-w-0">
@@ -71,8 +64,6 @@ export function ColumnChart({
               {columns.map((column, index) => (
                 <div
                   key={column.key}
-                  tabIndex={0}
-                  role="img"
                   aria-label={`${column.name}: ${totals[index]}명${column.parts
                     .filter(({ people }) => people.length)
                     .map(({ name, people }) => `, ${name} ${people.join(" ")}`)
@@ -81,18 +72,7 @@ export function ColumnChart({
                     "relative flex flex-1 flex-col items-center justify-end rounded-control",
                     at === index && "bg-ink/4",
                   )}
-                  onMouseEnter={(event) => show(event, index)}
-                  onMouseMove={(event) => show(event, index)}
-                  onClick={(event) => show(event, index)}
-                  onFocus={(event: FocusEvent<HTMLElement>) => {
-                    if (!event.currentTarget.matches(":focus-visible")) return;
-                    const box = event.currentTarget.getBoundingClientRect();
-                    show(
-                      { clientX: box.left + box.width / 2, clientY: box.top } as MouseEvent,
-                      index,
-                    );
-                  }}
-                  onBlur={leave}
+                  {...targetOf(index)}
                 >
                   {/* The number stands above the bar, outside its height, so the bar is true to the scale. */}
                   <span
@@ -120,23 +100,7 @@ export function ColumnChart({
               ))}
             </div>
           </div>
-          <div aria-hidden="true" className="mt-2.5 flex">
-            {columns.map((column, index) => (
-              <span
-                key={column.key}
-                className={clsx(
-                  "flex-1 text-center text-label tabular-nums",
-                  column.alert
-                    ? "font-semibold text-danger"
-                    : at === index
-                      ? "text-ink"
-                      : "text-muted",
-                )}
-              >
-                {column.label}
-              </span>
-            ))}
-          </div>
+          <ColumnLabels columns={columns} at={at} />
           <p aria-hidden="true" className="mt-1.5 text-center text-label text-muted">
             {axis}
           </p>

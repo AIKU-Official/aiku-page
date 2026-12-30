@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { type GateMember, MemberGate } from "@/components/auth/MemberGate";
-import type { ActionResult } from "@/lib/actions/result";
+import type { ActionResult } from "@/lib/result";
 
 /** MemberGate for the Dashboard's pages: members who may use it (주니어, 시니어, 활동 OB). */
 export function StudioGate<T>(props: {

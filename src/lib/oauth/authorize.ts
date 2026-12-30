@@ -1,7 +1,7 @@
 import { isCodeChallenge } from "./codes";
-import type { OAuthClient } from "./endpoints";
 import { redirectAllowed, redirectWith } from "./redirect";
 import { acceptedResource } from "./resource";
+import type { OAuthClient } from "./store";
 
 /**
  * Reading a request to /oauth/authorize (RFC 6749 §4.1.1 with PKCE). Shared by

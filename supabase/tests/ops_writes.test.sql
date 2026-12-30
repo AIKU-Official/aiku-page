@@ -199,7 +199,7 @@ select is(
 
 insert into results
 select 'grade', ops.points_add('00000000-0000-4000-8000-0000000000b1',
-  '{"generation":99,"grade":"주니어","rule":"study_leader","quantity":2,"title":"스터디","date":"2098-09-12"}');
+  '{"generation":99,"grade":"주니어","rule":"study_lead","quantity":2,"title":"스터디","date":"2098-09-12"}');
 select is((select result -> 'count' from results where step = 'grade'), '4'::jsonb,
   'a generation and a grade together pick the members both name');
 select is((select result ->> 'points_each' from results where step = 'grade')::numeric, 4.0,

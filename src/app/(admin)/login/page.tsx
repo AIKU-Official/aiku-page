@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { MemberLogin } from "@/components/auth/MemberLogin";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
+import { Section } from "@/components/ui/Section";
 import { safeReturnPath } from "@/lib/auth/return-to";
 
 export const metadata: Metadata = {

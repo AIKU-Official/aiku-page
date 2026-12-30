@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
+import { Section } from "@/components/ui/Section";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",

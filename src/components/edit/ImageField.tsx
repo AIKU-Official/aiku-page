@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 
-import { fieldLabelClassName } from "@/components/admin/ui";
+import { fieldLabelClassName } from "@/components/ui/fields";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import { IMAGE_EXTENSIONS, uploadProblem } from "@/lib/storage/keys";

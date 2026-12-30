@@ -1,145 +1,67 @@
-import "server-only";
-
-import type { PostgrestError } from "@supabase/supabase-js";
-
-import { createAdminClient } from "@/lib/supabase/admin-client";
-
-import { OAuthBusyError, OAuthNotMemberError, type OAuthStore, OAuthTakenError } from "./endpoints";
-
 /**
- * The OAuth state in the database, reached through the public.oauth_*
- * functions (service_role only; supabase/migrations/20261221000040_oauth.sql).
- * Every code and token passes as its SHA-256 hash.
+ * What aiku.kr's OAuth server needs kept, apart from how: the database keeps it in production
+ * (OAuthRepository), and a test in an object of its own.
  */
 
-function check<T>({ data, error }: { data: T; error: PostgrestError | null }): T {
-  if (!error) return data;
-  if (error.message === "OAUTH_TOO_MANY") throw new OAuthBusyError();
-  if (error.message === "OAUTH_NOT_A_MEMBER") throw new OAuthNotMemberError();
-  if (error.code === "23505") throw new OAuthTakenError();
-  throw new Error(`${error.code}: ${error.message}`);
+/** An app that may ask to be connected. */
+export type OAuthClient = { id: string; name: string; redirectUris: string[]; device: boolean };
+export type TokenHashes = { accessHash: string; refreshHash: string };
+/** The member a token speaks for, and the resource it is good for. */
+export type TokenActor = {
+  id: string;
+  name: string;
+  generation: string;
+  level: string;
+  resource: string | null;
+};
+/** An authorization code for the client a member approved. */
+export type NewCode = {
+  codeHash: string;
+  clientId: string;
+  memberId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  resource: string | null;
+};
+/** The same code, brought back by the client. */
+export type CodeExchange = Omit<NewCode, "memberId">;
+/** A device that asks to be connected, by the code it polls with and the one a person types. */
+export type NewDevice = {
+  deviceCodeHash: string;
+  userCodeHash: string;
+  clientId: string;
+  deviceName: string | null;
+  resource: string | null;
+};
+export type DevicePoll = { deviceCodeHash: string; clientId: string; resource: string | null };
+export type DevicePolled = {
+  status: "pending" | "slow_down" | "expired" | "denied" | "approved" | "invalid";
+  expiresIn?: number;
+};
+export type RefreshRequest = { refreshHash: string; clientId: string; resource: string | null };
+/** For how long the tokens are good; null when they were not given. */
+export type Issued = { expiresIn: number } | null;
+/** A device waiting for a member's answer. */
+export type WaitingDevice = { clientName: string; deviceName: string | null };
+
+/** Where the clients, the codes and the tokens are kept; codes and tokens as their SHA-256 hashes. */
+export interface OAuthStore {
+  client(id: string): Promise<OAuthClient | null>;
+  registerClient(id: string, name: string, redirectUris: string[]): Promise<void>;
+  createCode(code: NewCode): Promise<void>;
+  exchangeCode(code: CodeExchange, tokens: TokenHashes): Promise<Issued>;
+  startDevice(device: NewDevice): Promise<{ expiresIn: number; interval: number } | null>;
+  pollDevice(device: DevicePoll, tokens: TokenHashes): Promise<DevicePolled>;
+  refresh(token: RefreshRequest, tokens: TokenHashes): Promise<Issued>;
+  revoke(tokenHash: string): Promise<void>;
+  deviceShow(memberId: string, userCodeHash: string): Promise<WaitingDevice | null>;
+  deviceDecide(memberId: string, userCodeHash: string, approve: boolean): Promise<boolean>;
+  tokenActor(accessHash: string): Promise<TokenActor | null>;
 }
 
-// The generated types call every argument a string; the functions take null for "none".
-const orNull = (value: string | null) => value as string;
-
-export function oauthStore(): OAuthStore {
-  const db = createAdminClient();
-  return {
-    async client(id) {
-      const rows = check(await db.rpc("oauth_client", { p_client_id: id }));
-      const row = rows?.[0];
-      return row
-        ? { id: row.id, name: row.name, redirectUris: row.redirect_uris, device: row.device }
-        : null;
-    },
-    async registerClient(id, name, redirectUris) {
-      check(
-        await db.rpc("oauth_register_client", {
-          p_id: id,
-          p_name: name,
-          p_redirect_uris: redirectUris,
-        }),
-      );
-    },
-    async createCode({ codeHash, clientId, memberId, redirectUri, codeChallenge, resource }) {
-      check(
-        await db.rpc("oauth_create_code", {
-          p_code_hash: codeHash,
-          p_client_id: clientId,
-          p_member: memberId,
-          p_redirect_uri: redirectUri,
-          p_code_challenge: codeChallenge,
-          p_resource: orNull(resource),
-        }),
-      );
-    },
-    async exchangeCode({ codeHash, clientId, redirectUri, codeChallenge, resource }, tokens) {
-      const rows = check(
-        await db.rpc("oauth_exchange_code", {
-          p_code_hash: codeHash,
-          p_client_id: clientId,
-          p_redirect_uri: redirectUri,
-          p_code_challenge: codeChallenge,
-          p_resource: orNull(resource),
-          p_access_hash: tokens.accessHash,
-          p_refresh_hash: tokens.refreshHash,
-        }),
-      );
-      return rows?.[0] ? { expiresIn: rows[0].expires_in } : null;
-    },
-    async startDevice({ deviceCodeHash, userCodeHash, clientId, deviceName, resource }) {
-      const rows = check(
-        await db.rpc("oauth_start_device", {
-          p_device_code_hash: deviceCodeHash,
-          p_user_code_hash: userCodeHash,
-          p_client_id: clientId,
-          p_device_name: orNull(deviceName),
-          p_resource: orNull(resource),
-        }),
-      );
-      const row = rows?.[0];
-      return row ? { expiresIn: row.expires_in, interval: row.poll_interval } : null;
-    },
-    async pollDevice({ deviceCodeHash, clientId, resource }, tokens) {
-      const rows = check(
-        await db.rpc("oauth_poll_device", {
-          p_device_code_hash: deviceCodeHash,
-          p_client_id: clientId,
-          p_resource: orNull(resource),
-          p_access_hash: tokens.accessHash,
-          p_refresh_hash: tokens.refreshHash,
-        }),
-      );
-      const row = rows?.[0];
-      return { status: (row?.status ?? "invalid") as DevicePollStatus, expiresIn: row?.expires_in };
-    },
-    async refresh({ refreshHash, clientId, resource }, tokens) {
-      const rows = check(
-        await db.rpc("oauth_refresh", {
-          p_refresh_hash: refreshHash,
-          p_client_id: clientId,
-          p_resource: orNull(resource),
-          p_access_hash: tokens.accessHash,
-          p_new_refresh_hash: tokens.refreshHash,
-        }),
-      );
-      return rows?.[0] ? { expiresIn: rows[0].expires_in } : null;
-    },
-    async revoke(tokenHash) {
-      check(await db.rpc("oauth_revoke", { p_token_hash: tokenHash }));
-    },
-    async deviceShow(memberId, userCodeHash) {
-      const rows = check(
-        await db.rpc("oauth_device_show", { p_member: memberId, p_user_code_hash: userCodeHash }),
-      );
-      const row = rows?.[0];
-      return row ? { clientName: row.client_name, deviceName: row.device_name } : null;
-    },
-    async deviceDecide(memberId, userCodeHash, approve) {
-      const decided = check(
-        await db.rpc("oauth_device_decide", {
-          p_member: memberId,
-          p_user_code_hash: userCodeHash,
-          p_approve: approve,
-        }),
-      );
-      return decided === true;
-    },
-    async tokenActor(accessHash) {
-      const rows = check(await db.rpc("oauth_token_actor", { p_access_hash: accessHash }));
-      const row = rows?.[0];
-      return row
-        ? {
-            id: row.member_id,
-            name: row.name,
-            generation: row.generation,
-            level: row.level,
-            resource: row.resource,
-          }
-        : null;
-    },
-  };
-}
-
-type DevicePollStatus = Awaited<ReturnType<OAuthStore["pollDevice"]>>["status"];
+/** A throttle in the database said no (OAUTH_TOO_MANY). */
+export class OAuthBusyError extends Error {}
+/** The member is not on the roster (OAUTH_NOT_A_MEMBER). */
+export class OAuthNotMemberError extends Error {}
+/** A user code that is already waiting (a unique violation): draw another. */
+export class OAuthTakenError extends Error {}

@@ -12,7 +12,7 @@ select plan(52);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
---   b1 회장 (president level)   b2 plain member   b3 기술학술부장 (tech level)
+--   b1 회장 (presidency level)   b2 plain member   b3 기술학술부장 (tech level)
 --   b4, b5 share a name        b6 root            b7 leaves (has attendance, a past title)
 
 insert into public.generations (name) values ('98기'), ('99기');
@@ -194,7 +194,7 @@ select is((ops.attendance_get('00000000-0000-4000-8000-0000000000b1', '{"season"
 select is(ops.history_undo('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('batch', current_setting('test.removal'))) ->> 'reverts',
   current_setting('test.removal'), 'history.undo takes the removal back');
 select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트탈회"}') -> 'positions',
-  '[{"title": "부회장", "generation": "98기"}]'::jsonb, 'the member is back with their past title');
+  '[{"code": "vice_president", "title": "부회장", "generation": "98기"}]'::jsonb, 'the member is back with their past title');
 select is(jsonb_array_length(ops.attendance_get('00000000-0000-4000-8000-0000000000b1',
     '{"member":"테스트탈회","season":"98-2"}') -> 'sessions'),
   6, 'and with their attendance, that of a kind which no longer takes any too');
@@ -211,8 +211,8 @@ select throws_ok($$ select ops.members_get('00000000-0000-4000-8000-0000000000b1
 -- positions
 
 select is(ops.positions_list('00000000-0000-4000-8000-0000000000b1', '{}') -> 'titles',
-  '["회장", "부회장", "기획부장", "재정총무부장", "대외협력부장", "홍보전략부장", "기술학술부장",
-    "기획부원", "재정총무부원", "대외협력부원", "홍보전략부원", "기술학술부원"]'::jsonb, 'positions.list names the titles the table allows');
+  '["회장", "부회장", "기획집행부장", "재정총무부장", "대외협력부장", "홍보전략부장", "기술학술부장",
+    "기획집행부원", "재정총무부원", "대외협력부원", "홍보전략부원", "기술학술부원"]'::jsonb, 'positions.list names the titles the table allows');
 select throws_ok($$ select ops.positions_set('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트회원","title":"총무"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an unknown title is refused');
 select is((select jsonb_agg(jsonb_build_array(x ->> 'title', x -> 'member' ->> 'name'))
@@ -226,7 +226,7 @@ select is((select jsonb_build_object('member', r -> 'member' ->> 'id', 'already_
              '{"member":"테스트동명(99)","title":"회장","dry_run":true}') $$) as r),
   jsonb_build_object('member', '00000000-0000-4000-8000-0000000000b4', 'already_held', false,
     'replaced', '00000000-0000-4000-8000-0000000000b1',
-    'your_access', '{"before": "president", "after": "general"}'::jsonb, 'dry_run', true),
+    'your_access', '{"before": "presidency", "after": "general"}'::jsonb, 'dry_run', true),
   'handing 회장 over names who is replaced and that the actor loses their access');
 select is(ops.positions_list('00000000-0000-4000-8000-0000000000b1', '{}') -> 'positions' -> 0 -> 'member' ->> 'name',
   '테스트회장', 'the dry run kept the 회장');
@@ -247,7 +247,7 @@ select throws_ok($$ select ops.generations_add('00000000-0000-4000-8000-00000000
 select is((select jsonb_agg(x -> 'level') from jsonb_array_elements(pg_temp.dry_run($$
     select ops.generations_add('00000000-0000-4000-8000-0000000000b6', '{"number":100,"dry_run":true}') $$)
     -> 'access_ended') as x),
-  '["president", "tech", "recruiting"]'::jsonb, 'a dry run names whose rights end with the term');
+  '["presidency", "tech", "recruiting"]'::jsonb, 'a dry run names whose rights end with the term');
 select ok((select bool_and(x ->> 'generation' = '98기') and count(*) >= 3
            from jsonb_array_elements(pg_temp.dry_run($$
              select ops.generations_add('00000000-0000-4000-8000-0000000000b6', '{"number":100,"dry_run":true}') $$)

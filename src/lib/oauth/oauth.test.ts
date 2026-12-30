@@ -6,15 +6,13 @@ import {
   authorizationServerMetadata,
   DEVICE_GRANT,
   deviceAuthorization,
-  type OAuthClient,
-  type OAuthStore,
-  OAuthTakenError,
   registerClient,
   revokeToken,
   tokenGrant,
 } from "./endpoints";
 import { redirectAllowed, redirectUriProblem } from "./redirect";
 import { acceptedResource } from "./resource";
+import { type OAuthClient, type OAuthStore, OAuthTakenError } from "./store";
 
 const ORIGIN = "https://aiku.kr";
 const CLI: OAuthClient = {

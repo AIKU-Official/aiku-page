@@ -2,10 +2,10 @@ import clsx from "clsx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Section } from "@/components/layout/Section";
 import { SessionStandalone } from "@/components/studio/SessionStandalone";
+import { Section } from "@/components/ui/Section";
 import { isProgram, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
-import { idSchema } from "@/lib/validators";
+import { idSchema } from "@/lib/validation";
 
 /** Only programs whose sessions have their own page (PROGRAMS.sessionPage) answer here. */
 const hasSessionPage = (program: string): program is ProgramSlug =>

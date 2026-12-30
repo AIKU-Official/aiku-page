@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { contentKindsOfTables } from "@/lib/cache/content-paths";
 import { sha256Hex } from "@/lib/oauth/codes";
-import type { TokenActor } from "@/lib/oauth/endpoints";
+import type { TokenActor } from "@/lib/oauth/store";
 
-import { catalogResponse, runResponse, type RunDeps } from "./gateway";
+import { catalogResponse, executeSteps, runResponse, type RunDeps } from "./gateway";
 
 // The gateway maps a write's tables to pages through content-paths, a server-only module.
 vi.mock("server-only", () => ({}));
@@ -30,6 +30,7 @@ function fakeDeps(overrides: Partial<RunDeps> = {}): RunDeps {
       ),
     ),
     run: vi.fn(async () => ({ name: "26-2" })),
+    runSteps: vi.fn(async () => ({ results: [], warnings: [] })),
     profile: vi.fn(async () => ({ grade: "junior", gradeLabel: "주니어", positions: [] })),
     revalidate: vi.fn(),
     bucket: {
@@ -256,6 +257,27 @@ describe("after a write", () => {
     });
     await points.response;
     expect(points.deps.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("rebuilds the pages of every step of a change that was kept, and none of one held back", async () => {
+    const op = catalog.find((entry) => entry.name === "members.update")!;
+    const steps = [{ op, args: {} }];
+    const kept = fakeDeps({
+      runSteps: vi.fn(async () => ({
+        results: [
+          { dry_run: false, tables: ["members"] },
+          { dry_run: false, tables: ["projects"] },
+        ],
+        warnings: [],
+      })),
+    });
+    await executeSteps(ACTOR.id, steps, ["said"], kept);
+    expect(kept.runSteps).toHaveBeenCalledWith(ACTOR.id, steps, ["said"]);
+    expect(kept.revalidate).toHaveBeenCalledTimes(2);
+
+    const held = fakeDeps({ runSteps: vi.fn(async () => ({ results: [], warnings: ["…"] })) });
+    expect(await executeSteps(ACTOR.id, steps, [], held)).toMatchObject({ warnings: ["…"] });
+    expect(held.revalidate).not.toHaveBeenCalled();
   });
 
   it("still answers with the saved write when the rebuild fails", async () => {

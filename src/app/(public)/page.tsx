@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { StudioRedirect } from "@/components/studio/StudioRedirect";
 
 import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
-import { LatestNews } from "@/components/news/LatestNews";
-import { Section, SectionHead } from "@/components/layout/Section";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
+import { LatestNews } from "@/components/news/LatestNews";
 import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
+import { StudioRedirect } from "@/components/studio/StudioRedirect";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { getNews, getRecruitment } from "@/lib/data/public";
+import { Section, SectionHead } from "@/components/ui/Section";
+import { NewsRepository } from "@/lib/news/repository";
+import { RecruitmentRepository } from "@/lib/recruitment/repository";
 import { contactChannels, siteDescription, siteName, siteOrigin } from "@/lib/site";
 
 // Refreshed on demand after admin edits; hourly as a safety net.
@@ -62,7 +63,10 @@ const homeLinks = [
 ];
 
 export default async function HomePage() {
-  const [news, recruitment] = await Promise.all([getNews(), getRecruitment()]);
+  const [news, recruitment] = await Promise.all([
+    new NewsRepository().list(),
+    new RecruitmentRepository().announced(),
+  ]);
 
   return (
     <>

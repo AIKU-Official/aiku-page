@@ -1,4 +1,4 @@
-import type { NewsItem } from "@/lib/types";
+import type { NewsItem } from "./types";
 
 /** What a news item can be (news.kind), in the order the filter offers them, with its name on the site. */
 export const NEWS_KINDS = { paper: "논문", award: "수상", notice: "소식" } as const;

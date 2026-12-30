@@ -13,27 +13,21 @@ import {
   deleteRow,
   displayRows,
   editRow,
-  formatValue,
   type ChangeHistory,
-  type DisplayRow,
   type RowTarget,
 } from "@/lib/admin/changes";
-import type { Row, Schema, SchemaTable } from "@/lib/admin/schema-types";
+import { newRow } from "@/lib/admin/row-draft";
+import { findRows, sameTarget } from "@/lib/admin/row-list";
+import type { Row, SchemaTable } from "@/lib/admin/schema-types";
 import { tableCaption } from "@/lib/admin/table-policy";
 
 import { RowEditor } from "./RowEditor";
+import { RowsTable } from "./RowsTable";
 
 const PAGE_SIZE = 50;
 
-const STATE_TONES: Record<DisplayRow["state"], string> = {
-  clean: "",
-  new: "bg-green-50",
-  edited: "bg-amber-100/40",
-  deleted: "bg-danger-soft/70 text-muted line-through",
-};
-
-const sameTarget = (a: RowTarget | null, b: RowTarget) =>
-  Boolean(a) && JSON.stringify(a) === JSON.stringify(b);
+/** How many of a table's columns the list has room for; an open row shows them all. */
+const COLUMNS_SHOWN = 6;
 
 /**
  * A table's rows in a centre peek: search, add, and pick a row to edit or
@@ -42,7 +36,6 @@ const sameTarget = (a: RowTarget | null, b: RowTarget) =>
  */
 export function TablePeek({
   table,
-  schema,
   rows,
   history,
   onHistory,
@@ -50,7 +43,6 @@ export function TablePeek({
   onClose,
 }: {
   table: SchemaTable;
-  schema: Schema;
   /** Undefined while loading. */
   rows: Row[] | undefined;
   history: ChangeHistory;
@@ -63,35 +55,20 @@ export function TablePeek({
   const [selected, setSelected] = useState<RowTarget | null>(null);
   const editable = !table.readOnly && !table.rowsHidden;
 
-  const shown = useMemo(() => {
-    const all = displayRows(table.name, rows ?? [], table.primaryKey, history.changes);
-    const needle = query.trim().toLowerCase();
-    return needle
-      ? all.filter((entry) =>
-          Object.values(entry.row).some((value) =>
-            formatValue(value).toLowerCase().includes(needle),
-          ),
-        )
-      : all;
-  }, [table, rows, history.changes, query]);
+  const shown = useMemo(
+    () => findRows(displayRows(table.name, rows ?? [], table.primaryKey, history.changes), query),
+    [table, rows, history.changes, query],
+  );
   const visible = shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const current = selected ? shown.find((entry) => sameTarget(selected, entry.target)) : undefined;
 
   const add = () => {
     const ref = crypto.randomUUID();
-    const values: Row = {};
-    // A generated uuid key is filled in now, so new rows can point at each other.
-    for (const column of table.columns) {
-      if (column.primaryKey && column.kind === "uuid" && column.hasDefault)
-        values[column.name] = crypto.randomUUID();
-    }
-    onHistory(addRow(history, table.name, ref, values));
+    onHistory(addRow(history, table.name, ref, newRow(table)));
     setSelected({ table: table.name, ref });
     setQuery("");
     setPage(0);
   };
-
-  const columns = table.columns.slice(0, 6);
 
   return (
     <CenterPeek
@@ -155,52 +132,12 @@ export function TablePeek({
                   {query ? "검색 결과가 없습니다." : "등록된 행이 없습니다."}
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-control border border-line">
-                  <table className="w-full min-w-[36rem] border-collapse text-left text-small">
-                    <thead className="bg-surface-soft">
-                      <tr>
-                        {columns.map((column) => (
-                          <th
-                            key={column.name}
-                            className="px-3 py-2 font-mono text-label font-semibold whitespace-nowrap text-muted"
-                          >
-                            {column.name}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((entry, index) => (
-                        <tr
-                          key={index}
-                          onClick={() => setSelected(entry.target)}
-                          className={clsx(
-                            "cursor-pointer border-t border-soft-line transition-colors hover:bg-surface-soft",
-                            STATE_TONES[entry.state],
-                            sameTarget(selected, entry.target) &&
-                              "outline-2 -outline-offset-2 outline-green-400",
-                          )}
-                        >
-                          {columns.map((column) => (
-                            <td
-                              key={column.name}
-                              className={clsx(
-                                "max-w-56 truncate px-3 py-2 align-top",
-                                entry.edited.has(column.name) &&
-                                  entry.state === "edited" &&
-                                  "font-semibold text-amber-800",
-                              )}
-                            >
-                              {formatValue(entry.row[column.name]) || (
-                                <span className="text-line-strong">—</span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <RowsTable
+                  columns={table.columns.slice(0, COLUMNS_SHOWN)}
+                  rows={visible}
+                  isOpen={(entry) => sameTarget(selected, entry.target)}
+                  onOpen={(entry) => setSelected(entry.target)}
+                />
               )}
               <Pager page={page} size={PAGE_SIZE} total={shown.length} onPage={setPage} />
             </section>
@@ -209,7 +146,6 @@ export function TablePeek({
               <RowEditor
                 key={JSON.stringify(current.target)}
                 table={table}
-                schema={schema}
                 entry={current}
                 editable={editable}
                 onSave={(patch) => onHistory(editRow(history, current.target, patch))}

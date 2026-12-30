@@ -20,7 +20,7 @@ from (values ('00000000-0000-4000-8000-0000000000e1', '회장'), ('00000000-0000
   as x (id, title)
 cross join public.generations g where g.name = '99기';
 insert into public.member_access (member_id, generation_number, level)
-values ('00000000-0000-4000-8000-0000000000e1', 99, 'president'), ('00000000-0000-4000-8000-0000000000e2', 99, 'tech');
+values ('00000000-0000-4000-8000-0000000000e1', 99, 'presidency'), ('00000000-0000-4000-8000-0000000000e2', 99, 'tech');
 delete from access.roots where true;
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
@@ -85,7 +85,7 @@ select throws_ok($$ select ops.recruitments_remove(pg_temp.who('e4'), '{"generat
 select throws_ok($$ select ops.recruitments_remove(pg_temp.who('e1'), '{"generation":100,"dry_run":true}') $$, 'AK001',
   'OPS_DRY_RUN', 'who sees beforehand what goes with it');
 
-select throws_ok($$ select ops.positions_remove(pg_temp.who('e1'), '{"member":"테스트차기","title":"tech","generation":100}') $$,
+select throws_ok($$ select ops.positions_remove(pg_temp.who('e1'), '{"member":"테스트차기","title":"tech_lead","generation":100}') $$,
   'P0002', 'OPS_NOT_FOUND', 'a position that is not held is not taken away');
 
 -- With a round goes what was given to its generation, and comes back with it.
@@ -95,7 +95,7 @@ select is((select count(*)::int from public.member_access where generation_numbe
 do $$ begin
   perform ops.history_undo(pg_temp.who('e1'), jsonb_build_object('batch', (select answer ->> 'batch' from dropped)));
 end $$;
-select is((select array_agg(a.level) from public.member_access a where a.generation_number = 100), array['president'],
+select is((select array_agg(a.level) from public.member_access a where a.generation_number = 100), array['presidency'],
   'undoing brings back the right');
 select is(pg_temp.level('e3'), 'recruiting', 'as it was');
 
@@ -114,12 +114,12 @@ do $$ begin
   perform ops.history_undo(pg_temp.who('e1'), jsonb_build_object('batch', (select answer ->> 'batch' from shut)));
 end $$;
 select is((select m ->> 'next_level' from jsonb_array_elements(ops.access_list(pg_temp.who('e1'), '{"level":"recruiting"}') -> 'members') m
-  where m ->> 'name' = '테스트차기'), 'president', 'access.list says what they are given for the day');
+  where m ->> 'name' = '테스트차기'), 'presidency', 'access.list says what they are given for the day');
 
 insert into access.roots (member_id) values (pg_temp.who('e5'));
 create temporary table made as select ops.generations_add(pg_temp.who('e5'), '{"number":100}') as answer;
 select is((select answer #>> '{officers,0,member,name}' from made), '테스트차기', 'adding the generation seats its officers');
-select is(pg_temp.level('e3'), 'president', 'who have their full rights at once');
+select is(pg_temp.level('e3'), 'presidency', 'who have their full rights at once');
 select is(pg_temp.level('e4'), 'general', 'and a right given for the last generation ends');
 select is((select count(*)::int from public.recruitment_officers o join public.recruitments r on r.id = o.recruitment_id
   where r.generation_number = 100), 0, 'they are kept in one place only');

@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
 import { ProgramSessions } from "@/components/studio/ProgramSessions";
+import { Section } from "@/components/ui/Section";
 import { isProgram, PROGRAMS } from "@/lib/studio/programs";
 
 export const dynamicParams = false;

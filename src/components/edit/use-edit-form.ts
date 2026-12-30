@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { ActionResult } from "@/lib/actions/result";
+import type { ActionResult } from "@/lib/result";
 
 /**
  * The fields of an editor: as they were (`before`), which a save is compared
@@ -39,28 +39,3 @@ export function useEditForm<T extends object>(
 
 /** What a save says while the thing is not read yet. */
 export const NOT_READ = "내용을 아직 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
-
-/** The arguments whose value is not what it was: what an update is given. */
-export function changedArgs(
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(after).filter(
-      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key]),
-    ),
-  );
-}
-
-/** The arguments that say something: what an add is given, empty fields left out. */
-export function filledArgs(args: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(args).filter(
-      ([, value]) =>
-        value !== "" &&
-        value !== null &&
-        value !== undefined &&
-        !(Array.isArray(value) && !value.length),
-    ),
-  );
-}

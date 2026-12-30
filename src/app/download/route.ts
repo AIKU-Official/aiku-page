@@ -1,4 +1,4 @@
-import { fileAccess, refuseFile } from "@/lib/storage/access";
+import { fileAccess, refuseFile } from "@/lib/auth/file-access";
 import { uploadsBucket } from "@/lib/storage/server";
 
 /**

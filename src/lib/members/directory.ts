@@ -1,4 +1,6 @@
-import { MEMBER_GRADE_LABELS, type Member, type MemberGrade } from "@/lib/types";
+import { optionInHash } from "@/lib/ui/hash";
+
+import { type Member, MEMBER_GRADE_LABELS, type MemberGrade } from "./types";
 
 // Filtering for the Members directory: generation, grade and a free-text
 // search over name, department and officer title.
@@ -13,7 +15,7 @@ export type DirectoryFilter = {
 };
 
 type Searchable = Pick<Member, "name" | "department" | "position"> &
-  Partial<Pick<Member, "headOf">>;
+  Partial<Pick<Member, "leadOf">>;
 
 const CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const HANGUL_START = 0xac00;
@@ -43,8 +45,8 @@ export function matchesQuery(member: Searchable, query: string): boolean {
   if (!needle) return true;
   const name = normalize(member.name);
   if (isChoseongOnly(needle)) return toChoseong(name).includes(needle);
-  const heads = (member.headOf ?? []).map(({ generation, title }) => `${generation}${title}`);
-  return [name, normalize(member.department), normalize(member.position), ...heads].some((field) =>
+  const leads = (member.leadOf ?? []).map(({ generation, title }) => `${generation}${title}`);
+  return [name, normalize(member.department), normalize(member.position), ...leads].some((field) =>
     field.includes(needle),
   );
 }
@@ -90,18 +92,8 @@ export function directoryStatusText(
 const GENERATION_HASH_PREFIX = "#generation-";
 
 /** Reads the selected generation from a `#generation-<name>` hash, else ALL. */
-export function generationFromHash(hash: string, generations: string[]): string {
-  if (!hash.startsWith(GENERATION_HASH_PREFIX)) {
-    return ALL;
-  }
-  let name = hash.slice(GENERATION_HASH_PREFIX.length);
-  try {
-    name = decodeURIComponent(name);
-  } catch {
-    // Keep the raw value when it isn't valid percent-encoding.
-  }
-  return generations.includes(name) ? name : ALL;
-}
+export const generationFromHash = (hash: string, generations: readonly string[]): string =>
+  optionInHash(hash, GENERATION_HASH_PREFIX, generations) ?? ALL;
 
 export function hashForGeneration(generation: string): string {
   return generation === ALL

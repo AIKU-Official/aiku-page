@@ -4,13 +4,13 @@ import clsx from "clsx";
 import { useState } from "react";
 
 import { getMyCalendar } from "@/actions/studio";
-import { focusRingClassName } from "@/components/admin/ui";
-import { RoundButton } from "@/components/ui/RoundButton";
-import { Button, ButtonLink, buttonClassName } from "@/components/ui/Button";
+import { Button, buttonClassName, ButtonLink } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { focusRingClassName } from "@/components/ui/fields";
 import { Loading } from "@/components/ui/Loading";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 
 /**

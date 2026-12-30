@@ -3,81 +3,16 @@ import { z } from "zod";
 import { isCodeVerifier, newToken, newUserCode, s256Challenge, sha256Hex } from "./codes";
 import { redirectUriProblem } from "./redirect";
 import { acceptedResource } from "./resource";
+import { OAuthBusyError, type OAuthStore, OAuthTakenError } from "./store";
 
 /**
  * aiku.kr's OAuth 2.1 authorization server: what each endpoint answers, apart
- * from the database (OAuthStore) so that it can be tested. The routes under
+ * from the database (OAuthStore, store.ts) so that it can be tested. The routes under
  * src/app/api/oauth and src/app/.well-known wire it to the real store. The
  * contract the CLI and the MCP server are built against: RFC 8414 metadata,
  * RFC 7591 registration, the code grant with PKCE S256, RFC 8628 device grant,
  * rotating refresh tokens, RFC 7009 revocation, RFC 8707 resources.
  */
-
-export type OAuthClient = { id: string; name: string; redirectUris: string[]; device: boolean };
-export type TokenHashes = { accessHash: string; refreshHash: string };
-export type TokenActor = {
-  id: string;
-  name: string;
-  generation: string;
-  level: string;
-  resource: string | null;
-};
-type Issued = { expiresIn: number } | null;
-
-export type OAuthStore = {
-  client(id: string): Promise<OAuthClient | null>;
-  registerClient(id: string, name: string, redirectUris: string[]): Promise<void>;
-  createCode(code: {
-    codeHash: string;
-    clientId: string;
-    memberId: string;
-    redirectUri: string;
-    codeChallenge: string;
-    resource: string | null;
-  }): Promise<void>;
-  exchangeCode(
-    code: {
-      codeHash: string;
-      clientId: string;
-      redirectUri: string;
-      codeChallenge: string;
-      resource: string | null;
-    },
-    tokens: TokenHashes,
-  ): Promise<Issued>;
-  startDevice(device: {
-    deviceCodeHash: string;
-    userCodeHash: string;
-    clientId: string;
-    deviceName: string | null;
-    resource: string | null;
-  }): Promise<{ expiresIn: number; interval: number } | null>;
-  pollDevice(
-    device: { deviceCodeHash: string; clientId: string; resource: string | null },
-    tokens: TokenHashes,
-  ): Promise<{
-    status: "pending" | "slow_down" | "expired" | "denied" | "approved" | "invalid";
-    expiresIn?: number;
-  }>;
-  refresh(
-    token: { refreshHash: string; clientId: string; resource: string | null },
-    tokens: TokenHashes,
-  ): Promise<Issued>;
-  revoke(tokenHash: string): Promise<void>;
-  deviceShow(
-    memberId: string,
-    userCodeHash: string,
-  ): Promise<{ clientName: string; deviceName: string | null } | null>;
-  deviceDecide(memberId: string, userCodeHash: string, approve: boolean): Promise<boolean>;
-  tokenActor(accessHash: string): Promise<TokenActor | null>;
-};
-
-/** A throttle in the database said no (OAUTH_TOO_MANY). */
-export class OAuthBusyError extends Error {}
-/** The member is not on the roster (OAUTH_NOT_A_MEMBER). */
-export class OAuthNotMemberError extends Error {}
-/** A user code that is already waiting (a unique violation): draw another. */
-export class OAuthTakenError extends Error {}
 
 /** An endpoint's answer, before it becomes a Response. */
 export type OAuthReply = { status: number; body?: unknown };

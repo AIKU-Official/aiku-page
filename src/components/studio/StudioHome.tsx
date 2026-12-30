@@ -4,12 +4,13 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
-import { getStudioHome, type StudioHome as StudioHomeData } from "@/actions/studio";
+import { getStudioHome } from "@/actions/studio";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { formatDay } from "@/lib/activity/calendar";
 import { hashForFilter } from "@/lib/projects/filter";
 import { dashboardLabel, programHref, PROGRAMS } from "@/lib/studio/programs";
-import { useToday } from "@/lib/studio/use-today";
+import type { StudioHome as StudioHomeData } from "@/lib/studio/types";
+import { formatDay } from "@/lib/time/days";
+import { useToday } from "@/lib/time/use-today";
 
 import { StudioGate } from "./StudioGate";
 import { StudioTimeline } from "./StudioTimeline";

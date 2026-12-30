@@ -1,7 +1,7 @@
 // What members do on a program session's own page: presenters fill in their
 // talks. Safe to import anywhere; the server checks the same rules.
 
-import { addDays } from "@/lib/studio/timeline";
+import { addDays } from "@/lib/time/days";
 
 /** A talk as its presenter fills it in. */
 export const TALK_LIMITS = { title: 200, keyword: 40, keywords: 8 } as const;
@@ -10,7 +10,8 @@ export const TALK_LIMITS = { title: 200, keyword: 40, keywords: 8 } as const;
 export const ONE_TALK_FILE =
   "발표자료는 하나만 업로드할 수 있습니다. 변경하려면 기존 파일을 먼저 삭제해 주세요.";
 
-type PageSession = {
+/** What decides whether presenters write a session's page. */
+export type PageSession = {
   /** ISO date it is held. */
   date: string;
   /** "12" of "12회"; program sessions are always numbered, so null only for other entries. */

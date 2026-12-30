@@ -5,9 +5,11 @@ import { catalog } from "@aiku/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { ACCESS_NAMES } from "@/lib/access/rights";
 import { ATTENDANCE_LABELS, type SessionKind } from "@/lib/activity/calendar";
 import { emailToLoginId, loginIdToEmail } from "@/lib/auth/login-id";
-import { POSITION_CODES } from "@/lib/members/roster-edits";
+import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
+import { POSITION_CODES } from "@/lib/members/positions";
 import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
 import { IMAGE_EXTENSIONS, PRESENTATION_EXTENSIONS } from "@/lib/storage/keys";
@@ -51,6 +53,13 @@ function builtObject(sql: string): Record<string, string> {
     Array.from({ length: words.length / 2 }, (_, i) => [words[2 * i], words[2 * i + 1]]),
   );
 }
+
+/** ops.terms(): the English term of every position, grade and right, with what it is called. */
+const TERMS = [...sqlFunction("ops.terms").matchAll(/\('(\w+)', '(\w+)', '([^']+)'\)/g)].map(
+  ([, kind, code, label]) => ({ kind, code, label }),
+);
+const terms = (kind: string) =>
+  Object.fromEntries(TERMS.filter((term) => term.kind === kind).map((t) => [t.code, t.label]));
 
 /** The JSON Schema of one argument of an operation. */
 function argument(operation: string, name: string) {
@@ -117,14 +126,21 @@ describe("the site and the database agree on", () => {
     expect(list.items.maxLength).toBe(TALK_LIMITS.keyword);
   });
 
-  it("the code of each position", () => {
-    const titles = builtObject(sqlFunction("ops.position_title_codes"));
-    expect(titles).toEqual(
+  it("the one English term of every position, grade and right", () => {
+    expect(new Set(TERMS.map(({ code }) => code)).size).toBe(TERMS.length);
+    expect(terms("position")).toEqual(
       Object.fromEntries(Object.entries(POSITION_CODES).map(([title, code]) => [code, title])),
     );
-    expect([...(argument("positions.set", "title").enum as string[])].sort()).toEqual(
-      Object.keys(titles).sort(),
-    );
+    expect(terms("grade")).toEqual(ROSTER_GRADE_LABELS);
+    expect(terms("access")).toEqual(ACCESS_NAMES);
+
+    const { root, ...given } = terms("access");
+    const accepted = (operation: string, name: string) =>
+      [...(argument(operation, name).enum as string[])].sort();
+    expect(accepted("positions.set", "title")).toEqual(Object.keys(terms("position")).sort());
+    expect(accepted("members.update", "set_grade")).toEqual(Object.keys(terms("grade")).sort());
+    expect(accepted("access.set", "level")).toEqual(Object.keys(given).sort());
+    expect(accepted("access.list", "level")).toEqual(Object.keys({ root, ...given }).sort());
   });
 
   it("the kinds of calendar entry", () => {

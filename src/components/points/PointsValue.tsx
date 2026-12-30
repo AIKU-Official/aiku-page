@@ -1,6 +1,6 @@
 import clsx from "clsx";
 
-import { formatPoints } from "@/lib/activity/calendar";
+import { formatPoints } from "@/lib/points/rules";
 
 /** Points in their one look: "-2.5점", red under zero, green over it and grey at zero. `unit` adds 점. */
 export function PointsValue({

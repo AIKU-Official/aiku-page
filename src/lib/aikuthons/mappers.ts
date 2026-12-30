@@ -1,0 +1,68 @@
+import { toAikuthonKind } from "@/lib/aikuthons/kinds";
+import { eventPeople, type EventPersonRow, type Roots } from "@/lib/members/mappers";
+import { isRank, type Rank } from "@/lib/ranks";
+import type { Tables } from "@/lib/supabase/database.types";
+import { type TagLinkRow, tagNames } from "@/lib/tags/names";
+
+import { type Aikuthon, type AikuthonPartnerRole } from "./types";
+
+type AikuthonRow = Tables<"aikuthons"> & {
+  aikuthon_tags: TagLinkRow[];
+  aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
+  aikuthon_tracks: Pick<Tables<"aikuthon_tracks">, "name" | "sort_order">[];
+  aikuthon_awards: (Pick<
+    Tables<"aikuthon_awards">,
+    "rank" | "prize" | "team_name" | "sort_order"
+  > & {
+    aikuthon_award_members: EventPersonRow[];
+  })[];
+  aikuthon_organizers: EventPersonRow[];
+};
+
+const partnerRole = (role: string): AikuthonPartnerRole =>
+  role === "supervisor" || role === "sponsor" ? role : "co_host";
+
+export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
+  id: row.id,
+  edition: row.edition,
+  kind: toAikuthonKind(row.kind),
+  format: row.format === "hackathon" ? "hackathon" : "datathon",
+  name: row.name,
+  startsOn: row.starts_on,
+  datePrecision: row.date_precision === "month" ? "month" : "day",
+  endsOn: row.ends_on,
+  venue: row.venue,
+  mode: row.mode === "online" ? "online" : "offline",
+  overnight: row.overnight,
+  teamSize:
+    row.team_size_min === null
+      ? null
+      : { min: row.team_size_min, max: row.team_size_max ?? row.team_size_min },
+  platform: row.platform,
+  partners: [...row.aikuthon_partners]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((partner) => ({
+      name: partner.name,
+      role: partnerRole(partner.role),
+    })),
+  tracks: [...row.aikuthon_tracks]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((track) => track.name),
+  taskTitle: row.task_title,
+  taskDescription: row.task_description,
+  metric: row.metric,
+  tags: tagNames(row.aikuthon_tags),
+  competitionUrl: row.competition_url,
+  awards: [...row.aikuthon_awards]
+    .filter((award) => isRank(award.rank))
+    .sort((a, b) => a.rank - b.rank || a.sort_order - b.sort_order)
+    .map((award) => ({
+      rank: award.rank as Rank,
+      prize: award.prize,
+      teamName: award.team_name,
+      people: eventPeople(award.aikuthon_award_members, roots),
+    }))
+    // A team none of whose members is on the roster is not shown.
+    .filter((award) => award.people.length > 0),
+  organizers: eventPeople(row.aikuthon_organizers, roots),
+});

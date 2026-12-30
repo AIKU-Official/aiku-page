@@ -18,7 +18,7 @@ cross join public.generations g where g.name = '99기';
 insert into public.member_positions (member_id, generation_id, title)
 select '00000000-0000-4000-8000-0000000000e2', g.id, '회장' from public.generations g where g.name = '99기';
 insert into public.member_access (member_id, generation_number, level)
-values ('00000000-0000-4000-8000-0000000000e2', 99, 'president');
+values ('00000000-0000-4000-8000-0000000000e2', 99, 'presidency');
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000f2', 'roots-test@example.com');
 insert into public.member_accounts (user_id, member_id)
 values ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000e2');
@@ -46,18 +46,18 @@ select is((select string_agg(m ->> 'name', ', ') from jsonb_array_elements(
   'the list says who has more than a member''s rights, the root first');
 select throws_ok($$ select ops.access_list('00000000-0000-4000-8000-0000000000e3', '{}') $$, '42501', null,
   'a member does not see it');
-select throws_ok($$ select pg_temp.grant_level('e3', '{"members":"테스트회원","level":"president"}') $$, '42501', null,
+select throws_ok($$ select pg_temp.grant_level('e3', '{"members":"테스트회원","level":"presidency"}') $$, '42501', null,
   'a member cannot give themselves rights');
 select is(pg_temp.grant_level('e2', '{"members":"테스트회원","level":"tech"}') ->> 'level', 'tech',
   'the president gives the tech officer''s rights');
-select throws_ok($$ select pg_temp.grant_level('e3', '{"members":"테스트회원","level":"president"}') $$, '42501', null,
+select throws_ok($$ select pg_temp.grant_level('e3', '{"members":"테스트회원","level":"presidency"}') $$, '42501', null,
   'with which nobody can raise themselves');
 select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000e3', 'points:read'), 'nor read personal records');
 select throws_ok($$ select pg_temp.grant_level('e2', '{"members":"테스트회원","level":"root"}') $$, '22023',
   'OPS_INVALID_ARGS', 'root is not given this way');
 select throws_ok($$ select pg_temp.grant_level('e1', '{"members":"테스트회원","level":"root"}') $$, '22023',
   'OPS_INVALID_ARGS', 'not even by the root');
-select is(pg_temp.grant_level('e2', '{"members":"테스트회원","level":"president"}') ->> 'level', 'president',
+select is(pg_temp.grant_level('e2', '{"members":"테스트회원","level":"presidency"}') ->> 'level', 'presidency',
   'the president gives the president''s rights');
 select ok(not ops.actor_can('00000000-0000-4000-8000-0000000000e3', 'roots:write'), 'which are not the root''s');
 select throws_ok($$ select pg_temp.grant_level('e2', '{"members":"테스트회원","level":"none"}') $$, '22023',
@@ -68,7 +68,7 @@ select is(pg_temp.grant_level('e2', '{"members":"테스트회원","level":"exter
 select is(pg_temp.level('e3'), 'external', 'and 외부, which opens nothing');
 select is(pg_temp.grant_level('e2', '{"members":"테스트회원","level":"external"}') -> 'rows_changed', '0'::jsonb,
   'the same right again changes nothing');
-do $$ begin perform pg_temp.grant_level('e2', '{"members":"테스트회원","level":"president"}'); end $$;
+do $$ begin perform pg_temp.grant_level('e2', '{"members":"테스트회원","level":"presidency"}'); end $$;
 insert into public.generations (name) values ('100기');
 select is(pg_temp.level('e3'), 'external', 'a right of the term ends when the next generation is in office, and leaves what is kept');
 delete from public.generations where name = '100기';
@@ -76,11 +76,11 @@ delete from public.generations where name = '100기';
 -- Whatever the position: the right is changed like any other.
 create temp table given_up as
   select ops.access_set('00000000-0000-4000-8000-0000000000e2', '{"members":"테스트회장","level":"recruiting"}') as a;
-select is((select a -> 'your_access' from given_up), '{"before": "president", "after": "recruiting"}'::jsonb,
+select is((select a -> 'your_access' from given_up), '{"before": "presidency", "after": "recruiting"}'::jsonb,
   'the president can have less than their position came with, and is told');
 do $$ begin perform ops.history_undo('00000000-0000-4000-8000-0000000000e1',
   jsonb_build_object('batch', (select a ->> 'batch' from given_up))); end $$;
-select is(pg_temp.level('e2'), 'president', 'undone, they have it again');
+select is(pg_temp.level('e2'), 'presidency', 'undone, they have it again');
 do $$ begin perform pg_temp.grant_level('e2', '{"members":"테스트회원","level":"general"}'); end $$;
 
 -- access.list: by one right, everyone, or those above 일반.

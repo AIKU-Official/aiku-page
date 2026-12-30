@@ -35,6 +35,12 @@ export type Sheet = {
   marks: Marks;
 };
 
+/** What a save answers. `conflict`: somebody else saved this sheet meanwhile; nothing was written and `sheet` is theirs. */
+export type SaveAnswer = { sheet: Sheet; conflict: boolean };
+
+/** What each status costs, in points. */
+export type Deductions = Partial<Record<AttendanceStatus, number>>;
+
 /** A session attendance is taken for, in the page's picker. */
 export type SheetSession = {
   id: string;

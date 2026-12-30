@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { getMyRights } from "@/actions/ops";
 import { MemberGate } from "@/components/auth/MemberGate";
 import { ManageButton } from "@/components/edit/ManageButton";
-import { ManageHead } from "@/components/manage/ManageHead";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
+import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
-import type { ActionResult } from "@/lib/actions/result";
-import { formatDay } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
 import { type Recruitment, recruitmentPeriod, recruitmentPhase } from "@/lib/recruitment/phase";
 import { toRecruitment } from "@/lib/recruitment/row";
+import type { ActionResult } from "@/lib/result";
+import { formatDay } from "@/lib/time/days";
 
 import { PHASE_LABELS } from "./phase-labels";
 import { RecruitmentEditor } from "./RecruitmentEditor";

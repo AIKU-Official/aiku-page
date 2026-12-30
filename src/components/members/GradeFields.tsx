@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckboxField, SelectField } from "@/components/admin/ui";
-import { needsPin, ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
+import { CheckboxField, SelectField } from "@/components/ui/fields";
+import { needsPin, ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
 
 /**
  * A grade, and for one the OB rule would take away whether it is pinned: chosen

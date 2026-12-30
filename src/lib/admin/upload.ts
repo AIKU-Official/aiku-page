@@ -1,14 +1,9 @@
+"use client";
+
 import { discardUploads, requestUploadUrls } from "@/actions/uploads";
 import { putUpload, uploadProblem, type UploadKind, type UploadScope } from "@/lib/storage/keys";
 
-export type PendingFile = { file: File; kind: UploadKind };
-
-/** Non-empty files picked in a file input. */
-export function pickedFiles(formData: FormData, name: string): File[] {
-  return formData
-    .getAll(name)
-    .filter((value): value is File => value instanceof File && value.size > 0);
-}
+type PendingFile = { file: File; kind: UploadKind };
 
 /** Same checks as the server, run first so the admin gets instant feedback. */
 function checkFile({ file, kind }: PendingFile): string | null {
@@ -68,7 +63,7 @@ export async function uploadFiles(
   return uploaded;
 }
 
-export async function cleanUpUploads(scope: UploadScope, entityId: string, paths: string[]) {
+async function cleanUpUploads(scope: UploadScope, entityId: string, paths: string[]) {
   if (paths.length) {
     await discardUploads({ scope, entityId, paths });
   }

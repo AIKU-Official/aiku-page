@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { todayInKorea } from "@/lib/studio/timeline";
+import { todayInKorea } from "@/lib/time/days";
 
 const never = () => () => {};
 const thisYear = () => todayInKorea().slice(0, 4);

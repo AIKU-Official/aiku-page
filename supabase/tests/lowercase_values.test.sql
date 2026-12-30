@@ -41,9 +41,9 @@ select set_eq($$ select value from jsonb_each_text(ops.position_title_codes()) $
   $$ select unnest(ops.position_titles()) $$, 'each position title has one code');
 select is(ops.resolve_title('president'), '회장', 'president is 회장');
 select is(ops.resolve_title('Vice_President'), '부회장', 'vice_president is 부회장, whatever the case');
-select is(ops.resolve_title('tech'), '기술학술부장', 'tech is 기술학술부장');
+select is(ops.resolve_title('tech_lead'), '기술학술부장', 'tech_lead is 기술학술부장');
 select is(ops.resolve_title('부회장'), '부회장', 'the title itself is still read');
-select matches(pg_temp.refusal($$ select ops.resolve_title('chair') $$), 'president, vice_president, planning, finance, external, publicity, tech',
+select matches(pg_temp.refusal($$ select ops.resolve_title('chair') $$), 'president, vice_president, planning_lead, finance_lead, relations_lead, publicity_lead, tech_lead, planning_member',
   'an unknown title names the codes');
 
 -- Grades, attendance, kinds: the codes are read, and the refusals hold no Korean value.

@@ -1,24 +1,13 @@
 // The Studio timeline: four weeks of days, Monday first, with each day's
-// events in one lane per program. Pure, safe to import anywhere.
+// events in one lane per program, and where the programs' sessions stand on it.
+// Pure, safe to import anywhere.
 
-import { daysBetween } from "@/lib/ui/days";
+import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
+import { addDays, toDate } from "@/lib/time/days";
+
+import type { ProgramRun } from "./types";
 
 export const TIMELINE_DAYS = 28;
-
-const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const toIso = (date: Date) => date.toISOString().slice(0, 10);
-
-export function addDays(iso: string, days: number): string {
-  const date = toDate(iso);
-  date.setUTCDate(date.getUTCDate() + days);
-  return toIso(date);
-}
-
-/** The Monday of the week holding `iso`. */
-export function weekStart(iso: string): string {
-  const day = toDate(iso).getUTCDay();
-  return addDays(iso, -((day + 6) % 7));
-}
 
 export type TimelineDay = { iso: string; day: number; weekday: number; monthStart: boolean };
 
@@ -44,25 +33,8 @@ export function rangeLabel(start: string, count = TIMELINE_DAYS): string {
   return `${label(start)} – ${label(addDays(start, count - 1))}`;
 }
 
-/** Today in Korea as "2026-11-13", the same on every device; or the Korean date at `now`. */
-export const todayInKorea = (now: number | Date = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
-
-/** How near a day is: "지난 일정", "오늘", "6일 남음". `until` is the last day of an entry over several. */
-export function dayDistance(date: string, today: string, until: string | null = null): string {
-  if ((until ?? date) < today) return "지난 일정";
-  if (date <= today) return "오늘";
-  return `${daysBetween(today, date)}일 남음`;
-}
-
 /** The id of a session's row on its program page, "session-2026-11-19", for direct links. */
 export const sessionAnchor = (iso: string) => `session-${iso}`;
-
-/** The last day of the month `months` after the month of `iso`: monthEnd("2026-11-13", 4) is "2027-03-31". */
-export function monthEnd(iso: string, months: number): string {
-  const date = toDate(iso);
-  return toIso(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0)));
-}
 
 /**
  * The sessions of one season that have come up so far: every one whose day is
@@ -78,4 +50,33 @@ export function sessionsSoFar<T extends { date: string; until: string | null }>(
     .filter((session) => !over(session))
     .reduce<T | null>((a, b) => (a && a.date <= b.date ? a : b), null);
   return sessions.filter((session) => over(session) || session === next);
+}
+
+/** A program's newest run, from the days and seasons of all its sessions; a smaller `seasonOrder` is newer. */
+export function newestRun(
+  sessions: readonly { date: string; season: string; seasonOrder: number }[],
+  today: string,
+): ProgramRun {
+  const [newest] = sessions.toSorted((a, b) => a.seasonOrder - b.seasonOrder);
+  const run = sessions.filter((session) => session.season === newest?.season);
+  const [next] = run
+    .map((session) => session.date)
+    .filter((date) => date >= today)
+    .sort();
+  return { season: newest?.season ?? null, sessions: run.length, next: next ?? null };
+}
+
+/**
+ * The first day of the half-year a season is in (winter with 1, summer with 2), from
+ * which the Dashboard's calendar is read: a program run of this season may begin in the
+ * break before it, as the 26-2 Seminar begins in July.
+ */
+export function halfYearStart(
+  seasons: readonly { name: string; startsOn: string }[],
+  current: { year: number; term: SeasonTerm; startsOn: string },
+): string {
+  const half: readonly string[] = pointsPeriod(current.year, current.term).seasons;
+  return seasons
+    .filter((season) => half.includes(season.name))
+    .reduce((first, { startsOn }) => (startsOn < first ? startsOn : first), current.startsOn);
 }

@@ -6,18 +6,17 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
-import { positionCardClassName, positionToneClassName } from "@/components/members/tones";
+import { TitleIcon } from "@/components/people/RoleSigns";
+import { positionCardClassName, positionToneClassName } from "@/components/people/tones";
 import { Pill } from "@/components/ui/Pill";
 import type { Officers } from "@/lib/members/org-chart";
 import {
-  DEPARTMENT_HEADS,
+  DEPARTMENT_LEADS,
   departmentOf,
   membersOf,
   type PositionTitle,
 } from "@/lib/members/positions";
 import { useCan } from "@/lib/ops/client";
-
-import { TitleIcon } from "./RoleSigns";
 
 const OrgChartEditor = dynamic(() =>
   import("./OrgChartEditor").then((module) => module.OrgChartEditor),
@@ -27,7 +26,7 @@ type Member = { id: string; name: string };
 
 /**
  * The society's organisation chart: 회장, 부회장 under them, and the five departments
- * side by side, on phones one under another, each with its head and under them its
+ * side by side, on phones one under another, each with its lead and under them its
  * members. Of the generation in office alone: the next one's officers are named by
  * command (positions.set) and shown on no page. The one pencil edits the whole chart.
  */
@@ -79,10 +78,10 @@ export function OrgChart({
           </div>
         ))}
         <ul
-          style={{ "--columns": DEPARTMENT_HEADS.length } as CSSProperties}
+          style={{ "--columns": DEPARTMENT_LEADS.length } as CSSProperties}
           className="-mx-1.5 grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] max-lg:-mx-1 max-sm:mx-0 max-sm:grid-cols-1"
         >
-          {DEPARTMENT_HEADS.map((title) => (
+          {DEPARTMENT_LEADS.map((title) => (
             <li
               key={title}
               // `before` is the line along all of them (on phones down them), `after` the one to this box.
@@ -146,7 +145,7 @@ function People({
   below = false,
 }: {
   members: Member[];
-  /** The members of a department, under its head. */
+  /** The members of a department, under its lead. */
   below?: boolean;
 }) {
   if (!members.length) return <span className="text-muted">미정</span>;

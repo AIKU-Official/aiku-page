@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
-import { formatDay, formatPoints } from "@/lib/activity/calendar";
+import { ACCESS_LEVELS, ACCESS_NAMES, type AccessHolder, mayRecruit } from "@/lib/access/rights";
 import type { SheetSession } from "@/lib/attendance/sheet";
-import type { RosterEntry } from "@/lib/manage/load";
-import { ACCESS_LEVELS, ACCESS_NAMES, type AccessHolder, mayRecruit } from "@/lib/members/access";
-import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
-import type { MemberPoints, SeasonDays } from "@/lib/points/load";
+import { ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
+import type { RosterEntry } from "@/lib/members/types";
+import type { MemberPoints } from "@/lib/points/repository";
+import type { SeasonDays } from "@/lib/seasons/repository";
+import { formatPoints } from "@/lib/points/rules";
 import { daysUntil } from "@/lib/recruitment/phase";
+import { formatDay } from "@/lib/time/days";
 
 const inDays = (days: number) => (days === 0 ? "오늘" : `D-${days}`);
 

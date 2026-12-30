@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { PageHero } from "@/components/layout/PageHero";
-import { Section, SectionHead } from "@/components/layout/Section";
 import { RecruitmentCard } from "@/components/recruitment/RecruitmentCard";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
-import { getRecruitment } from "@/lib/data/public";
+import { Section, SectionHead } from "@/components/ui/Section";
+import { RecruitmentRepository } from "@/lib/recruitment/repository";
 import { contactChannels } from "@/lib/site";
-import { MEETINGS, meetingDays, meetingHours, meetingTime } from "@/lib/studio/meetings";
+import { meetingDays, meetingHours, MEETINGS, meetingTime } from "@/lib/studio/meetings";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -52,7 +52,7 @@ const eligibility = [
 ];
 
 export default async function ContactPage() {
-  const recruitment = await getRecruitment();
+  const recruitment = await new RecruitmentRepository().announced();
 
   return (
     <>

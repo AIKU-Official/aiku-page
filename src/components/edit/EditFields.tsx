@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { TextField } from "@/components/ui/fields";
 import { Loading } from "@/components/ui/Loading";
 
 /** An editor's fields once what it edits is read; until then, that it is being read or why it was not. */
@@ -28,4 +29,27 @@ export function FieldPair({ stack = false, children }: { stack?: boolean; childr
       {children}
     </div>
   );
+}
+
+/** The keys of a form that hold what is typed. */
+type TextKey<Form> = {
+  [Key in keyof Form]: Form[Key] extends string ? Key : never;
+}[keyof Form];
+
+/** The text fields of a form, each bound to its key: `text("venue", "장소")`. */
+export function textFields<Form extends object>(form: Form, set: (change: Partial<Form>) => void) {
+  return function text(
+    key: TextKey<Form>,
+    label: string,
+    more: Omit<ComponentProps<"input">, "value" | "onChange"> = {},
+  ) {
+    return (
+      <TextField
+        label={label}
+        value={form[key] as string}
+        {...more}
+        onChange={(event) => set({ [key]: event.target.value } as Partial<Form>)}
+      />
+    );
+  };
 }

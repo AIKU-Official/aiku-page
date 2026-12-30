@@ -3,10 +3,10 @@
 import clsx from "clsx";
 import { useRef, useState } from "react";
 
-import { fieldLabelClassName } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { uploadProblem } from "@/lib/storage/keys";
+import { fieldLabelClassName } from "@/components/ui/fields";
 import { storageDownloadUrl } from "@/lib/storage/file-url";
+import { uploadProblem } from "@/lib/storage/keys";
 import { objectParticle } from "@/lib/ui/korean";
 
 /** "820KB", "3.4MB". */

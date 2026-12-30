@@ -4,18 +4,18 @@ import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { SelectField } from "@/components/admin/ui";
 import { ManageButton } from "@/components/edit/ManageButton";
-import { ManageHead } from "@/components/manage/ManageHead";
-import { RoundButton } from "@/components/ui/RoundButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { formatPoints } from "@/lib/activity/calendar";
+import { SelectField } from "@/components/ui/fields";
+import { ManageHead } from "@/components/ui/ManageHead";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { runOp, useCan } from "@/lib/ops/client";
-import type { MemberPoints } from "@/lib/points/load";
 import type { Period } from "@/lib/points/period";
-import { RETAKE_THRESHOLD } from "@/lib/points/rules";
+import type { MemberPoints } from "@/lib/points/repository";
+import { formatPoints, RETAKE_THRESHOLD } from "@/lib/points/rules";
+import { usePlanned } from "@/lib/ui/use-planned";
 
 import { GivePointsEditor } from "./GivePointsEditor";
 import { PointsPeek } from "./PointsPeek";
@@ -47,32 +47,13 @@ export function PointsBoard({
   const [giving, setGiving] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const card = useRef<HTMLElement | null>(null);
-  const [reset, setReset] = useState<ResetPlan | null>(null);
-  const [resetting, setResetting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const reset = usePlanned<ResetPlan>(router.refresh);
 
   const opened = members.find((member) => member.id === openId);
   const atRisk = members.filter((member) => member.points.atRisk).length;
   const { countsFrom } = period;
   /** Where points given on this page begin: today, or the first day that counts. */
   const day = countsFrom && today < countsFrom ? countsFrom : today;
-
-  const askReset = async () => {
-    setError(null);
-    setResetting(true);
-    const plan = await runOp<ResetPlan>("points.reset", { through: resetThrough, dry_run: true });
-    setResetting(false);
-    if (plan.ok) setReset(plan.data);
-    else setError(plan.message);
-  };
-  const runReset = async () => {
-    setReset(null);
-    setResetting(true);
-    const result = await runOp("points.reset", { through: resetThrough });
-    setResetting(false);
-    if (result.ok) router.refresh();
-    else setError(result.message);
-  };
 
   return (
     <>
@@ -104,7 +85,7 @@ export function PointsBoard({
         }
       />
 
-      {error ? <ErrorNotice className="mb-6">{error}</ErrorNotice> : null}
+      {reset.error ? <ErrorNotice className="mb-6">{reset.error}</ErrorNotice> : null}
 
       {countsFrom ? (
         <>
@@ -114,8 +95,16 @@ export function PointsBoard({
               <span className={clsx(atRisk > 0 && "font-semibold text-danger")}>{atRisk}명</span>
             </p>
             {manage && resetThrough ? (
-              <RoundButton className="ml-auto" disabled={resetting} onClick={() => void askReset()}>
-                {resetting ? "확인 중…" : "초기화"}
+              <RoundButton
+                className="ml-auto"
+                disabled={reset.busy}
+                onClick={() =>
+                  void reset.ask(() =>
+                    runOp("points.reset", { through: resetThrough, dry_run: true }),
+                  )
+                }
+              >
+                {reset.busy ? "확인 중…" : "초기화"}
               </RoundButton>
             ) : null}
           </div>
@@ -165,15 +154,15 @@ export function PointsBoard({
       {giving && countsFrom ? (
         <GivePointsEditor date={day} onSaved={router.refresh} onClose={() => setGiving(false)} />
       ) : null}
-      {reset ? (
+      {reset.plan ? (
         <ConfirmDialog
           title="전체 활동 점수를 0점으로 초기화하시겠습니까?"
           confirmLabel="초기화"
           tone="danger"
-          onCancel={() => setReset(null)}
-          onConfirm={() => void runReset()}
+          onCancel={reset.cancel}
+          onConfirm={() => void reset.run(() => runOp("points.reset", { through: resetThrough }))}
         >
-          {`점수가 있는 ${reset.count}명이 0점이 되고, 직접 부여한 점수 ${reset.events_removed}건은 삭제됩니다. ${reset.seasons.join(", ")} 시즌은 종료 시까지 점수가 집계되지 않으며, 출결 기록은 유지됩니다. 복구는 루트만 할 수 있습니다.`}
+          {`점수가 있는 ${reset.plan.count}명이 0점이 되고, 직접 부여한 점수 ${reset.plan.events_removed}건은 삭제됩니다. ${reset.plan.seasons.join(", ")} 시즌은 종료 시까지 점수가 집계되지 않으며, 출결 기록은 유지됩니다. 복구는 루트만 할 수 있습니다.`}
         </ConfirmDialog>
       ) : null}
     </>

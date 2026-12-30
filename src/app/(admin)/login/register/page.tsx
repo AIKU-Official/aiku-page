@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
-import { getGenerations } from "@/lib/data/public";
+import { Section } from "@/components/ui/Section";
+import { PublicMemberRepository } from "@/lib/members/public-repository";
 
 export const metadata: Metadata = {
   title: "회원 등록",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function RegisterPage() {
-  const generations = await getGenerations();
+  const generations = await new PublicMemberRepository().generations();
 
   return (
     <>

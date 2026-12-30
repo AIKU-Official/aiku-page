@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { ActivityList, ActivityRow } from "@/components/activities/ActivityRow";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section, SectionHead } from "@/components/layout/Section";
-import { MEETINGS, meetingDays } from "@/lib/studio/meetings";
+import { Section, SectionHead } from "@/components/ui/Section";
+import { meetingDays, MEETINGS } from "@/lib/studio/meetings";
 
 export const metadata: Metadata = {
   title: "활동",

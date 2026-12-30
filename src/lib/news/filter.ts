@@ -1,3 +1,5 @@
+import { decodeHash } from "@/lib/ui/hash";
+
 /**
  * What a news filter has chosen, each choice in a place of its own that it
  * keeps while others come and go (its line in the chart keeps its colour);
@@ -30,20 +32,12 @@ export function hashForView({ chosen, page }: NewsView): string {
   return parts.length ? `#${parts.join("&")}` : "";
 }
 
-const decoded = (name: string) => {
-  try {
-    return decodeURIComponent(name);
-  } catch {
-    return name;
-  }
-};
-
 /** Reads it back, leaving out what the filter does not offer. */
 export function viewFromHash(hash: string, options: readonly string[]): NewsView {
   const parts = hash.replace(/^#/, "").split("&");
   const after = (prefix: string) =>
     parts.find((part) => part.startsWith(prefix))?.slice(prefix.length) ?? "";
-  const names = new Set(after(CHOSEN).split(",").map(decoded));
+  const names = new Set(after(CHOSEN).split(",").map(decodeHash));
   return {
     chosen: [...names].filter((name) => options.includes(name)),
     page: /^[1-9]\d{0,5}$/.test(after(PAGE)) ? Number(after(PAGE)) - 1 : 0,

@@ -9,7 +9,8 @@ import type { Database } from "./database.types";
 
 /**
  * Full-access client using the secret (service_role) key. It bypasses Row
- * Level Security, so only call it after requireAdmin().
+ * Level Security, so it is given to a repository only once the caller is checked
+ * (src/lib/auth/callers.ts).
  */
 export function createAdminClient() {
   if (!publicEnv.supabaseUrl) {

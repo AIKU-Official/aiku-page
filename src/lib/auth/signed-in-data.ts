@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { ActionResult } from "@/lib/actions/result";
+import type { ActionResult } from "@/lib/result";
 import { getAuthClient } from "@/lib/supabase/auth-client";
 
 /** The signed-in user's access token, or "" when signed out. */

@@ -3,15 +3,23 @@ import "server-only";
 import { catalog, OpError, toOpError } from "@aiku/core";
 import { type AgentConnection, connectAgent, readAgentEnv } from "@aiku/core/postgres";
 
-import { ActionError } from "@/lib/actions/admin-action";
 import { revalidateContent } from "@/lib/cache/content-paths";
-import { rosterGradeLabel } from "@/lib/members/roster-edits";
-import { oauthStore } from "@/lib/oauth/store";
+import { MemberRepository } from "@/lib/members/repository";
+import { rosterGradeLabel } from "@/lib/members/grades";
+import { OAuthRepository } from "@/lib/oauth/repository";
+import { ActionError } from "@/lib/result";
 import { uploadsBucket } from "@/lib/storage/server";
-import { createAdminClient } from "@/lib/supabase/admin-client";
 
-import { type ActorProfile, executeOperation, type GatewayDeps, type RunDeps } from "./gateway";
+import {
+  type ActorProfile,
+  executeOperation,
+  executeSteps,
+  type GatewayDeps,
+  type RunDeps,
+} from "./gateway";
 import type { OperationName } from "./names";
+import { plainRefusal } from "./plain";
+import type { Step, StepsAnswer } from "./steps";
 
 let agent: AgentConnection | undefined;
 
@@ -39,14 +47,33 @@ export async function runOperation(
   name: OperationName,
   args: Record<string, unknown>,
 ): Promise<unknown> {
+  return refusing(executeOperation(actorId, operation(name), args, runDeps()));
+}
+
+/** An editor's save: its operations as one change (executeSteps), as the signed-in member. */
+export async function runOperations(
+  actorId: string,
+  steps: readonly Step[],
+  accepted: readonly string[],
+): Promise<StepsAnswer> {
+  const ops = steps.map(({ name, args }) => ({ op: operation(name), args }));
+  return refusing(executeSteps(actorId, ops, accepted, runDeps()));
+}
+
+const operation = (name: OperationName) => {
   const op = catalog.find((entry) => entry.name === name);
   if (!op) throw new Error(`no operation ${name}`);
+  return op;
+};
+
+/** The database's refusal as a message for whoever asked; anything else stays an error. */
+async function refusing<T>(running: Promise<T>): Promise<T> {
   try {
-    return await executeOperation(actorId, op, args, runDeps());
+    return await running;
   } catch (error) {
     const refusal = toOpError(error);
     if (refusal.code === "OPS_UNAVAILABLE") throw error;
-    throw new ActionError(refusal.message);
+    throw new ActionError(plainRefusal(refusal.message));
   }
 }
 
@@ -59,27 +86,17 @@ export async function memberRights(memberId: string): Promise<string[]> {
 
 /** The member's grade and their titles in the generation in office, read through service_role. */
 async function actorProfile(memberId: string): Promise<ActorProfile> {
-  const db = createAdminClient();
-  const [member, titles] = await Promise.all([
-    db.from("members").select("grade").eq("id", memberId).single(),
-    db.rpc("member_titles", { p_member: memberId }),
-  ]);
-  if (member.error) throw member.error;
-  if (titles.error) throw titles.error;
-  const { grade } = member.data;
-  return {
-    grade,
-    gradeLabel: rosterGradeLabel(grade),
-    positions: titles.data ?? [],
-  };
+  const { grade, titles } = await new MemberRepository().standing(memberId);
+  return { grade, gradeLabel: rosterGradeLabel(grade), positions: titles };
 }
 
 /** The gateway's real dependencies: the OAuth tokens through service_role, operations as aiku_agent. */
 export function gatewayDeps(): GatewayDeps {
   return {
-    tokenActor: (accessHash) => oauthStore().tokenActor(accessHash),
+    tokenActor: (accessHash) => new OAuthRepository().tokenActor(accessHash),
     allowed: (actorId, capabilities) => agentConnection().allowed(actorId, capabilities),
     run: (actorId, op, args) => agentConnection().run(actorId, op, args),
+    runSteps: (actorId, steps, accepted) => agentConnection().runSteps(actorId, steps, accepted),
     profile: actorProfile,
   };
 }

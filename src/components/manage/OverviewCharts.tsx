@@ -2,23 +2,23 @@
 
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useTransition, type ReactNode } from "react";
+import { type ReactNode, useTransition } from "react";
 
 import { ColumnChart } from "@/components/ui/ColumnChart";
-import { LineChart, LineKey } from "@/components/ui/LineChart";
+import { LineChart } from "@/components/ui/LineChart";
+import { LineKey } from "@/components/ui/LineKey";
 import { StepButton } from "@/components/ui/StepButton";
-import { formatPoints } from "@/lib/activity/calendar";
+import { monthlyRates, plottedGenerations, splitColumns } from "@/lib/manage/charts";
 import {
-  type Bucket,
   countBuckets,
   type OverviewStats,
   percent,
   pointBuckets,
   type Rate,
   rateTicks,
-  type StatsMember,
 } from "@/lib/manage/stats";
 import type { Period } from "@/lib/points/period";
+import { formatPoints } from "@/lib/points/rules";
 
 /**
  * AIKU's own colours. A generation keeps its one from one period to the next, and
@@ -26,9 +26,6 @@ import type { Period } from "@/lib/points/period";
  */
 const TONES = ["text-ink", "text-brand-deep", "text-green-500"];
 const toneOf = (generation: number) => TONES[generation % TONES.length];
-
-const rateOf = (rates: Rate[], generation: number) =>
-  rates.find((rate) => rate.generation === generation);
 
 /** The period's figures as plots, under the overview's lines; "<" and ">" go to another period. */
 export function OverviewCharts({
@@ -48,36 +45,14 @@ export function OverviewCharts({
     start(() => router.replace(`/manage?period=${periods[to].key}`, { scroll: false }));
 
   const { members, months, programs } = stats;
-  // Oldest first, as the members have it: those whom a session asked for, and those active now.
-  const generations = [
-    ...new Set([...stats.generations, ...members.map(({ generation }) => generation)]),
-  ].sort((a, b) => a - b);
-  const plotted = generations.map((generation) => ({
+  const plotted = plottedGenerations(stats).map((generation) => ({
     generation,
     name: `${generation}기`,
     tone: toneOf(generation),
   }));
-
   const lines = plotted
     .filter(({ generation }) => stats.generations.includes(generation))
-    .map(({ generation, name, tone }) => {
-      const rates = months.map((month) => rateOf(month.rates, generation));
-      return {
-        name,
-        tone,
-        values: rates.map(percent),
-        details: rates.map((rate) => (rate ? `${rate.attended} / ${rate.marked}` : null)),
-      };
-    });
-  const columnsOf = (buckets: Bucket[], label = ({ name }: StatsMember) => name) =>
-    buckets.map(({ members: people, ...bucket }) => ({
-      ...bucket,
-      parts: plotted.map(({ generation, name, tone }) => ({
-        name,
-        tone,
-        people: people.filter((member) => member.generation === generation).map(label),
-      })),
-    }));
+    .map(({ generation, name, tone }) => ({ name, tone, ...monthlyRates(stats, generation) }));
 
   return (
     <section aria-labelledby="overview-charts" className="mt-14 max-sm:mt-11" aria-busy={pending}>
@@ -163,8 +138,9 @@ export function OverviewCharts({
             <ColumnChart
               title="활동 점수 분포"
               axis="활동 점수"
-              columns={columnsOf(
+              columns={splitColumns(
                 pointBuckets(members, stats.threshold),
+                plotted,
                 ({ name, points }) => `${name} ${formatPoints(points ?? 0)}점`,
               ).map((column, index) => ({ ...column, alert: index === 0 }))}
             />
@@ -177,7 +153,10 @@ export function OverviewCharts({
             <ColumnChart
               title="무단결석 분포"
               axis="무단결석 횟수"
-              columns={columnsOf(countBuckets(members, ({ absences }) => absences))}
+              columns={splitColumns(
+                countBuckets(members, ({ absences }) => absences),
+                plotted,
+              )}
             />
           ) : (
             <Empty title="무단결석 분포">저장된 출석부가 없습니다.</Empty>
@@ -187,7 +166,10 @@ export function OverviewCharts({
           <ColumnChart
             title="발표 분포"
             axis="발표 횟수 (예정 포함)"
-            columns={columnsOf(countBuckets(members, ({ talks }) => talks))}
+            columns={splitColumns(
+              countBuckets(members, ({ talks }) => talks),
+              plotted,
+            )}
           />
         </div>
       </div>

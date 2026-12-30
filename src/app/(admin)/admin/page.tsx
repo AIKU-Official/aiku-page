@@ -4,10 +4,9 @@ import { SchemaCanvas } from "@/components/admin/canvas/SchemaCanvas";
 import { ChangeHistory } from "@/components/admin/ChangeHistory";
 import { PageHero } from "@/components/layout/PageHero";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { loadHistory } from "@/lib/admin/history.server";
-import { loadSchema } from "@/lib/admin/schema";
+import { ChangeRepository } from "@/lib/admin/change-repository";
+import { TableRepository } from "@/lib/admin/table-repository";
 import { requireRoot } from "@/lib/auth/session";
-import { createAdminClient } from "@/lib/supabase/admin-client";
 
 export const metadata: Metadata = {
   title: "관리자",
@@ -16,7 +15,10 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   await requireRoot("/admin");
-  const [schema, history] = await Promise.all([loadSchema(), loadHistory(createAdminClient())]);
+  const [schema, history] = await Promise.all([
+    new TableRepository().schema(),
+    new ChangeRepository().page(),
+  ]);
 
   return (
     <>

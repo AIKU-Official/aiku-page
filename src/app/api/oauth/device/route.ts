@@ -1,4 +1,4 @@
-import { deviceAuthorization, OAuthBusyError } from "@/lib/oauth/endpoints";
+import { deviceAuthorization } from "@/lib/oauth/endpoints";
 import {
   corsPreflight,
   oauthResponse,
@@ -7,7 +7,8 @@ import {
   serverError,
 } from "@/lib/oauth/http";
 import { mcpResource } from "@/lib/oauth/settings";
-import { oauthStore } from "@/lib/oauth/store";
+import { OAuthBusyError } from "@/lib/oauth/store";
+import { OAuthRepository } from "@/lib/oauth/repository";
 
 /**
  * RFC 8628 device authorization, for the aiku command: a device code to poll
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
         mcpResource: mcpResource(),
         userAgent: request.headers.get("user-agent"),
       },
-      oauthStore(),
+      new OAuthRepository(),
     );
     return oauthResponse(reply);
   } catch (error) {

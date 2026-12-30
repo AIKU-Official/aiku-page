@@ -3,7 +3,7 @@ import { RecordList, RecordRow } from "@/components/profile/RecordRow";
 import { Pill } from "@/components/ui/Pill";
 import { formatNewsDate } from "@/lib/news/format-date";
 import { newsHeading } from "@/lib/news/heading";
-import type { NewsItem } from "@/lib/types";
+import type { NewsItem } from "@/lib/news/types";
 
 /**
  * The papers or the awards on a profile, from the news they are in. A paper is

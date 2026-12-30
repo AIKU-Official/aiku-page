@@ -2,15 +2,16 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 import { signUpWithPassword } from "@/actions/membership";
-import { adminFormClassName, StatusMessage, TextField, type Status } from "@/components/admin/ui";
 import { IdentityFields } from "@/components/auth/IdentityFields";
 import { MemberConfirmed } from "@/components/auth/MemberConfirmed";
 import { RegisterButton, registerStanding } from "@/components/auth/RegisterNotice";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { adminFormClassName, TextField } from "@/components/ui/fields";
 import { Notice } from "@/components/ui/Notice";
+import { type Status, StatusMessage } from "@/components/ui/StatusMessage";
 import { loginIdToEmail, MIN_PASSWORD_LENGTH } from "@/lib/auth/login-id";
 import { useMemberAccount, watchMemberAccount } from "@/lib/auth/member";
 import { getAuthClient } from "@/lib/supabase/auth-client";

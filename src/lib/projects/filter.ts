@@ -1,4 +1,7 @@
-import type { Project, Season } from "@/lib/types";
+import type { Season } from "@/lib/seasons/types";
+import { optionInHash } from "@/lib/ui/hash";
+
+import type { Project } from "./types";
 
 export const ALL_PROJECTS = "all";
 
@@ -14,19 +17,8 @@ export function getProjectSeasonList(
 const PERIOD_HASH_PREFIX = "#period-";
 
 /** Reads the selected season from a `#period-<season>` hash, else "all". */
-export function filterFromHash(hash: string, seasons: string[]): string {
-  if (!hash.startsWith(PERIOD_HASH_PREFIX)) {
-    return ALL_PROJECTS;
-  }
-
-  let season = hash.slice(PERIOD_HASH_PREFIX.length);
-  try {
-    season = decodeURIComponent(season);
-  } catch {
-    // Keep the raw value when it isn't valid percent-encoding.
-  }
-  return seasons.includes(season) ? season : ALL_PROJECTS;
-}
+export const filterFromHash = (hash: string, seasons: readonly string[]): string =>
+  optionInHash(hash, PERIOD_HASH_PREFIX, seasons) ?? ALL_PROJECTS;
 
 export function hashForFilter(filter: string): string {
   return filter === ALL_PROJECTS

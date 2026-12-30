@@ -1,33 +1,22 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useState } from "react";
 
-import { controlClassName } from "@/components/admin/ui";
-import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
+import { EditorPeek } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { controlClassName } from "@/components/ui/fields";
 import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import { Loading } from "@/components/ui/Loading";
-import { runOp } from "@/lib/ops/client";
+import { MEMBER_GRADE_LABELS } from "@/lib/members/types";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
-import {
-  changedRows,
-  draftRows,
-  nextRow,
-  NO_TRACK,
-  withoutTalk,
-  type DraftRow,
-} from "@/lib/studio/schedule-draft";
-import { getSchedule, sessionsRemoval, type Schedule } from "@/lib/studio/session-edits";
-import { MEMBER_GRADE_LABELS } from "@/lib/types";
-import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
+import { placesOf } from "@/lib/studio/session-form";
 
-const TRACK_LIMITS = { max: 8, length: 40 };
+import { TRACK_LIMITS, useScheduleDraft } from "./use-schedule-draft";
 
 /**
  * A season's schedule edited as one table: each session's day, presenters (by
@@ -47,104 +36,29 @@ export function ScheduleEditor({
   onSaved: () => Promise<void>;
   onClose: () => void;
 }) {
-  const { kind, grade, label } = PROGRAMS[slug];
-  // The schedule as it was opened, which a save is compared with.
-  const [stored, setStored] = useState<Schedule | null>(null);
-  const [rows, setRows] = useState<DraftRow[]>([]);
-  const [tracks, setTracks] = useState(() => keywordDraft([]));
-  const [error, setError] = useState<string | null>(null);
-  const [asking, setAsking] = useState<{ number: number; text: string } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getSchedule(kind, season).then((result) => {
-      if (cancelled) return;
-      if (!result.ok) return setError(result.message);
-      setStored(result.data);
-      setRows(draftRows(result.data));
-      setTracks(keywordDraft(result.data.tracks));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [kind, season]);
-
-  const before = stored ? draftRows(stored) : [];
+  const draft = useScheduleDraft(slug, season, onSaved);
+  const { loaded, error, rows, change, tracks, asking, waiting } = draft;
   // Only Senior Momentum's runs are held in tracks.
   const tracked = slug === "senior-momentum";
-  const places = tracks.keywords.length ? tracks.keywords : [NO_TRACK];
-  const change = (number: number, next: Partial<DraftRow>) =>
-    setRows((all) => all.map((row) => (row.number === number ? { ...row, ...next } : row)));
-
-  const askRemoval = async (row: DraftRow) => {
-    setError(null);
-    // One added here and not saved yet is only taken off the table.
-    if (!before.some((old) => old.number === row.number)) {
-      return setRows((all) => all.filter((other) => other !== row));
-    }
-    const answer = await sessionsRemoval({ season, kind, numbers: [row.number] });
-    if ("refused" in answer) setError(answer.refused);
-    else setAsking({ number: row.number, text: answer.text });
-  };
-
-  const save = async (): Promise<EditOutcome> => {
-    if (!stored) return "일정표를 아직 불러오지 못했습니다.";
-    setError(null);
-    const labels = draftKeywords(tracks, TRACK_LIMITS);
-    setTracks(keywordDraft(labels));
-    const undated = rows.find((row) => !row.gone && !row.date);
-    if (undated) return `${undated.number}회의 날짜를 선택해 주세요.`;
-    const changed = changedRows(before, rows, labels);
-    const retracked = labels.join("\n") !== stored.tracks.join("\n");
-    if (changed.length || retracked) {
-      const result = await runOp("schedule.set", {
-        season,
-        kind,
-        ...(retracked ? { tracks: labels } : {}),
-        ...(changed.length ? { rows: changed } : {}),
-      });
-      if (!result.ok) return result.message;
-    }
-    // After the talks that moved off them, so only what is still there is deleted.
-    const gone = rows.filter((row) => row.gone).map((row) => row.number);
-    if (gone.length) {
-      const result = await runOp("sessions.remove", { season, kind, numbers: gone });
-      if (!result.ok) return result.message;
-    }
-    await onSaved();
-    return null;
-  };
-
-  const waiting = (["senior", "junior"] as const)
-    .filter((name) => !grade || grade === name)
-    .map((name) => ({
-      name,
-      people: withoutTalk(stored?.without_talk[name] ?? [], before, rows),
-    }))
-    // People taken off are of either grade, so with both shown they are listed under the first only.
-    .map((group, i, all) => ({
-      ...group,
-      people: i ? group.people.filter((person) => !all[0].people.includes(person)) : group.people,
-    }))
-    .filter((group) => group.people.length);
+  const places = placesOf(tracks.keywords);
 
   return (
     <EditorPeek
       title="일정표 전체 수정"
-      about={`${season} ${label}`}
+      about={`${season} ${PROGRAMS[slug].label}`}
       width="max-w-[1240px]"
       tall
-      onSave={save}
+      onSave={draft.save}
       onClose={onClose}
     >
-      {!stored && !error ? <Loading>일정표를 불러오는 중입니다…</Loading> : null}
-      {stored ? (
+      {!loaded && !error ? <Loading>일정표를 불러오는 중입니다…</Loading> : null}
+      {loaded ? (
         <>
           {tracked ? (
             <KeywordInput
               label="트랙"
               value={tracks}
-              onChange={setTracks}
+              onChange={draft.setTracks}
               limits={TRACK_LIMITS}
               placeholder="예: CV, NLP, RL"
             />
@@ -229,7 +143,7 @@ export function ScheduleEditor({
                     label={`${row.number}회 삭제`}
                     title={`${row.number}회 삭제`}
                     className="mt-1.5"
-                    onClick={() => void askRemoval(row)}
+                    onClick={() => void draft.askRemoval(row)}
                   >
                     <CloseIcon className="size-4" />
                   </IconButton>
@@ -243,7 +157,7 @@ export function ScheduleEditor({
             size="sm"
             fullWidthOnMobile={false}
             className="justify-self-start"
-            onClick={() => setRows((all) => [...all, nextRow(all)])}
+            onClick={draft.add}
           >
             회차 추가
           </Button>
@@ -270,11 +184,8 @@ export function ScheduleEditor({
           title={`${asking.number}회를 삭제하시겠습니까?`}
           confirmLabel="삭제"
           tone="danger"
-          onCancel={() => setAsking(null)}
-          onConfirm={() => {
-            change(asking.number, { gone: true });
-            setAsking(null);
-          }}
+          onCancel={() => draft.answer(false)}
+          onConfirm={() => draft.answer(true)}
         >
           {asking.text} 저장 전까지는 유지됩니다.
         </ConfirmDialog>

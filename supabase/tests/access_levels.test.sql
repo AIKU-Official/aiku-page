@@ -31,17 +31,17 @@ from (values
 ) as x (id, generation, name, grade)
 join public.generations g on g.name = x.generation;
 insert into public.member_access (member_id, generation_number, level)
-values (pg_temp.who('b2'), 99, 'president'), (pg_temp.who('b4'), 99, 'tech'), (pg_temp.who('b8'), 99, 'recruiting');
+values (pg_temp.who('b2'), 99, 'presidency'), (pg_temp.who('b4'), 99, 'tech'), (pg_temp.who('b8'), 99, 'recruiting');
 insert into public.member_positions (member_id, generation_id, title)
 select pg_temp.who('b9'), g.id, t.title
-from public.generations g, unnest(array['회장', '부회장', '기술학술부장', '기획부장']) as t (title) where g.name = '99기';
+from public.generations g, unnest(array['회장', '부회장', '기술학술부장', '기획집행부장']) as t (title) where g.name = '99기';
 insert into access.roots (member_id) values (pg_temp.who('b1'));
 
 -- ---------------------------------------------------------------------------
 -- Which right a member has.
 
 select is(pg_temp.level('b1'), 'root', 'the root has the root''s');
-select is(pg_temp.level('b2'), 'president', '회장단 theirs');
+select is(pg_temp.level('b2'), 'presidency', '회장단 theirs');
 select is(pg_temp.level('b4'), 'tech', '기학부장 theirs');
 select is(pg_temp.level('b8'), 'recruiting', '리크루팅 theirs');
 select is(pg_temp.level('b5'), 'general', 'a new member is 일반');
@@ -59,7 +59,7 @@ select throws_ok($$ insert into public.member_positions (member_id, generation_i
 -- What the table keeps.
 select throws_ok($$ insert into public.member_access (member_id, level) values (pg_temp.who('b5'), 'general') $$,
   '23505', null, 'a member is 외부 or 일반 once');
-select throws_ok($$ insert into public.member_access (member_id, level) values (pg_temp.who('b9'), 'president') $$,
+select throws_ok($$ insert into public.member_access (member_id, level) values (pg_temp.who('b9'), 'presidency') $$,
   '23514', null, 'a higher right is for one generation');
 select throws_ok($$ insert into public.member_access (member_id, generation_number, level) values (pg_temp.who('b9'), 99, 'general') $$,
   '23514', null, 'and those two are for none');
@@ -78,7 +78,7 @@ update public.members set grade = 'junior', department = '시험' where id = pg_
 select is(pg_temp.level('b5'), 'external', 'a grade that is as active as before leaves what was given');
 update public.member_access set level = 'general' where member_id = pg_temp.who('b5');
 update public.members set grade = 'ob' where id = pg_temp.who('b2');
-select is(pg_temp.level('b2'), 'president', 'a right of the term does not ask for the grade');
+select is(pg_temp.level('b2'), 'presidency', 'a right of the term does not ask for the grade');
 update public.members set grade = 'junior' where id = pg_temp.who('b2');
 
 -- Undone, everything is as it was, what was given by hand too.
@@ -125,7 +125,7 @@ insert into auth.users (id, email) values (pg_temp.who('f2'), 'rights-a@example.
 insert into public.member_accounts (user_id, member_id) values (pg_temp.who('f2'), pg_temp.who('b2'));
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-4000-8000-0000000000f2","role":"authenticated"}';
-select is(public.own_access_level(), 'president', 'a signed-in account learns its member''s right');
+select is(public.own_access_level(), 'presidency', 'a signed-in account learns its member''s right');
 set local request.jwt.claims to '{"sub":"00000000-0000-4000-8000-0000000000f5","role":"authenticated"}';
 select is(public.own_access_level(), null, 'one linked to no member has none');
 set local role anon;

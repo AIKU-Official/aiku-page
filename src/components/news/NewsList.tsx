@@ -1,16 +1,16 @@
 import { ManageButton } from "@/components/edit/ManageButton";
 import { PaperLinks } from "@/components/news/PaperLinks";
-import { PersonNames } from "@/components/projects/PersonName";
+import { PersonNames } from "@/components/people/PersonName";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { formatNewsDate } from "@/lib/news/format-date";
 import { newsHeading } from "@/lib/news/heading";
 import { NEWS_KINDS, type NewsKind } from "@/lib/news/kinds";
-import type { NewsItem } from "@/lib/types";
+import type { NewsItem } from "@/lib/news/types";
 
 const kindToneClassName: Record<NewsKind, string | undefined> = {
-  paper: "bg-green-100 text-green-800",
-  award: "bg-green-500 text-aiku-black",
+  paper: undefined,
+  award: "bg-green-100 text-green-800",
   notice: undefined,
 };
 

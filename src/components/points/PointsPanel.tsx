@@ -3,17 +3,18 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import type { ActivitySemester, PointEntry } from "@/actions/activity";
-import { CheckboxField } from "@/components/admin/ui";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { CheckboxField } from "@/components/ui/fields";
 import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
-import { formatDay, formatPoints } from "@/lib/activity/calendar";
 import { runOp, useCan } from "@/lib/ops/client";
-import { RETAKE_THRESHOLD } from "@/lib/points/rules";
-import { useToday } from "@/lib/studio/use-today";
+import { formatPoints, RETAKE_THRESHOLD } from "@/lib/points/rules";
+import type { ActivitySemester, PointEntry } from "@/lib/points/types";
+import { formatDay } from "@/lib/time/days";
+import { useToday } from "@/lib/time/use-today";
+import { usePlanned } from "@/lib/ui/use-planned";
 
 import { PointsValue } from "./PointsValue";
 
@@ -45,37 +46,30 @@ export function PointsPanel({
   onChanged: () => void;
 }) {
   const manage = useCan()("points:write");
-  const [taking, setTaking] = useState<{ entry: PointEntry; count: number } | null>(null);
+  const removal = usePlanned<{ entry: PointEntry; count: number }>(onChanged);
+  const taking = removal.plan;
   const [everyone, setEveryone] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [giving, setGiving] = useState(false);
   const today = useToday();
 
   // How many it was given to is asked first, so that the question can offer them all.
-  const ask = async (entry: PointEntry) => {
-    setBusy(entry.event);
-    setError(null);
-    const plan = await runOp<{ members: unknown[] }>("points.remove", {
-      event: entry.event,
-      dry_run: true,
-    });
-    setBusy(null);
-    if (!plan.ok) return setError(plan.message);
+  const ask = (entry: PointEntry) => {
     setEveryone(false);
-    setTaking({ entry, count: plan.data.members.length });
-  };
-  const take = async (entry: PointEntry) => {
-    setTaking(null);
-    setBusy(entry.event);
-    const result = await runOp("points.remove", {
-      event: entry.event,
-      ...(everyone ? {} : { members: [memberId] }),
+    return removal.ask(async () => {
+      const plan = await runOp<{ members: unknown[] }>("points.remove", {
+        event: entry.event,
+        dry_run: true,
+      });
+      return plan.ok ? { ok: true, data: { entry, count: plan.data.members.length } } : plan;
     });
-    setBusy(null);
-    if (!result.ok) return setError(result.message);
-    onChanged();
   };
+  const take = (entry: PointEntry) =>
+    removal.run(() =>
+      runOp("points.remove", {
+        event: entry.event,
+        ...(everyone ? {} : { members: [memberId] }),
+      }),
+    );
 
   return (
     // Fades out early as the panel shrinks back into the button, and in once
@@ -117,7 +111,7 @@ export function PointsPanel({
                   label={`${entry.title} 점수 취소`}
                   title="점수 취소"
                   className="-my-1.5 self-center"
-                  disabled={busy !== null}
+                  disabled={removal.busy}
                   onClick={() => void ask(entry)}
                 >
                   <CloseIcon className="size-4" />
@@ -129,7 +123,7 @@ export function PointsPanel({
       ) : (
         <p className="text-small text-muted">이 기간의 활동 점수 기록이 없습니다.</p>
       )}
-      {error ? <ErrorNotice>{error}</ErrorNotice> : null}
+      {removal.error ? <ErrorNotice>{removal.error}</ErrorNotice> : null}
       <p className="text-label text-muted">
         점수는 두 시즌마다 0점으로 초기화됩니다.
         {manage ? null : " 기록에 오류가 있는 경우 운영자에게 문의해 주세요."}
@@ -147,7 +141,7 @@ export function PointsPanel({
           title="이 활동 점수를 취소하시겠습니까?"
           confirmLabel="점수 취소"
           tone="danger"
-          onCancel={() => setTaking(null)}
+          onCancel={removal.cancel}
           onConfirm={() => void take(taking.entry)}
         >
           <p>

@@ -1,5 +1,5 @@
 // Where the site serves uploaded files. The bucket is private; these routes check
-// who is asking (lib/storage/access.ts) before they hand a file over.
+// who is asking (lib/auth/file-access.ts) before they hand a file over.
 
 /** Both begin a file's address; the login page opens them as files, not as pages. */
 const FILES = "/files/";

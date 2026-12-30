@@ -45,18 +45,3 @@ export const ATTENDANCE_TONES: Record<AttendanceStatus, string> = {
   absent: "bg-attend-absent",
   excused_absent: "bg-attend-excused",
 };
-
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-
-/** "7월 30일 (목)". */
-export function formatDay(iso: string): string {
-  const date = toDate(iso);
-  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${WEEKDAYS[date.getUTCDay()]})`;
-}
-
-/** "+2", "-0.5", "0". */
-export function formatPoints(points: number): string {
-  const rounded = Math.round(points * 10) / 10;
-  return rounded > 0 ? `+${rounded}` : String(rounded);
-}

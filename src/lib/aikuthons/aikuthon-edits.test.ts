@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  addAikuthon,
+  aikuthonForm,
+  aikuthonProblem,
+  goesWithAikuthon,
+  newAikuthon,
+  setAikuthonPeople,
+  type StoredAikuthon,
+  updateAikuthon,
+} from "./aikuthon-edits";
+
+const stored: StoredAikuthon = {
+  id: "a",
+  kind: "edition",
+  edition: 5,
+  format: "datathon",
+  name: "제5회 AIKUTHON",
+  starts_on: "2026-05-02",
+  date_precision: "day",
+  ends_on: "2026-05-03",
+  venue: "우정정보관",
+  mode: "offline",
+  overnight: true,
+  team_size_min: 3,
+  team_size_max: 4,
+  platform: "Kaggle",
+  task_title: "분류",
+  task_description: "",
+  metric: "Macro F1",
+  competition_url: null,
+  tags: ["CV"],
+  tracks: [],
+  co_hosts: [],
+  supervisors: [],
+  sponsors: [],
+  organizers: [{ name: "홍길동", member_id: "m1" }],
+  awards: [
+    { rank: 1, prize: "대상", team_name: "유자", members: [{ name: "김철수", member_id: "m2" }] },
+  ],
+};
+const before = aikuthonForm(stored);
+
+describe("an AIKUTHON being edited", () => {
+  it("sends nothing when nothing changed", () => {
+    expect(updateAikuthon("a", before, aikuthonForm(stored))).toEqual([]);
+    expect(setAikuthonPeople("a", before, aikuthonForm(stored))).toEqual([]);
+  });
+
+  it("sends only what changed, a keyword still being typed included", () => {
+    const tags = { keywords: ["CV"], typing: "NLP" };
+    const form = { ...before, venue: " 백주년기념관 ", lists: { ...before.lists, tags } };
+    expect(updateAikuthon("a", before, form)).toEqual([
+      {
+        name: "aikuthons.update",
+        args: { aikuthon: "a", venue: "백주년기념관", tags: ["CV", "NLP"] },
+      },
+    ]);
+  });
+
+  it("keeps a month alone as its first day, without an end", () => {
+    expect(updateAikuthon("a", before, { ...before, monthOnly: true })).toEqual([
+      {
+        name: "aikuthons.update",
+        args: { aikuthon: "a", starts_on: "2026-05-01", date_precision: "month", ends_on: "" },
+      },
+    ]);
+  });
+
+  it("puts a new one's people under it once it is made", () => {
+    const empty = newAikuthon("2027-05-01");
+    const form = { ...empty, edition: "6", organizers: before.organizers };
+    expect(addAikuthon(form)).toEqual({
+      name: "aikuthons.add",
+      args: {
+        kind: "edition",
+        edition: 6,
+        format: "datathon",
+        starts_on: "2027-05-01",
+        date_precision: "day",
+        mode: "offline",
+      },
+    });
+    expect(setAikuthonPeople("b", empty, form)).toEqual([
+      { name: "aikuthons.organizers_set", args: { aikuthon: "b", members: ["m1"] } },
+    ]);
+  });
+
+  it("says what is missing: the number of a regular one, the name of another, a team's members", () => {
+    const empty = newAikuthon("2027-05-01");
+    expect(aikuthonProblem(empty)).toBe("회차를 입력해 주세요.");
+    expect(aikuthonProblem({ ...empty, kind: "joint" })).toBe("이름을 입력해 주세요.");
+    expect(aikuthonProblem({ ...before, starts: "" })).toBe("시작일을 선택해 주세요.");
+    const [team] = before.awards.teams;
+    const awards = { ...before.awards, teams: [{ ...team, people: [] }] };
+    expect(aikuthonProblem({ ...before, awards })).toBe("1등 유자의 팀원을 입력해 주세요.");
+    expect(aikuthonProblem(before)).toBeNull();
+  });
+
+  it("says which records are deleted with it", () => {
+    expect(goesWithAikuthon(stored)).toMatch(/^수상 1팀, 운영진 1명의 기록도/);
+    expect(goesWithAikuthon({ ...stored, awards: [], organizers: [] })).toBe(
+      "수상팀과 운영진 기록이 없는 대회입니다.",
+    );
+  });
+});

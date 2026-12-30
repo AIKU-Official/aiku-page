@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 import { composeProjectMarkdown } from "@/lib/markdown/compose";
-import type { Project } from "@/lib/types";
+import type { Project } from "@/lib/projects/types";
 
 // The markdown renderer (with its formulas) is large, so it comes apart from the
 // page and only once there is a project to show.

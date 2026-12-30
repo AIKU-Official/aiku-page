@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
 import { useCan } from "@/lib/ops/client";
-import type { Project } from "@/lib/types";
+import type { Project } from "@/lib/projects/types";
 
 import { ProjectEditor } from "./ProjectEditor";
 

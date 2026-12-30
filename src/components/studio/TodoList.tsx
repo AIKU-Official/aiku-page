@@ -3,16 +3,13 @@
 import { useState } from "react";
 
 import { getMyTodos, getProgramSession } from "@/actions/studio";
-import { RoundButton } from "@/components/ui/RoundButton";
 import { useTalkUpload } from "@/components/studio/TalkUpload";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { UploadIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
-import { formatDay } from "@/lib/activity/calendar";
+import { RoundButton } from "@/components/ui/RoundButton";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
-import type { StudioEvent } from "@/lib/studio/load-events";
-import type { ProgramSession } from "@/lib/studio/load-sessions";
 import {
   dashboardLabel,
   isNetworking,
@@ -20,11 +17,11 @@ import {
   OTHERS_TONE,
   programOfKind,
   PROGRAMS,
-  sessionHref,
   type ProgramSlug,
+  sessionHref,
 } from "@/lib/studio/programs";
-import { dayDistance } from "@/lib/studio/timeline";
-import type { Todo } from "@/lib/studio/todos";
+import type { ProgramSession, StudioEvent, Todo } from "@/lib/studio/types";
+import { dayDistance, formatDay } from "@/lib/time/days";
 
 const todoKey = (todo: Todo) => `${todo.type}-${todo.type === "slides" ? todo.talk : todo.session}`;
 

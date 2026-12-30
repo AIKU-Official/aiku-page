@@ -1,12 +1,12 @@
-import { CopyrightYear } from "@/components/layout/CopyrightYear";
-import { todayInKorea } from "@/lib/studio/timeline";
 import Image from "next/image";
 
-import { FooterPages, footerLinkClassName } from "@/components/layout/FooterPages";
+import { CopyrightYear } from "@/components/layout/CopyrightYear";
+import { footerLinkClassName, FooterPages } from "@/components/layout/FooterPages";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
-import { PersonName } from "@/components/projects/PersonName";
-import { getSiteDevelopers } from "@/lib/data/public";
-import { contactChannels, siteDevelopers } from "@/lib/site";
+import { PersonName } from "@/components/people/PersonName";
+import { getSiteDevelopers, siteDevelopers } from "@/lib/members/site-developers";
+import { contactChannels } from "@/lib/site";
+import { todayInKorea } from "@/lib/time/days";
 
 const footerChannels = contactChannels.filter((channel) =>
   ["GitHub", "Instagram"].includes(channel.label),

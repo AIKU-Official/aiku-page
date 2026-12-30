@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
@@ -10,24 +10,31 @@ import { StickyFooter } from "@/components/ui/StickyFooter";
 
 import { UnsavedDialog } from "./UnsavedDialog";
 
-/** What a save or a delete came to: null when it went through, else why not, in Korean. */
-export type EditOutcome = string | null;
+/**
+ * What a save or a delete came to: null when it went through, else why not, in Korean.
+ * A `warning` is about something allowed but out of the ordinary: nothing was saved yet,
+ * and pressing the button once more goes ahead.
+ */
+export type EditOutcome = string | null | { warning: string };
 
 /** What is asked before an action runs. */
-type Question = {
+export type Question = {
   /** "이 회차를 삭제하시겠습니까?" */
   question: string;
   /** What its button says, when not the word of the button that asked. */
   action?: string;
   /** What comes of it (what else is deleted), asked of the database first (a dry run). */
-  consequence: () => Promise<{ text: string } | { refused: string }>;
+  consequence: () => Promise<{ text: string } | { refused: string } | { warning: string }>;
 };
+
+/** How the thing an editor is open on is deleted; useOperations makes one from an operation. */
+export type Removal = Question & { run: () => Promise<EditOutcome> };
 
 /**
  * The panel every editor of the site opens in: a title, its fields, 저장, and for
  * something that exists 삭제 at the right, asked once more with what goes with it
  * (as a save with `confirm` is).
- * A refused save shakes the panel and says why; one that went through folds it
+ * A refused save, and one that is warned about, shakes the panel and says why; one that went through folds it
  * away. Closing it with something touched and not saved asks first. The fields
  * are disabled by a <fieldset> while something runs.
  */
@@ -54,7 +61,7 @@ export function EditorPeek({
   onSave: () => Promise<EditOutcome>;
   /** For a save that cannot be taken back: asked before onSave runs. */
   confirm?: Question;
-  remove?: Question & { run: () => Promise<EditOutcome> };
+  remove?: Removal;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -63,15 +70,24 @@ export function EditorPeek({
   const [task, setTask] = useState<"save" | "ask" | "remove" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [alarm, setAlarm] = useState(0);
+  // What is said is a warning: the button goes ahead unless something is changed first.
+  const [warned, setWarned] = useState(false);
   const [closing, setClosing] = useState(false);
   const [asking, setAsking] = useState<{ what: "save" | "remove"; text: string } | null>(null);
   // Something was typed, chosen or pressed in the fields.
   const [touched, setTouched] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  const refuse = (message: string) => {
-    setError(message);
+  const refuse = (problem: string | { warning: string }) => {
+    setWarned(typeof problem !== "string");
+    setError(typeof problem === "string" ? problem : problem.warning);
     setAlarm((count) => count + 1);
+  };
+  const touch = () => {
+    setTouched(true);
+    if (!warned) return;
+    setWarned(false);
+    setError(null);
   };
   const run = async (name: "save" | "remove", act: () => Promise<EditOutcome>) => {
     setTask(name);
@@ -87,6 +103,7 @@ export function EditorPeek({
     const answer = await consequence();
     setTask(null);
     if ("refused" in answer) refuse(answer.refused);
+    else if ("warning" in answer) refuse(answer);
     else setAsking({ what, text: answer.text });
   };
   const asked = asking?.what === "save" ? confirm : remove;
@@ -128,9 +145,9 @@ export function EditorPeek({
         </div>
         <fieldset
           disabled={task !== null}
-          onInput={() => setTouched(true)}
+          onInput={touch}
           onClick={(event) => {
-            if ((event.target as Element).closest("button")) setTouched(true);
+            if ((event.target as Element).closest("button")) touch();
           }}
           className="grid min-w-0 grid-cols-1 gap-5"
         >
@@ -142,10 +159,10 @@ export function EditorPeek({
           endClassName="-bottom-[calc(2rem-3px)] max-sm:-bottom-5"
           className="-bottom-8 z-5 -mx-[calc(2rem-3px)] -mb-[calc(2rem-3px)] grid gap-4 px-[calc(2rem-3px)] pt-1 pb-[calc(2rem-3px)] max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pb-5"
         >
-          {error ? <ErrorNotice>{error}</ErrorNotice> : null}
+          {error ? <ErrorNotice className="whitespace-pre-line">{error}</ErrorNotice> : null}
           <div className="flex flex-wrap justify-between gap-2">
             <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={task !== null}>
-              {task === "save" ? `${saveWord} 중…` : saveWord}
+              {task === "save" ? `${saveWord} 중…` : warned ? `그래도 ${saveWord}` : saveWord}
             </Button>
             {remove ? (
               <Button

@@ -1,7 +1,16 @@
 // AIKU's calendar as a calendar app reads it (iCalendar, RFC 5545). Pure, safe
 // to import anywhere.
 
-import { addDays } from "@/lib/studio/timeline";
+import { addDays } from "@/lib/time/days";
+
+import {
+  dashboardLabel,
+  dashboardPrograms,
+  programOfKind,
+  PROGRAMS,
+  sessionHref,
+} from "./programs";
+import type { StudioEvent } from "./types";
 
 /** Where a member's calendar is served, from the key in access.calendar_feeds. */
 export const calendarPath = (key: string) => `/calendar/${key}.ics`;
@@ -15,6 +24,45 @@ export type CalendarEntry = {
   description: string;
   url: string | null;
 };
+
+/**
+ * A member's calendar as their app is given it: what the Dashboard shows them, but for
+ * public holidays, which calendar apps have of their own, with their talks marked.
+ */
+export function calendarEntries(
+  events: readonly StudioEvent[],
+  {
+    grade,
+    talks,
+    origin,
+  }: {
+    grade: string;
+    /** The titles of the talks they give, by session. */
+    talks: ReadonlyMap<string, string>;
+    /** The site's address, which an entry's link starts with. */
+    origin: string;
+  },
+): CalendarEntry[] {
+  const programs = dashboardPrograms(grade);
+  return events
+    .filter((event) => event.kind !== "holiday")
+    .map((event) => {
+      const program = programOfKind(event.kind);
+      const mine = talks.get(event.id);
+      const name = program ? `${dashboardLabel(program, programs)} ${event.title}` : event.title;
+      return {
+        id: event.id,
+        title: mine === undefined ? name : `${name} (내 발표)`,
+        date: event.date,
+        until: event.until,
+        description: [mine && `내 발표: ${mine}`, event.note].filter(Boolean).join("\n"),
+        url:
+          program && PROGRAMS[program].sessionPage
+            ? `${origin}${sessionHref(program, event.id)}`
+            : null,
+      };
+    });
+}
 
 const escapeText = (text: string) =>
   text

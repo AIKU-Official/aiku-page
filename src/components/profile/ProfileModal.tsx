@@ -2,10 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { getProfileForViewer, type ProfilePage } from "@/actions/profile";
+import { getProfileForViewer } from "@/actions/profile";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Loading } from "@/components/ui/Loading";
+import type { ProfilePage } from "@/lib/profile/repository";
 
 import { ProfileContent } from "./ProfileContent";
 

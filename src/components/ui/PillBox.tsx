@@ -3,8 +3,9 @@
 import clsx from "clsx";
 import type { ReactNode, RefObject } from "react";
 
-import { controlBoxClassName, fieldLabelClassName } from "@/components/admin/ui";
 import { Pill } from "@/components/ui/Pill";
+
+import { controlBoxClassName, fieldLabelClassName } from "./fields";
 
 /** The look of the input among the pills; the box has the height a phone's other inputs are given. */
 export const pillInputClassName =

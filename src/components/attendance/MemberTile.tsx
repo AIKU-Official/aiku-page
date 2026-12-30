@@ -3,12 +3,18 @@
 import clsx from "clsx";
 import { useRef, useState } from "react";
 
-import { controlClassName } from "@/components/admin/ui";
-import { useDismiss } from "@/components/layout/header-menu";
+import { controlClassName } from "@/components/ui/fields";
 import { ChevronDownIcon } from "@/components/ui/icons";
-import { ATTENDANCE_LABELS, ATTENDANCE_TONES, formatPoints } from "@/lib/activity/calendar";
-import type { Deductions } from "@/lib/attendance/load";
-import { EXCUSES, type Mark, type SheetMember, STATUSES } from "@/lib/attendance/sheet";
+import { useDismiss } from "@/components/ui/use-dismiss";
+import { ATTENDANCE_LABELS, ATTENDANCE_TONES } from "@/lib/activity/calendar";
+import {
+  type Deductions,
+  EXCUSES,
+  type Mark,
+  type SheetMember,
+  STATUSES,
+} from "@/lib/attendance/sheet";
+import { formatPoints } from "@/lib/points/rules";
 
 /** The menu's size, for which way it opens. */
 const MENU = { width: 224, height: 300 };

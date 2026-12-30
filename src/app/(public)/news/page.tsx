@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
 import { NewsArchive } from "@/components/news/NewsArchive";
-import { getNews } from "@/lib/data/public";
+import { Section } from "@/components/ui/Section";
 import { NEWS_PAGE_KINDS } from "@/lib/news/kinds";
+import { NewsRepository } from "@/lib/news/repository";
 
 export const metadata: Metadata = {
   title: "News",
@@ -25,7 +25,7 @@ export default async function NewsPage() {
       <Section>
         <div className="site-container">
           <NewsArchive
-            items={await getNews({ kinds: NEWS_PAGE_KINDS.news })}
+            items={await new NewsRepository().list(NEWS_PAGE_KINDS.news)}
             by="kind"
             empty="등록된 소식이 없습니다."
           />

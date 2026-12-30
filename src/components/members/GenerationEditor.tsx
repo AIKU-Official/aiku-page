@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 
-import { SelectField } from "@/components/admin/ui";
 import { FieldPair } from "@/components/edit/EditFields";
-import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
-import { forgetRoster } from "@/components/edit/PeopleInput";
-import { needsPin, ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
-import { runOp } from "@/lib/ops/client";
+import { EditorPeek } from "@/components/edit/EditorPeek";
+import { useRosterOperations } from "@/components/edit/use-roster-operations";
+import { SelectField } from "@/components/ui/fields";
+import { needsPin, ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
 
 import { GradeFields } from "./GradeFields";
 
@@ -25,23 +24,29 @@ export function GenerationEditor({
 }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState({ grade: "senior", pinned: needsPin("senior", generation, newest) });
-
-  const save = async (): Promise<EditOutcome> => {
-    if (from === to.grade) return "변경할 등급이 현재 등급과 같습니다.";
-    const result = await runOp("members.update", {
-      generation,
-      ...(from ? { grade: from } : { include_ob: true }),
-      set_grade: to.grade,
-      set_grade_pinned: to.pinned,
-    });
-    if (!result.ok) return result.message;
-    forgetRoster();
-    onSaved();
-    return null;
-  };
+  const { save } = useRosterOperations(onSaved);
 
   return (
-    <EditorPeek title="등급 일괄 변경" about={`${generation}기`} onSave={save} onClose={onClose}>
+    <EditorPeek
+      title="등급 일괄 변경"
+      about={`${generation}기`}
+      onSave={async () =>
+        from === to.grade
+          ? "변경할 등급이 현재 등급과 같습니다."
+          : save([
+              {
+                name: "members.update",
+                args: {
+                  generation,
+                  ...(from ? { grade: from } : { include_ob: true }),
+                  set_grade: to.grade,
+                  set_grade_pinned: to.pinned,
+                },
+              },
+            ])
+      }
+      onClose={onClose}
+    >
       <FieldPair stack>
         <SelectField
           label="현재 등급"

@@ -1,15 +1,15 @@
 import clsx from "clsx";
 import { Fragment } from "react";
 
-import { PersonNames } from "@/components/projects/PersonName";
+import { PersonNames } from "@/components/people/PersonName";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { FieldTags } from "@/components/ui/FieldTags";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
-import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
-import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
-import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/types";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
+import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
+import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
+import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/aikuthons/types";
 
 import { ManageAikuthon } from "./ManageAikuthon";
 

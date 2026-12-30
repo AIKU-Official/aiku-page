@@ -6,20 +6,16 @@ import { useRef, useState } from "react";
 import { getHistoryPage, revertBatch } from "@/actions/db-admin";
 import { Pager } from "@/components/admin/Pager";
 import { ClearHistory } from "@/components/admin/ClearHistory";
-import { Button } from "@/components/ui/Button";
+import { HistoryBatch } from "@/components/admin/HistoryBatch";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
-import { Pill } from "@/components/ui/Pill";
 import {
   type Batch,
   formatSavedAt,
   HISTORY_PAGE,
   type HistoryPage,
-  OP_WORDS,
-  revertBlocked,
   summarize,
-  viewEntry,
 } from "@/lib/admin/history";
 
 /**
@@ -95,89 +91,16 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
         <EmptyNotice>변경 기록이 없습니다.</EmptyNotice>
       ) : (
         <ol className="grid gap-3">
-          {batches.map((batch) => {
-            return (
-              <li key={batch.id} className="card">
-                <details className="group">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 max-sm:px-4">
-                    <div className="grid min-w-0 flex-1 gap-1">
-                      <p className="flex flex-wrap items-center gap-2 text-small">
-                        <span className="font-semibold text-ink tabular-nums">
-                          {formatSavedAt(batch.created_at)}
-                        </span>
-                        <span className="text-muted">{batch.member?.name ?? "알 수 없음"}</span>
-                        {batch.reverts ? (
-                          <Pill>
-                            되돌린 변경
-                            {batch.revertsAt ? ` · ${formatSavedAt(batch.revertsAt)}` : ""}
-                          </Pill>
-                        ) : null}
-                        {batch.undone ? (
-                          <Pill tone="bg-amber-100 text-amber-800">되돌림</Pill>
-                        ) : null}
-                      </p>
-                      <p className="truncate font-mono text-label text-muted">
-                        {summarize(batch.entries)}
-                      </p>
-                    </div>
-                    {batch.undone ? null : revertBlocked(batch.entries) ? (
-                      <span className="text-label text-muted" title={revertBlocked(batch.entries)!}>
-                        되돌릴 수 없음
-                      </span>
-                    ) : (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        fullWidthOnMobile={false}
-                        disabled={busy !== null}
-                        onClick={(event) => {
-                          // A button inside <summary> would also open the details.
-                          event.preventDefault();
-                          setAsking(batch);
-                        }}
-                      >
-                        {busy === batch.id ? "되돌리는 중…" : "되돌리기"}
-                      </Button>
-                    )}
-                  </summary>
-
-                  {errors[batch.id] ? (
-                    <ErrorNotice className="mx-5 mb-4 max-sm:mx-4">{errors[batch.id]}</ErrorNotice>
-                  ) : null}
-
-                  <ul className="grid gap-2 border-t border-soft-line px-5 py-4 text-small max-sm:px-4">
-                    {batch.entries.map((entry) => {
-                      const view = viewEntry(entry);
-                      return (
-                        <li key={view.id} className="grid gap-1">
-                          <p className="flex flex-wrap items-baseline gap-x-2">
-                            <span className="font-mono text-label text-muted">{view.table}</span>
-                            <span className="font-semibold text-ink">{OP_WORDS[view.op]}</span>
-                            <span className="min-w-0 truncate text-body">{view.label}</span>
-                          </p>
-                          {view.changes.map((change) => (
-                            <p
-                              key={change.column}
-                              className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 pl-3 text-label"
-                            >
-                              <span className="font-mono text-muted">{change.column}</span>
-                              <span className="min-w-0 break-words">
-                                <span className="text-muted line-through">
-                                  {change.before || "비어 있음"}
-                                </span>
-                                {" → "}
-                                <span className="text-ink">{change.after || "비어 있음"}</span>
-                              </span>
-                            </p>
-                          ))}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              </li>
-            );
-          })}
+          {batches.map((batch) => (
+            <HistoryBatch
+              key={batch.id}
+              batch={batch}
+              undoing={busy === batch.id}
+              disabled={busy !== null}
+              error={errors[batch.id]}
+              onUndo={() => setAsking(batch)}
+            />
+          ))}
         </ol>
       )}
       <Pager

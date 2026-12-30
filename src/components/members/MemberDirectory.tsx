@@ -3,26 +3,31 @@
 import clsx from "clsx";
 import { useState } from "react";
 
-import { GroupHeading } from "@/components/ui/GroupHeading";
-import { Section, SectionHead } from "@/components/layout/Section";
+import { gradeDotClassName, gradeTileClassName } from "@/components/people/tones";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { filterChipClassName } from "@/components/ui/filter-chip";
 import { FilterStatus } from "@/components/ui/FilterStatus";
+import { GroupHeading } from "@/components/ui/GroupHeading";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { Section, SectionHead } from "@/components/ui/Section";
 import { useMemberAccount } from "@/lib/auth/member";
 import {
   ALL,
+  type DirectoryFilter,
   directoryStatusText,
   generationFromHash,
   hashForGeneration,
   matchesFilter,
-  type DirectoryFilter,
 } from "@/lib/members/directory";
-import { MEMBER_GRADE_LABELS, MEMBER_GRADES, type Generation, type Member } from "@/lib/types";
+import {
+  type Generation,
+  type Member,
+  MEMBER_GRADE_LABELS,
+  MEMBER_GRADES,
+} from "@/lib/members/types";
 import { useHashChoice } from "@/lib/ui/use-hash-choice";
 
 import { MemberCard } from "./MemberCard";
-import { gradeDotClassName, gradeTileClassName } from "./tones";
 
 export function MemberDirectory({ generations }: { generations: Generation[] }) {
   const generationNames = generations.map((generation) => generation.name);

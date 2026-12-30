@@ -1,10 +1,13 @@
+import "server-only";
+
 import { catalog, describeCatalog, type Op, type OpErrorCode, toOpError } from "@aiku/core";
 
 import { type ContentKind, contentKindsOfTables } from "@/lib/cache/content-paths";
-import type { TokenActor } from "@/lib/oauth/endpoints";
 import { sha256Hex } from "@/lib/oauth/codes";
 import { acceptedResource } from "@/lib/oauth/resource";
+import type { TokenActor } from "@/lib/oauth/store";
 
+import type { StepsAnswer } from "./steps";
 import { checkUploaded, signPlannedUploads, type UploadBucket } from "./uploads";
 
 /**
@@ -14,6 +17,9 @@ import { checkUploaded, signPlannedUploads, type UploadBucket } from "./uploads"
  * token's member as the actor, and the database decides what that member may do.
  */
 
+/** One of the operations of a change. */
+export type OpStep = { op: Op; args: Record<string, unknown> };
+
 export type GatewayDeps = {
   /** The member behind an access token's hash, with the resource it was issued for. */
   tokenActor(accessHash: string): Promise<TokenActor | null>;
@@ -21,6 +27,12 @@ export type GatewayDeps = {
   allowed(actorId: string, capabilities: readonly string[]): Promise<Record<string, boolean>>;
   /** ops.<rpc>(actor, args). Throws an OpError when refused. */
   run(actorId: string, op: Op, args: Record<string, unknown>): Promise<unknown>;
+  /** ops.run_steps: several as one change, held back while it warns of something not accepted. */
+  runSteps(
+    actorId: string,
+    steps: readonly OpStep[],
+    accepted: readonly string[],
+  ): Promise<StepsAnswer>;
   /** What the actor's header shows besides name and generation: grade and current titles. */
   profile(actorId: string): Promise<ActorProfile>;
 };
@@ -205,6 +217,22 @@ export async function executeOperation(
   const result = await signPlannedUploads(op, await deps.run(actorId, op, args), deps.bucket);
   if (op.risk !== "read") rebuildPages(result, deps);
   return result;
+}
+
+/**
+ * Several operations for one member as one change, which is how the site's editors save:
+ * all of them are kept or none, and the public pages are rebuilt once it is kept.
+ */
+export async function executeSteps(
+  actorId: string,
+  steps: readonly OpStep[],
+  accepted: readonly string[],
+  deps: Pick<RunDeps, "runSteps" | "bucket" | "revalidate">,
+): Promise<StepsAnswer> {
+  await Promise.all(steps.map(({ op, args }) => checkUploaded(op, args, deps.bucket)));
+  const answer = await deps.runSteps(actorId, steps, accepted);
+  for (const result of answer.results) rebuildPages(result, deps);
+  return answer;
 }
 
 /**

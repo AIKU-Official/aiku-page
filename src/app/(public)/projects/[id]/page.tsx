@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Section } from "@/components/layout/Section";
 import { ProjectStandalone } from "@/components/projects/ProjectStandalone";
-import { idSchema } from "@/lib/validators";
+import { Section } from "@/components/ui/Section";
+import { idSchema } from "@/lib/validation";
 
 // As on /projects. The project's name is left out: anyone can ask for the page.
 export const metadata: Metadata = {

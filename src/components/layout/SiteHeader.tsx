@@ -7,13 +7,15 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
-import { isCurrent, navItemClassName } from "@/components/layout/header-menu";
 import { NavMenu } from "@/components/layout/NavMenu";
 import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
 import { useMemberAccount } from "@/lib/auth/member";
 import { startTrail } from "@/lib/navigation/trail";
-import { isNavGroup, navItems, studioNavItems, type NavEntry } from "@/lib/site";
+import { isNavGroup, type NavEntry, navItems, studioNavItems } from "@/lib/site";
 import { DASHBOARD_HREF } from "@/lib/studio/programs";
+import { useScrollLock } from "@/lib/ui/use-scroll-lock";
+
+import { isCurrent, navItemClassName } from "./header-menu";
 
 const toggleBar =
   "mx-auto my-1 block h-0.5 w-[18px] rounded-full bg-ink transition-[translate,rotate,opacity]";
@@ -27,6 +29,7 @@ export function SiteHeader() {
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const isOpen = openedOn === pathname;
   const closeNav = () => setOpenedOn(null);
+  useScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) {
@@ -38,14 +41,8 @@ export function SiteHeader() {
         setOpenedOn(null);
       }
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen]);
 
   const renderLink = (entry: NavEntry) => {

@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 
 import { ClientConsent } from "@/components/auth/ClientConsent";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
+import { Section } from "@/components/ui/Section";
 import { checkAuthorizeRequest } from "@/lib/oauth/authorize";
 import { redirectWith } from "@/lib/oauth/redirect";
+import { OAuthRepository } from "@/lib/oauth/repository";
 import { currentOrigin, mcpResource } from "@/lib/oauth/settings";
-import { oauthStore } from "@/lib/oauth/store";
 
 export const metadata: Metadata = {
   title: "앱 연결",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
  */
 export default async function AuthorizePage({ searchParams }: PageProps<"/oauth/authorize">) {
   const params = await searchParams;
-  const store = oauthStore();
+  const store = new OAuthRepository();
   const checked = await checkAuthorizeRequest(params, (id) => store.client(id), {
     origin: await currentOrigin(),
     mcpResource: mcpResource(),

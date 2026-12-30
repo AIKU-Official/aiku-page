@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import { Section } from "@/components/layout/Section";
 import { StudioHero } from "@/components/studio/StudioHero";
 import { StudioHome } from "@/components/studio/StudioHome";
+import { Section } from "@/components/ui/Section";
 
 export const metadata: Metadata = {
   title: { absolute: "AIKU Dashboard" },

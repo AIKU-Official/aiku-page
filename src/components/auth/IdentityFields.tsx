@@ -1,4 +1,4 @@
-import { SelectField, TextField } from "@/components/admin/ui";
+import { SelectField, TextField } from "@/components/ui/fields";
 
 /** What shows which roster member someone is: name, the generation joined in and the student ID. */
 export function IdentityFields({ generations }: { generations: string[] }) {

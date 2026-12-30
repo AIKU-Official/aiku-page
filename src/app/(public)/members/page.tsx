@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHero } from "@/components/layout/PageHero";
 import { MemberDirectory } from "@/components/members/MemberDirectory";
-import { getGenerations } from "@/lib/data/public";
+import { PublicMemberRepository } from "@/lib/members/public-repository";
 
 export const metadata: Metadata = {
   title: "Members",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function MembersPage() {
-  const generations = await getGenerations();
+  const generations = await new PublicMemberRepository().generations();
 
   return (
     <>

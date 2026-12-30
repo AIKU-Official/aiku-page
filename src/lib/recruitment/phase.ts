@@ -1,6 +1,4 @@
-import { formatDay } from "@/lib/activity/calendar";
-import { todayInKorea } from "@/lib/studio/timeline";
-import { DAY_MS, daysBetween } from "@/lib/ui/days";
+import { DAY_MS, daysBetween, formatDay, todayInKorea } from "@/lib/time/days";
 
 /** A recruiting round as the public pages show it (a row of `recruitments`). */
 export type Recruitment = {

@@ -1,37 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPositions, headPositions, parsePositions } from "./positions";
-
-describe("parsePositions", () => {
-  it("reads a generation and a title", () => {
-    expect(parsePositions("8기 회장")).toEqual([{ generation: "8기", title: "회장" }]);
-    expect(parsePositions("  10기   부회장 ")).toEqual([{ generation: "10기", title: "부회장" }]);
-    expect(parsePositions("8기회장")).toEqual([{ generation: "8기", title: "회장" }]);
-    expect(parsePositions("9기 기술학술부장")).toEqual([
-      { generation: "9기", title: "기술학술부장" },
-    ]);
-  });
-
-  it("reads several separated by commas, once each", () => {
-    expect(parsePositions("7기 부회장, 8기 회장, 7기 부회장,")).toEqual([
-      { generation: "7기", title: "부회장" },
-      { generation: "8기", title: "회장" },
-    ]);
-  });
-
-  it("returns no positions for empty input", () => {
-    expect(parsePositions("")).toEqual([]);
-    expect(parsePositions("  ,  ")).toEqual([]);
-  });
-
-  it("rejects anything else", () => {
-    expect(parsePositions("회장")).toBeNull();
-    expect(parsePositions("8기 총무")).toBeNull();
-    expect(parsePositions("8 회장")).toBeNull();
-    expect(parsePositions("8기 회장 7기 부회장")).toBeNull();
-    expect(parsePositions("8기 회장, 운영진")).toBeNull();
-  });
-});
+import { formatPositions, leadPositions } from "./positions";
 
 describe("formatPositions", () => {
   const row = (generation: string, title: string) => ({ title, generations: { name: generation } });
@@ -51,24 +20,18 @@ describe("formatPositions", () => {
     expect(formatPositions([row("9기", "기술학술부장")])).toBe("");
   });
 
-  it("leaves the heads of departments to headPositions", () => {
-    const rows = [row("9기", "기술학술부장"), row("8기", "부회장"), row("8기", "기획부장")];
-    expect(headPositions(rows)).toEqual([
-      { generation: "8기", title: "기획부장" },
+  it("leaves the leads of departments to leadPositions", () => {
+    const rows = [row("9기", "기술학술부장"), row("8기", "부회장"), row("8기", "기획집행부장")];
+    expect(leadPositions(rows)).toEqual([
+      { generation: "8기", title: "기획집행부장" },
       { generation: "9기", title: "기술학술부장" },
     ]);
-    expect(headPositions(undefined)).toEqual([]);
+    expect(leadPositions(undefined)).toEqual([]);
   });
 
   it("is empty without titles", () => {
     expect(formatPositions([])).toBe("");
     expect(formatPositions(null)).toBe("");
     expect(formatPositions(undefined)).toBe("");
-  });
-
-  it("round-trips through the admin input", () => {
-    const text = "7기 부회장, 8기 회장";
-    const rows = parsePositions(text)!.map((p) => row(p.generation, p.title));
-    expect(formatPositions(rows)).toBe(text);
   });
 });

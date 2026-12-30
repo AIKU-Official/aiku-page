@@ -4,9 +4,9 @@ import { Fragment } from "react";
 import { AikuthonCard } from "@/components/aikuthon/AikuthonCard";
 import { ManageAikuthon } from "@/components/aikuthon/ManageAikuthon";
 import { PageHero } from "@/components/layout/PageHero";
-import { Section } from "@/components/layout/Section";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
-import { getAikuthons } from "@/lib/data/public";
+import { Section } from "@/components/ui/Section";
+import { AikuthonRepository } from "@/lib/aikuthons/repository";
 
 export const metadata: Metadata = {
   title: "AIKUTHON",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AikuthonPage() {
-  const events = await getAikuthons();
+  const events = await new AikuthonRepository().all();
 
   return (
     <>

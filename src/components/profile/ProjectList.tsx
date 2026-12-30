@@ -39,7 +39,7 @@ export function ProjectList({ memberId }: { memberId: string }) {
               href={`/projects/${project.id}`}
             >
               {project.awardRank ? <RankPill rank={project.awardRank} /> : null}
-              {project.role === "leader" ? <Pill>팀장</Pill> : null}
+              {project.role === "lead" ? <Pill>팀장</Pill> : null}
             </RecordRow>
           ))}
         </RecordList>

@@ -1,7 +1,6 @@
 "use client";
 
 import clsx from "clsx";
-import { type RefObject, useEffect } from "react";
 
 import type { NavItem } from "@/lib/site";
 
@@ -15,29 +14,6 @@ export const headerMenuPanelClassName =
 /** One item in the panel or the phone list. */
 export const headerMenuItemClassName =
   "flex h-10 w-full items-center rounded-control px-3 text-left text-[0.9375rem] font-medium transition-colors max-lg:h-12 max-lg:text-[1.0625rem]";
-
-/** Closes an open menu (`setOpen(false)`) on a press outside `root` or on Escape. */
-export function useDismiss(
-  open: boolean,
-  setOpen: (open: boolean) => void,
-  root: RefObject<HTMLElement | null>,
-) {
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, setOpen, root]);
-}
 
 const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);

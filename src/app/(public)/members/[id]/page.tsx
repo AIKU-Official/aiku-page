@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getPublicProfile, memberExists } from "@/actions/profile";
+import { getPublicProfile } from "@/actions/profile";
 import { BackLink } from "@/components/navigation/BackLink";
-import { Section } from "@/components/layout/Section";
 import { PrivateProfile } from "@/components/profile/PrivateProfile";
 import { ProfileContent } from "@/components/profile/ProfileContent";
+import { Section } from "@/components/ui/Section";
+import { MemberRepository } from "@/lib/members/repository";
 
 // Read afresh on every visit: a profile shows projects, papers and talks from many tables.
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/members/[id]">): 
 export default async function MemberProfilePage({ params }: PageProps<"/members/[id]">) {
   const { id } = await params;
   const result = await getPublicProfile(id);
-  if (!result.ok && !(await memberExists(id))) notFound();
+  if (!result.ok && !(await new MemberRepository().exists(id))) notFound();
 
   return (
     <Section className="pt-8 max-lg:pt-8 max-sm:pt-5">

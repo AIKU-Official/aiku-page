@@ -4,15 +4,16 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { useDismiss } from "@/components/ui/use-dismiss";
+import { startTrail } from "@/lib/navigation/trail";
+import type { NavGroup } from "@/lib/site";
+
 import {
   headerMenuItemClassName,
   headerMenuPanelClassName,
   isCurrent,
   navItemClassName,
-  useDismiss,
-} from "@/components/layout/header-menu";
-import { startTrail } from "@/lib/navigation/trail";
-import type { NavGroup } from "@/lib/site";
+} from "./header-menu";
 
 /**
  * A main menu item that opens a short list of pages (Momentum: Junior,

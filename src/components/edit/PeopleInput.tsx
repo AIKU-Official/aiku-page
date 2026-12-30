@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { PillBox, pillInputClassName } from "@/components/ui/PillBox";
 import { matchMembers, type Person, type RosterMember } from "@/lib/members/people";
-import { rosterGradeLabel } from "@/lib/members/roster-edits";
+import { rosterGradeLabel } from "@/lib/members/grades";
 import { runOp } from "@/lib/ops/client";
 
 // The whole roster, OB included, asked again after a minute, since others change it too;

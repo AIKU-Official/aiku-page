@@ -1,7 +1,9 @@
+"use client";
+
 import { runOp } from "@/lib/ops/client";
 
-import type { ProgramSession } from "./load-sessions";
 import { PROGRAMS, type ProgramSlug } from "./programs";
+import type { ProgramSession } from "./types";
 
 // What the Dashboard's editors ask of the operations, in one place: the same
 // sessions.*, talks.* and schedule.* the aiku command runs.
@@ -89,23 +91,4 @@ export async function nextNumber(kind: string, date: string): Promise<number> {
   const schedule = season ? await getSchedule(kind, season) : null;
   // A season not stored yet has no sessions: its first.
   return 1 + Math.max(0, ...(schedule?.ok ? schedule.data.rows.map((row) => row.number) : []));
-}
-
-/** What is deleted with sessions, in words; asked with a dry run. */
-export async function sessionsRemoval(
-  selector: Record<string, unknown>,
-): Promise<{ text: string } | { refused: string }> {
-  const plan = await runOp<{
-    with_them: { talks: number; attendance: number; talk_files: number };
-  }>("sessions.remove", { ...selector, dry_run: true });
-  if (!plan.ok) return { refused: plan.message };
-  const { talks, attendance, talk_files } = plan.data.with_them;
-  const gone = [
-    talks ? `발표 ${talks}개` : "",
-    talk_files ? `발표자료 ${talk_files}개` : "",
-    attendance ? `출결 기록 ${attendance}건` : "",
-  ].filter(Boolean);
-  return {
-    text: gone.length ? `${gone.join(", ")}도 함께 삭제됩니다.` : "함께 삭제되는 기록은 없습니다.",
-  };
 }

@@ -1,18 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 import { getProgramSession } from "@/actions/studio";
 import { BackLink } from "@/components/navigation/BackLink";
 import { usePageTitle } from "@/lib/navigation/use-page-title";
-import type { ProgramSession } from "@/lib/studio/load-sessions";
-import { PROGRAMS, programHref, type ProgramSlug } from "@/lib/studio/programs";
-import { sessionAnchor } from "@/lib/studio/timeline";
-import { useToday } from "@/lib/studio/use-today";
+import { sessionName, sessionPlace } from "@/lib/studio/program-page";
+import { programHref, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
+import type { ProgramSession } from "@/lib/studio/types";
+import { useToday } from "@/lib/time/use-today";
 
 import { OpenedSession } from "./OpenedSession";
 import { StudioGate } from "./StudioGate";
+import { useChangedSessions } from "./use-changed-sessions";
 
 /**
  * One session on its own page: where phones open a session card, and the
@@ -33,29 +33,30 @@ export function SessionStandalone({ slug, sessionId }: { slug: ProgramSlug; sess
 function SessionPage({
   slug,
   loaded,
-  reload,
+  reload: readAgain,
 }: {
   slug: ProgramSlug;
   loaded: ProgramSession;
   reload: () => Promise<void>;
 }) {
   const router = useRouter();
-  // As it stands after the member saved their own talk; an editor's save reads it again.
-  const [changed, setChanged] = useState<ProgramSession | null>(null);
-  const session = changed ?? loaded;
+  const {
+    sessions: [session],
+    change,
+    reload,
+  } = useChangedSessions([loaded], readAgain);
   const today = useToday();
   // "26-2 Seminar 15회 · AIKU Dashboard"
-  usePageTitle(`${session.season} ${PROGRAMS[slug].label} ${session.title} · AIKU Dashboard`);
+  usePageTitle(`${sessionName(slug, session)} · AIKU Dashboard`);
   const onEdited = async (removed: boolean) => {
     if (removed) return router.replace(programHref(slug, session.season));
     await reload();
-    setChanged(null);
   };
   return (
     <>
       <BackLink
         fallback={{
-          href: `${programHref(slug, session.season)}#${sessionAnchor(session.date)}`,
+          href: sessionPlace(slug, session),
           label: `${PROGRAMS[slug].label} ${session.season}`,
         }}
       />
@@ -64,7 +65,7 @@ function SessionPage({
           slug={slug}
           session={session}
           now={today}
-          onChange={setChanged}
+          onChange={change}
           onEdited={onEdited}
         />
       </article>

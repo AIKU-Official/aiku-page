@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { NewsItem } from "@/lib/types";
-
 import { NEWS_KINDS, NEWS_PAGE_KINDS, newsByYear } from "./kinds";
+import type { NewsItem } from "./types";
 
 const item = (id: string, date: string | null): NewsItem => ({
   id,

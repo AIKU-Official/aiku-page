@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { BackLink } from "@/components/navigation/BackLink";
-import { Section } from "@/components/layout/Section";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { Section } from "@/components/ui/Section";
 
 export const metadata: Metadata = {
   title: "프로필 수정",
