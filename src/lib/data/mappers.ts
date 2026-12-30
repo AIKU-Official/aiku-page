@@ -24,7 +24,7 @@ export const mapSeason = (row: Pick<Tables<"seasons">, "id" | "name">): Season =
 /** A roster member joined to a project participant or an award winner. */
 type PersonMemberRow = Pick<Tables<"members">, "id" | "name" | "department" | "grade"> & {
   generations: { name: string };
-  member_positions: PositionRow[];
+  shown_positions: PositionRow[];
   member_profiles: Pick<Tables<"member_profiles">, "is_public" | "avatar_path"> | null;
 };
 
@@ -57,8 +57,8 @@ export function mapPersonMember(
     generation: member.generations.name,
     department: member.department,
     grade: toGrade(member.grade),
-    position: formatPositions(member.member_positions),
-    headOf: headPositions(member.member_positions),
+    position: formatPositions(member.shown_positions),
+    headOf: headPositions(member.shown_positions),
     isRoot: roots.has(member.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),
@@ -135,13 +135,13 @@ export const mapNews = (
 type PublicProfile = Pick<Tables<"member_profiles">, "is_public" | "avatar_path">;
 
 /**
- * `member_profiles` and `member_positions` are present only when the query
+ * `member_profiles` and `shown_positions` are present only when the query
  * joined them. Visitors can read public profiles only.
  */
 export const mapMember = (
   row: Tables<"members"> & {
     member_profiles?: PublicProfile | null;
-    member_positions?: PositionRow[];
+    shown_positions?: PositionRow[];
   },
   roots: Roots,
 ): Member => {
@@ -154,8 +154,8 @@ export const mapMember = (
     // The column has a check constraint; the fallback only guards the type.
     grade: MEMBER_GRADES.includes(row.grade as MemberGrade) ? (row.grade as MemberGrade) : "ob",
     gradePinned: row.grade_pinned,
-    position: formatPositions(row.member_positions),
-    headOf: headPositions(row.member_positions),
+    position: formatPositions(row.shown_positions),
+    headOf: headPositions(row.shown_positions),
     isRoot: roots.has(row.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),

@@ -29,6 +29,11 @@ export const POSITION_CODES: Record<PositionTitle, string> = {
   대외협력부장: "external",
   홍보전략부장: "publicity",
   기술학술부장: "tech",
+  기획부원: "planning_member",
+  재정총무부원: "finance_member",
+  대외협력부원: "external_member",
+  홍보전략부원: "publicity_member",
+  기술학술부원: "tech_member",
 };
 
 /** Rights a member holds apart from a position: the root's, or an officer's or the recruiting right given by access.set. */

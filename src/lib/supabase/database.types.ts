@@ -7,31 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activity_programs: {
@@ -1657,6 +1632,39 @@ export type Database = {
         }
         Relationships: []
       }
+      shown_positions: {
+        Row: {
+          generation_id: string | null
+          member_id: string | null
+          title: string | null
+        }
+        Insert: {
+          generation_id?: string | null
+          member_id?: string | null
+          title?: string | null
+        }
+        Update: {
+          generation_id?: string | null
+          member_id?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_positions_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "generations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_positions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_apply_batch: {
@@ -1676,6 +1684,7 @@ export type Database = {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] }
         Returns: undefined
       }
+      begun_generations: { Args: never; Returns: string[] }
       calendar_feed_key: { Args: { p_member: string }; Returns: string }
       calendar_feed_member: { Args: { p_key: string }; Returns: string }
       calendar_feed_renew: { Args: { p_member: string }; Returns: string }
@@ -1964,9 +1973,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },

@@ -90,7 +90,7 @@ export async function loadMembership(): Promise<Pick<MemberAccount, "member" | "
           generation: member.generations.name,
           department: member.department ?? "",
           grade: member.grade as MemberGrade,
-          position: formatPositions(member.member_positions),
+          position: formatPositions(member.shown_positions),
           avatarPath: member.member_profiles?.avatar_path ?? null,
           studio: canUseStudio(member.grade),
         }

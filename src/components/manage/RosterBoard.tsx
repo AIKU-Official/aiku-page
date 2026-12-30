@@ -16,7 +16,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import type { RosterEntry, Signup } from "@/lib/manage/load";
 import { matchesQuery } from "@/lib/members/directory";
 import type { Officers } from "@/lib/members/org-chart";
-import { isDepartmentHead } from "@/lib/members/positions";
+import { SHOWN_POSITION_TITLES } from "@/lib/members/positions";
 import {
   type GivenAccess,
   ROSTER_GRADES,
@@ -144,7 +144,7 @@ export function RosterBoard({
                         </span>
                         <span className="flex flex-wrap gap-1">
                           {titles
-                            .filter((title) => !isDepartmentHead(title))
+                            .filter((title) => SHOWN_POSITION_TITLES.includes(title))
                             .map((title) => (
                               <Pill key={title} tone={positionToneClassName(title)}>
                                 {title}

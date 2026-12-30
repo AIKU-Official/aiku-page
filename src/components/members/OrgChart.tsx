@@ -9,7 +9,12 @@ import { ManageButton } from "@/components/edit/ManageButton";
 import { positionToneClassName } from "@/components/members/tones";
 import { Pill } from "@/components/ui/Pill";
 import type { Officers } from "@/lib/members/org-chart";
-import { DEPARTMENT_HEADS, departmentOf, type PositionTitle } from "@/lib/members/positions";
+import {
+  DEPARTMENT_HEADS,
+  departmentOf,
+  membersOf,
+  type PositionTitle,
+} from "@/lib/members/positions";
 import { useCan } from "@/lib/ops/client";
 
 import { TitleIcon } from "./RoleSigns";
@@ -23,7 +28,7 @@ type Member = { id: string; name: string };
 
 /**
  * The society's organisation chart: 회장, 부회장 under them, and the five departments
- * side by side, on phones one under another. Of the generation in office alone: the
+ * side by side, on phones one under another, each with its head and under them its members. Of the generation in office alone: the
  * next one's officers are named by command (positions.set) and shown on no page. A
  * press on a name opens the member; the one pencil edits the whole chart.
  */
@@ -43,12 +48,9 @@ export function OrgChart({
   const [editing, setEditing] = useState(false);
   const [member, setMember] = useState<Member | null>(null);
   const { generation, positions } = officers;
-  const people = (title: PositionTitle) => (
-    <People
-      members={positions.filter((row) => row.title === title).map((row) => row.member)}
-      onOpen={setMember}
-    />
-  );
+  const held = (title: PositionTitle) =>
+    positions.filter((row) => row.title === title).map((row) => row.member);
+  const people = (title: PositionTitle) => <People members={held(title)} onOpen={setMember} />;
 
   return (
     <section aria-labelledby="org-chart" className={className}>
@@ -99,6 +101,9 @@ export function OrgChart({
                   {departmentOf(title)}
                 </span>
                 {people(title)}
+                {held(membersOf(title)).length ? (
+                  <People members={held(membersOf(title))} onOpen={setMember} below />
+                ) : null}
               </Box>
             </li>
           ))}
@@ -129,7 +134,7 @@ export function OrgChart({
 const Box = ({ className, children }: { className?: string; children: ReactNode }) => (
   <div
     className={clsx(
-      "grid content-start justify-items-center gap-2 rounded-card border border-line bg-surface px-3 py-3.5 max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-2",
+      "grid content-start justify-items-center gap-2 rounded-card border border-line bg-surface px-3 py-3.5 max-sm:flex max-sm:min-h-12 max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-2",
       className,
     )}
   >
@@ -137,17 +142,34 @@ const Box = ({ className, children }: { className?: string; children: ReactNode 
   </div>
 );
 
-function People({ members, onOpen }: { members: Member[]; onOpen: (member: Member) => void }) {
+function People({
+  members,
+  onOpen,
+  below = false,
+}: {
+  members: Member[];
+  onOpen: (member: Member) => void;
+  /** The members of a department, under its head. */
+  below?: boolean;
+}) {
   if (!members.length) return <span className="text-muted">미정</span>;
   return (
-    <span className="flex flex-wrap justify-center gap-x-2 max-sm:justify-end">
+    <span
+      className={clsx(
+        "flex flex-wrap justify-center gap-x-2 max-sm:justify-end",
+        below && "w-full gap-x-1 border-t border-soft-line pt-2",
+      )}
+    >
       {members.map((member) => (
         <button
           key={member.id}
           type="button"
           aria-label={`${member.name} 수정`}
           onClick={() => onOpen(member)}
-          className="cursor-pointer rounded-control px-1 font-semibold text-ink underline-offset-4 hover:underline"
+          className={clsx(
+            "cursor-pointer rounded-control px-1 underline-offset-4 hover:underline",
+            below ? "text-small text-body" : "font-semibold text-ink",
+          )}
         >
           {member.name}
         </button>

@@ -131,7 +131,7 @@ seasons ──< projects ──< project_members >── members >── generat
 members ├── member_profiles      본인이 쓰는 프로필 (공개 여부 선택)
         ├── member_student_ids   본인 확인용 학번 해시 (원문은 저장하지 않음)
         ├── member_accounts      한 회원에 로그인 방법 여러 개
-        └── member_positions     기수별 직책 (회장, 부회장, 부서장 5명)
+        └── member_positions     기수별 직책 (회장, 부회장, 부서장 5명, 부서별 부원)
 
 recruitments                     리크루팅 회차 → recruitment_officers(차기 기수 직책)
 generation_handovers             차기 기수의 권한 전환일 (미지정 시 첫 시즌 시작일)

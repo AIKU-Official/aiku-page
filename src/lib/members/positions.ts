@@ -1,6 +1,7 @@
 /**
  * Officer titles. The database keeps one `member_positions` row per title
- * (a generation plus 회장, 부회장 or the head of a department); the site shows
+ * (a generation plus 회장, 부회장, the head of a department or a member of one, 부원,
+ * whom only 운영자's organisation chart shows); the site shows
  * them as one string such as "8기 회장", and the admin types them the same way.
  * 회장 and 부회장 are shown as a pill (SHOWN_POSITION_TITLES), the heads of the
  * departments as an icon beside the name (`headPositions`); of the heads only
@@ -16,7 +17,21 @@ export const DEPARTMENT_HEADS = [
   "기술학술부장",
 ] as const;
 export type DepartmentHead = (typeof DEPARTMENT_HEADS)[number];
-export const POSITION_TITLES = ["회장", "부회장", ...DEPARTMENT_HEADS] as const;
+/** The members of the same departments. */
+export const DEPARTMENT_MEMBERS = [
+  "기획부원",
+  "재정총무부원",
+  "대외협력부원",
+  "홍보전략부원",
+  "기술학술부원",
+] as const;
+export type DepartmentMember = (typeof DEPARTMENT_MEMBERS)[number];
+export const POSITION_TITLES = [
+  "회장",
+  "부회장",
+  ...DEPARTMENT_HEADS,
+  ...DEPARTMENT_MEMBERS,
+] as const;
 export type PositionTitle = (typeof POSITION_TITLES)[number];
 
 /** "기획부장" → "기획부". */
@@ -25,6 +40,13 @@ export const departmentOf = (head: DepartmentHead) => head.slice(0, -1);
 /** Whether a title is a department head's, worn as an icon beside the name and not as a pill. */
 export const isDepartmentHead = (title: string): title is DepartmentHead =>
   (DEPARTMENT_HEADS as readonly string[]).includes(title);
+
+/** Whether a title is a department member's, held by several at a time. */
+export const isDepartmentMember = (title: string): title is DepartmentMember =>
+  (DEPARTMENT_MEMBERS as readonly string[]).includes(title);
+
+/** "기획부장" → "기획부원". */
+export const membersOf = (head: DepartmentHead) => `${departmentOf(head)}원` as DepartmentMember;
 
 /** The titles the roster, profiles and name cards write out, as a pill. */
 export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
@@ -37,11 +59,14 @@ export type PositionInput = {
 /** A department headed: the generation it was in, and the title. */
 export type HeldPosition = { generation: string; title: DepartmentHead };
 
-/** A `member_positions` row joined with its generation's name. */
-export type PositionRow = { title: string; generations: { name: string } };
+/** A `shown_positions` row joined with its generation's name; a view's columns are typed nullable. */
+export type PositionRow = { title: string | null; generations: { name: string } | null };
 
-/** Selects what `formatPositions` needs; embed it in a `members` query. */
-export const POSITION_SELECT = "member_positions(title, generations(name))";
+/**
+ * Selects what `formatPositions` needs; embed it in a `members` query. The view leaves out
+ * the members of departments, and a generation's officers until it takes office.
+ */
+export const POSITION_SELECT = "shown_positions(title, generations(name))";
 
 export const POSITION_FORMAT_MESSAGE =
   '직책은 "8기 회장", "8기 기획부장"처럼 기수와 직책으로 입력하세요. 여러 개는 쉼표로 구분합니다.';
@@ -70,34 +95,35 @@ const generationNumber = (name: string) => {
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 };
 
-const titleRank = (title: string) => {
-  const index = POSITION_TITLES.indexOf(title as PositionTitle);
-  return index === -1 ? POSITION_TITLES.length : index;
-};
+/** The rows whose title is one of `titles`, earliest generation first. */
+const heldAs = <Title extends PositionTitle>(
+  rows: PositionRow[] | null | undefined,
+  titles: readonly Title[],
+) =>
+  (rows ?? [])
+    .flatMap(({ title, generations }) =>
+      generations && (titles as readonly (string | null)[]).includes(title)
+        ? [{ generation: generations.name, title: title as Title }]
+        : [],
+    )
+    .sort(
+      (a, b) =>
+        generationNumber(a.generation) - generationNumber(b.generation) ||
+        POSITION_TITLES.indexOf(a.title) - POSITION_TITLES.indexOf(b.title),
+    );
 
-const byGenerationThenTitle = (a: PositionRow, b: PositionRow) =>
-  generationNumber(a.generations.name) - generationNumber(b.generations.name) ||
-  titleRank(a.title) - titleRank(b.title);
-
-/** The departments a member heads or headed, earliest generation first, for `MemberSigns`. */
-export function headPositions(rows: PositionRow[] | null | undefined): HeldPosition[] {
-  return (rows ?? [])
-    .filter((row) => isDepartmentHead(row.title))
-    .sort(byGenerationThenTitle)
-    .map((row) => ({ generation: row.generations.name, title: row.title as DepartmentHead }));
-}
+/** The departments a member heads or headed, for `MemberSigns`. */
+export const headPositions = (rows: PositionRow[] | null | undefined): HeldPosition[] =>
+  heldAs(rows, DEPARTMENT_HEADS);
 
 /**
- * The display value of a member's shown titles: "7기 부회장, 8기 회장",
- * earliest generation first; empty for a member without one.
+ * The display value of a member's shown titles: "7기 부회장, 8기 회장"; empty for a
+ * member without one.
  */
-export function formatPositions(rows: PositionRow[] | null | undefined): string {
-  return (rows ?? [])
-    .filter((row) => (SHOWN_POSITION_TITLES as readonly string[]).includes(row.title))
-    .sort(byGenerationThenTitle)
-    .map((row) => `${row.generations.name} ${row.title}`)
+export const formatPositions = (rows: PositionRow[] | null | undefined): string =>
+  heldAs(rows, SHOWN_POSITION_TITLES)
+    .map(({ generation, title }) => `${generation} ${title}`)
     .join(", ");
-}
 
 /**
  * The joined member a name card needs (PersonName): roster facts, the public

@@ -6,7 +6,7 @@ import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { forgetRoster } from "@/components/edit/PeopleInput";
 import { changedArgs, NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
 import type { ActionResult } from "@/lib/actions/result";
-import { POSITION_TITLES, type PositionTitle } from "@/lib/members/positions";
+import { isDepartmentMember, POSITION_TITLES, type PositionTitle } from "@/lib/members/positions";
 import {
   ACCESS_LABELS,
   type GivenAccess,
@@ -106,9 +106,11 @@ export function MemberEditor({
 }) {
   const can = useCan();
   const { before, form, set, problem } = useEditForm<Form>(null, () => readMember(id));
-  const others = form?.title
-    ? form.holders.filter((row) => row.title === form.title && row.member.id !== id)
-    : [];
+  // A department has several members: nobody gives way to another one.
+  const others =
+    form?.title && !isDepartmentMember(form.title)
+      ? form.holders.filter((row) => row.title === form.title && row.member.id !== id)
+      : [];
 
   const toRoot = form?.access === "root" && before?.access !== "root";
 
@@ -132,7 +134,7 @@ export function MemberEditor({
         const result = await runOp("positions.set", {
           member: id,
           title: POSITION_CODES[form.title as PositionTitle],
-          keep_others: form.together,
+          keep_others: form.together || isDepartmentMember(form.title),
         });
         if (!result.ok) return result.message;
       }

@@ -6,7 +6,7 @@ import { FieldPair } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { type Officers, orgChanges, orgForm, readOfficers } from "@/lib/members/org-chart";
-import { DEPARTMENT_HEADS, type PositionTitle } from "@/lib/members/positions";
+import { DEPARTMENT_HEADS, membersOf, type PositionTitle } from "@/lib/members/positions";
 import { runOp } from "@/lib/ops/client";
 
 /** The whole chart of the generation in office: who holds each position (positions.*). */
@@ -56,7 +56,12 @@ export function OrgChartEditor({
         {people("회장")}
         {people("부회장")}
       </FieldPair>
-      {DEPARTMENT_HEADS.map(people)}
+      {DEPARTMENT_HEADS.map((head) => (
+        <FieldPair key={head}>
+          {people(head)}
+          {people(membersOf(head))}
+        </FieldPair>
+      ))}
     </EditorPeek>
   );
 }

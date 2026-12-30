@@ -10,16 +10,17 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = "ku.deepintodeep@gmail.com";
-const EFFECTIVE_DATE = "2026년 11월 12일";
+const EFFECTIVE_DATE = "2026년 12월 31일";
 
 const sections: { title: string; body?: string; items?: string[] }[] = [
   {
     title: "1. 수집하는 정보",
     items: [
       "Google 또는 GitHub로 로그인할 때: 해당 계정의 이메일 주소, 이름, 프로필 사진 주소, 계정 식별자",
-      "AIKU 아이디로 가입할 때: 아이디와 비밀번호. 비밀번호는 암호화되어 저장되며 운영진도 볼 수 없습니다.",
+      "AIKU 아이디로 가입할 때: 아이디와 비밀번호. 비밀번호는 암호화되어 저장되며 운영자도 볼 수 없습니다.",
       "학회원 본인 확인을 할 때: 이름, 가입 기수, 학번. 입력한 학번은 명단과 대조하는 데만 쓰이고 홈페이지에 저장되지 않습니다. 대조용 명단에는 학번을 되돌릴 수 없게 변환한 값만 들어 있습니다.",
-      "학회원 명단: 이름, 학과, 기수, 등급, 회장·부회장 직책. 이 정보는 Members 페이지에 공개됩니다.",
+      "학회원 명단: 이름, 학과, 기수, 등급, 직책(회장, 부회장, 각 부서장), 홈페이지 루트 권한 보유 여부. 이 정보는 Members 페이지에 공개됩니다.",
+      "부서별 부원 구성: 공개되지 않으며 운영자만 조회할 수 있습니다.",
     ],
   },
   {
@@ -32,7 +33,7 @@ const sections: { title: string; body?: string; items?: string[] }[] = [
   },
   {
     title: "3. 보관 기간",
-    body: "계정 정보는 계정을 삭제하거나 삭제를 요청할 때까지 보관합니다. 본인 확인에 실패한 가입 요청은 운영진이 승인하거나 거절하면 삭제됩니다.",
+    body: "계정 정보는 계정을 삭제하거나 삭제를 요청할 때까지 보관합니다. 본인 확인에 실패한 가입 요청은 운영자가 승인하거나 거절하면 삭제됩니다.",
   },
   {
     title: "4. 제3자 제공과 처리 위탁",
@@ -40,6 +41,7 @@ const sections: { title: string; body?: string; items?: string[] }[] = [
     items: [
       "Supabase: 데이터베이스와 로그인 처리",
       "Vercel: 홈페이지 호스팅",
+      "Cloudflare R2: 업로드한 프로필 사진과 발표 자료 등 파일 보관",
       "Google, GitHub: 해당 계정으로 로그인하기를 선택한 경우의 본인 인증",
     ],
   },
@@ -55,7 +57,7 @@ export default function PrivacyPage() {
       <PageHero
         eyebrow="Privacy"
         title="개인정보처리방침"
-        lead="AIKU 홈페이지가 어떤 정보를 수집하고 이용하는 방법을 안내합니다."
+        lead="AIKU 홈페이지가 어떤 정보를 수집하고 어떻게 이용하는지 안내합니다."
       />
       <Section>
         <div className="site-container">
