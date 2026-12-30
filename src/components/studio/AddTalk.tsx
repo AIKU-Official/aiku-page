@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { answerOf } from "@/lib/result";
 import { talksOpen } from "@/lib/studio/session-page";
 import type { ProgramSession } from "@/lib/studio/types";
 
@@ -48,11 +49,11 @@ export function AddTalk({
   const add = async () => {
     setAdding(true);
     setError(null);
-    const result = await addMyTalk({
-      accessToken: await currentAccessToken(),
-      sessionId: session.id,
-      trackId: into,
-    });
+    const result = await answerOf(
+      currentAccessToken().then((accessToken) =>
+        addMyTalk({ accessToken, sessionId: session.id, trackId: into }),
+      ),
+    );
     setAdding(false);
     if (result.ok) {
       onAdded(result.data.talks.find((talk) => talk.mine)?.id ?? null);

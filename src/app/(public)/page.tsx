@@ -11,13 +11,21 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { NewsRepository } from "@/lib/news/repository";
 import { RecruitmentRepository } from "@/lib/recruitment/repository";
-import { contactChannels, siteDescription, siteName, siteOrigin } from "@/lib/site";
+import {
+  contactChannels,
+  siteDescription,
+  siteName,
+  siteOgDescription,
+  siteOpenGraph,
+  siteOrigin,
+} from "@/lib/site";
 
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: { ...siteOpenGraph, description: siteOgDescription },
 };
 
 /** Who AIKU is, for search engines: its name, address, logo and channels. */

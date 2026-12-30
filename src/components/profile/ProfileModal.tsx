@@ -7,6 +7,7 @@ import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Loading } from "@/components/ui/Loading";
 import type { ProfilePage } from "@/lib/profile/repository";
+import { answerOf } from "@/lib/result";
 
 import { ProfileContent } from "./ProfileContent";
 
@@ -33,7 +34,7 @@ export function ProfileModal({
 
   useEffect(() => {
     let cancelled = false;
-    void getProfileForViewer(memberId).then((result) => {
+    void answerOf(getProfileForViewer(memberId)).then((result) => {
       if (cancelled) return;
       setState(
         result.ok

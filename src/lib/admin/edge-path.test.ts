@@ -10,6 +10,7 @@ const col = (name: string, references?: string): SchemaColumn => ({
   format: "uuid",
   required: false,
   hasDefault: false,
+  nullable: true,
   primaryKey: name === "id",
   references: references
     ? { table: references.split(".")[0], column: references.split(".")[1] }

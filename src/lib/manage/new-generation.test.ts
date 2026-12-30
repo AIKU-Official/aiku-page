@@ -14,6 +14,13 @@ describe("adding the next generation", () => {
     expect(comesWithGeneration(plan)).toBe("");
   });
 
+  it("counts who becomes 시니어, where the database says it", () => {
+    expect(comesWithGeneration({ ...plan, promoted_to_senior: [] })).toBe("");
+    expect(comesWithGeneration({ ...plan, promoted_to_senior: [{ name: "홍길동" }] })).toBe(
+      "1명이 시니어가 됩니다.",
+    );
+  });
+
   it("names who becomes OB, and the day the rights change hands while it is to come", () => {
     const text = comesWithGeneration({
       ...plan,

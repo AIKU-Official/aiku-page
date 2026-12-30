@@ -36,34 +36,50 @@ export function rangeLabel(start: string, count = TIMELINE_DAYS): string {
 /** The id of a session's row on its program page, "session-2026-11-19", for direct links. */
 export const sessionAnchor = (iso: string) => `session-${iso}`;
 
+/** Whether the last day of a session, or of any entry of the calendar, is behind `today`. */
+export const isOver = (entry: { date: string; until: string | null }, today: string) =>
+  (entry.until ?? entry.date) < today;
+
+type HeldSession = { date: string; until: string | null; number: number | null };
+
+/** The order sessions are held in, for a sort: by day, and by number where a day has two. */
+export const asHeld = (a: HeldSession, b: HeldSession) =>
+  a.date.localeCompare(b.date) || (a.number ?? 0) - (b.number ?? 0);
+
+/**
+ * Where a program stands: its next session, null when none is planned, and the one to
+ * turn to, which is then its last.
+ */
+export function standing<T extends HeldSession>(
+  sessions: readonly T[],
+  today: string,
+): { next: T | null; target: T | null } {
+  const held = sessions.toSorted(asHeld);
+  const next = held.find((session) => !isOver(session, today)) ?? null;
+  return { next, target: next ?? held.at(-1) ?? null };
+}
+
 /**
  * The sessions of one season that have come up so far: every one whose day is
  * over, and the next. The one after that comes up at the midnight that ends the
  * next one's day.
  */
-export function sessionsSoFar<T extends { date: string; until: string | null }>(
-  sessions: T[],
-  today: string,
-): T[] {
-  const over = (session: T) => (session.until ?? session.date) < today;
-  const next = sessions
-    .filter((session) => !over(session))
-    .reduce<T | null>((a, b) => (a && a.date <= b.date ? a : b), null);
-  return sessions.filter((session) => over(session) || session === next);
+export function sessionsSoFar<T extends HeldSession>(sessions: T[], today: string): T[] {
+  const { next } = standing(sessions, today);
+  return sessions.filter((session) => isOver(session, today) || session === next);
 }
 
-/** A program's newest run, from the days and seasons of all its sessions; a smaller `seasonOrder` is newer. */
-export function newestRun(
-  sessions: readonly { date: string; season: string; seasonOrder: number }[],
+/** A program's run as its page opens on it: of the season its next session is in, else its last. */
+export function currentRun(
+  sessions: readonly (HeldSession & { season: string })[],
   today: string,
 ): ProgramRun {
-  const [newest] = sessions.toSorted((a, b) => a.seasonOrder - b.seasonOrder);
-  const run = sessions.filter((session) => session.season === newest?.season);
-  const [next] = run
-    .map((session) => session.date)
-    .filter((date) => date >= today)
-    .sort();
-  return { season: newest?.season ?? null, sessions: run.length, next: next ?? null };
+  const { next, target } = standing(sessions, today);
+  return {
+    season: target?.season ?? null,
+    sessions: sessions.filter((session) => session.season === target?.season).length,
+    next: next?.date ?? null,
+  };
 }
 
 /**

@@ -16,8 +16,8 @@ import {
   lanesFor,
 } from "@/lib/studio/dashboard-calendar";
 import type { SeasonDays } from "@/lib/seasons/types";
-import { isOver } from "@/lib/studio/program-page";
 import { programOfKind, type ProgramSlug } from "@/lib/studio/programs";
+import { isOver } from "@/lib/studio/timeline";
 import type { StudioEvent } from "@/lib/studio/types";
 import { dayDistance } from "@/lib/time/days";
 

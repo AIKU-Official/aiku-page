@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { SessionKind } from "@/lib/activity/calendar";
+import { type SessionKind, standsAlone } from "@/lib/activity/calendar";
 import { AIKUTHON_KINDS, toAikuthonKind } from "@/lib/aikuthons/kinds";
 import { Repository } from "@/lib/supabase/repository";
 
@@ -35,9 +35,8 @@ export class EventRepository extends Repository {
         .lte("starts_on", until),
       this.db.from("session_kinds").select("code, label").eq("program", "aikuthon"),
     ]);
-    // After-parties belong to the Seminar before them; they are not their own event.
     const sessions = this.rows(sessionRows).filter(
-      (row) => row.kind !== "afterparty" && !hidden.has(row.kind),
+      (row) => standsAlone(row.kind) && !hidden.has(row.kind),
     );
     const names = new Map(this.rows(kindRows).map((row) => [row.code, row.label]));
     return [
@@ -76,6 +75,9 @@ export class EventRepository extends Repository {
             season: row.seasons.name,
           };
         }),
-    ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko"));
+    ].sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko", { numeric: true }),
+    );
   }
 }

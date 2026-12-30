@@ -4,9 +4,16 @@ import { FieldPair, textFields } from "@/components/edit/EditFields";
 import { EditorPeek } from "@/components/edit/EditorPeek";
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { useOperations } from "@/components/edit/use-operations";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/fields";
+import { Loading } from "@/components/ui/Loading";
 import type { EditableSession, KindRow } from "@/lib/studio/session-edits";
-import { goesWithSessions, type NewSession, type SessionsRemoval } from "@/lib/studio/session-form";
+import {
+  goesWithSessions,
+  type NewSession,
+  type SessionsRemoval,
+  WEEKS,
+} from "@/lib/studio/session-form";
 import { formatDay } from "@/lib/time/days";
 import { objectParticle } from "@/lib/ui/korean";
 
@@ -33,11 +40,8 @@ export function SessionEditor({
   onSaved: (change: { season?: string; removed?: boolean }) => Promise<void>;
   onClose: () => void;
 }) {
-  const { form, set, kinds, numbered, label, places, moved, save } = useSessionForm(
-    session,
-    start,
-    onSaved,
-  );
+  const { form, set, kinds, kindsProblem, numbered, label, places, unread, moved, save } =
+    useSessionForm(session, start, onSaved);
   const { removal } = useOperations(() => onSaved({ removed: true }));
   const { kind, weeks, people, following } = form;
   const text = textFields(form, set);
@@ -63,6 +67,7 @@ export function SessionEditor({
         <KindField
           // A kind is changed only among those without numbers: a numbered session belongs to its run.
           kinds={kinds.filter((row) => !session || !row.numbered)}
+          problem={kindsProblem}
           value={kind}
           onChange={(code) => set({ kind: code })}
         />
@@ -86,6 +91,11 @@ export function SessionEditor({
           </FieldPair>
         </>
       ) : null}
+      {unread?.problem ? (
+        <ErrorNotice>발표자를 불러오지 못했습니다. {unread.problem}</ErrorNotice>
+      ) : unread ? (
+        <Loading className="text-small">발표자를 불러오는 중입니다…</Loading>
+      ) : null}
       {places.map((place) => (
         <PeopleInput
           key={place}
@@ -101,14 +111,14 @@ export function SessionEditor({
           <CheckboxField
             label="매주 여러 회차 일괄 추가"
             checked={weeks !== null}
-            onChange={(event) => set({ weeks: event.target.checked ? "2" : null })}
+            onChange={(event) => set({ weeks: event.target.checked ? String(WEEKS.min) : null })}
           />
           {weeks !== null ? (
             <TextField
               label="추가할 회차 수"
               type="number"
-              min={2}
-              max={52}
+              min={WEEKS.min}
+              max={WEEKS.max}
               inputMode="numeric"
               value={weeks}
               onChange={(event) => set({ weeks: event.target.value })}
@@ -127,17 +137,20 @@ export function SessionEditor({
   );
 }
 
-/** The kinds of entry, by the program each belongs to. */
+/** The kinds of entry, by the program each belongs to; with a `problem`, why they are not there. */
 function KindField({
   kinds,
+  problem,
   value,
   onChange,
 }: {
   kinds: KindRow[];
+  problem: string | null;
   value: string;
   onChange: (code: string) => void;
 }) {
   const groups = [...new Set(kinds.map((row) => row.program_name))];
+  if (problem) return <ErrorNotice>종류를 불러오지 못했습니다. {problem}</ErrorNotice>;
   return (
     <SelectField
       label="종류"

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addAikuthon,
+  addedAikuthon,
   aikuthonForm,
   aikuthonProblem,
   goesWithAikuthon,
@@ -84,6 +85,17 @@ describe("an AIKUTHON being edited", () => {
     });
     expect(setAikuthonPeople("b", empty, form)).toEqual([
       { name: "aikuthons.organizers_set", args: { aikuthon: "b", members: ["m1"] } },
+    ]);
+  });
+
+  it("leaves a new one's people to be saved when only its fields were", () => {
+    const empty = newAikuthon("2027-05-01");
+    const form = { ...empty, edition: "6", venue: "백주년기념관", organizers: before.organizers };
+    const saved = addedAikuthon(empty, form);
+    expect(updateAikuthon("b", saved, form)).toEqual([]);
+    expect(setAikuthonPeople("b", saved, form)).toHaveLength(1);
+    expect(updateAikuthon("b", saved, { ...form, venue: "" })).toEqual([
+      { name: "aikuthons.update", args: { aikuthon: "b", venue: "" } },
     ]);
   });
 

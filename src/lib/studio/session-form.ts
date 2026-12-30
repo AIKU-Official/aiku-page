@@ -46,7 +46,17 @@ export const sessionForm = (session: EditableSession | null, start: NewSession):
   following: false,
 });
 
-/** Why a form cannot be saved yet, or null. `numbered` as its kind is; `isNew` for one to be added. */
+/** How many weekly sessions are added at once, as sessions.add takes them. */
+export const WEEKS = { min: 2, max: 52 };
+
+/** Whether what was typed is a whole number, from `min` to `max`. */
+const isWhole = (typed: string, min: number, max = Infinity) =>
+  Number.isInteger(Number(typed)) && Number(typed) >= min && Number(typed) <= max;
+
+/**
+ * Why a form cannot be saved yet, or null. `numbered` as its kind is; `isNew` for one to be
+ * added, which takes the next number where none is given.
+ */
 export function sessionProblem(
   { kind, title, number, date, until, weeks }: SessionForm,
   { numbered, isNew }: { numbered: boolean; isNew: boolean },
@@ -54,8 +64,10 @@ export function sessionProblem(
   if (!kind) return "종류를 선택해 주세요.";
   if (!numbered && !title.trim()) return "이름을 입력해 주세요.";
   if (!date) return "날짜를 선택해 주세요.";
-  if (numbered && !isNew && !(Number(number) >= 1)) return "회차를 1 이상으로 입력해 주세요.";
-  if (weeks !== null && !(Number(weeks) >= 2)) return "추가할 회차 수를 2 이상으로 입력해 주세요.";
+  if (numbered && !(isNew && !number.trim()) && !isWhole(number, 1))
+    return "회차는 1 이상의 정수로 입력해 주세요.";
+  if (weeks !== null && !isWhole(weeks, WEEKS.min, WEEKS.max))
+    return `추가할 회차 수는 ${WEEKS.min}에서 ${WEEKS.max} 사이의 정수로 입력해 주세요.`;
   if (!numbered && until && until <= date)
     return "종료일은 시작일 이후여야 합니다. 하루 일정인 경우 종료일을 생략해 주세요.";
   return null;
@@ -190,10 +202,26 @@ export function goesWithSessions({ with_them }: SessionsRemoval): string {
 /** The places of a session's presenters: its run's tracks, or the one place of a run without them. */
 export const placesOf = (tracks: readonly string[]) => (tracks.length ? tracks : [NO_TRACK]);
 
-/** Why a schedule cannot be saved yet, or null. */
-export function scheduleProblem(rows: readonly DraftRow[]): string | null {
+/** Why a schedule cannot be saved yet over the one `stored`, or null. */
+export function scheduleProblem(
+  stored: Schedule,
+  rows: readonly DraftRow[],
+  tracks: readonly string[],
+): string | null {
   const undated = rows.find((row) => !row.gone && !row.date);
-  return undated ? `${undated.number}회의 날짜를 선택해 주세요.` : null;
+  if (undated) return `${undated.number}회의 날짜를 선택해 주세요.`;
+  // A track goes once nobody presents in it: its talks would have no place left.
+  const kept = new Set(tracks.map((track) => track.toLowerCase()));
+  const held = stored.tracks.filter(
+    (track) =>
+      !kept.has(track.toLowerCase()) &&
+      stored.rows.some(
+        (row) => row.track === track && (row.speakers?.length || row.guests?.length),
+      ),
+  );
+  return held.length
+    ? `발표자가 있는 트랙은 제거할 수 없습니다: ${held.join(", ")}. 트랙을 다시 추가하고 발표자를 먼저 변경해 저장해 주세요.`
+    : null;
 }
 
 export function scheduleSteps(

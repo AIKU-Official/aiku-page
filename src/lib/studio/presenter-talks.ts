@@ -40,7 +40,7 @@ export class PresenterTalks {
   /**
    * Adds a talk of theirs to the session, empty, for them to fill in; in a run with
    * tracks, in the track they chose (the database holds every such talk to one of its
-   * run's tracks).
+   * run's tracks). Asked again after the answer was lost, it adds no second one.
    */
   async add(sessionId: string, trackId: string | null): Promise<ProgramSession> {
     const session = await this.writable(sessionId);
@@ -51,7 +51,9 @@ export class PresenterTalks {
     if (session.tracks.length && (!track || !session.tracks.includes(track))) {
       throw new ActionError("발표할 트랙을 선택해 주세요.");
     }
-    await this.talks.add(session.id, track, this.presenter);
+    if (!(await this.talks.givenIn(session.id, this.presenter.id))) {
+      await this.talks.add(session.id, track, this.presenter);
+    }
     return this.asItStands(session);
   }
 
@@ -90,6 +92,8 @@ export class PresenterTalks {
     if (!isObjectKeyOf(path, "talks", talkId) || fileExtension(path) !== ".pdf") {
       throw new ActionError("발표자료를 다시 업로드해 주세요.");
     }
+    // Sent again: the file is listed already, and is not a second one to throw away.
+    if (talk.files.some((file) => file.path === path)) return this.asItStands(session);
     if (talk.files.length) {
       await removeObjects([path]);
       throw new ActionError(ONE_TALK_FILE);
@@ -110,13 +114,14 @@ export class PresenterTalks {
     return this.asItStands(session);
   }
 
-  /** Removes one file of a talk they give. */
-  async removeFile(fileId: string): Promise<ProgramSession> {
-    const file = await this.talks.file(fileId);
-    if (!file) throw new ActionError("이미 삭제된 파일입니다.");
-    const { session } = await this.own(file.talkId);
-    await this.talks.removeFile(fileId);
-    await removeObjects([file.path]);
+  /** Removes one file of a talk they give; one that is gone already, asked again, is no error. */
+  async removeFile(talkId: string, fileId: string): Promise<ProgramSession> {
+    const { talk, session } = await this.own(talkId);
+    const file = talk.files.find((row) => row.id === fileId);
+    if (file) {
+      await this.talks.removeFile(file.id);
+      await removeObjects([file.path]);
+    }
     return this.asItStands(session);
   }
 

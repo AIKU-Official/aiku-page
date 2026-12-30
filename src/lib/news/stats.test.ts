@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chosenNames, hashForView, toggleChosen, viewFromHash } from "./filter";
+import { chosenNames, hashForView, offeredOf, toggleChosen, viewFromHash } from "./filter";
 import { openYearFrom, seriesOf, venuesOf, yearsOf } from "./stats";
 
 const paper = (venueName: string | null, date: string | null) => ({ venueName, date });
@@ -50,6 +50,10 @@ describe("the filter's choices", () => {
     expect(without).toEqual(["CVPR", null, "ICLR"]);
     expect(chosenNames(without)).toEqual(["CVPR", "ICLR"]);
     expect(toggleChosen(without, "RSS")).toEqual(["CVPR", "RSS", "ICLR"]);
+  });
+
+  it("fall away once they are offered no more, the others in their places", () => {
+    expect(offeredOf(["CVPR", null, "ICLR"], ["ICLR", "RSS"])).toEqual([null, null, "ICLR"]);
   });
 
   it("go into the address with the page and come back, without what is not offered", () => {

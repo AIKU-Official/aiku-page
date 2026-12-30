@@ -29,6 +29,9 @@ export type SessionKind =
   | "holiday"
   | "notice";
 
+/** Whether a kind's entries stand on the calendar by themselves: a 뒤풀이 is a remark on its session (비고) instead. */
+export const standsAlone = (kind: string) => kind !== "afterparty";
+
 export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
   present: "출석",
   excused_late: "인정 지각",

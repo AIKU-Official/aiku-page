@@ -13,8 +13,7 @@ export const TALK_KEYWORD_LIMITS = { max: TALK_LIMITS.keywords, length: TALK_LIM
 /**
  * What the presenter has typed in their talk's form and not saved: its title
  * and keywords, the saved slides they took down (`drop`) and the new one
- * picked (`added`), which goes up on 저장. Kept when the form is closed unsaved,
- * so opening it again picks up there.
+ * picked (`added`), which goes up on 저장.
  */
 export type TalkDraft = {
   talkId: string;
@@ -31,6 +30,35 @@ export const talkDraft = (talk: Pick<ProgramTalk, "id" | "title" | "keywords">):
   drop: [],
   added: [],
 });
+
+/** What is stored of a talk, and what the form shows of it. */
+type SavedTalk = Pick<ProgramTalk, "id" | "title" | "keywords" | "files">;
+
+/** A draft kept while its form is closed, with the talk as it was when it was typed. */
+export type KeptDraft = { draft: TalkDraft; over: string };
+
+/** All a talk holds, as one string: it is another once anyone has changed the talk. */
+const contents = ({ title, keywords, files }: SavedTalk) =>
+  JSON.stringify([title, keywords, files.map((file) => file.id)]);
+
+/** What to keep of a form that is closed: null when it says nothing the talk does not. */
+export function keepDraft(draft: TalkDraft, talk: SavedTalk): KeptDraft | null {
+  const { title, keywords, drop, added } = draft;
+  const same =
+    title === talk.title &&
+    !keywords.typing &&
+    keywords.keywords.join("\n") === talk.keywords.join("\n") &&
+    !drop.length &&
+    !added.length;
+  return same ? null : { draft, over: contents(talk) };
+}
+
+/**
+ * What the form opens with: what was typed before, unless the talk has changed since
+ * (saved from another tab, or by whoever runs the program), and else the talk itself.
+ */
+export const reopenedDraft = (kept: KeptDraft | null, talk: SavedTalk): TalkDraft =>
+  kept?.draft.talkId === talk.id && kept.over === contents(talk) ? kept.draft : talkDraft(talk);
 
 export type RequiredField = "title" | "keywords" | "files";
 const REQUIRED_LABELS: Record<RequiredField, string> = {

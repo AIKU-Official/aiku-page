@@ -13,9 +13,9 @@ import { KeywordInput } from "@/components/ui/KeywordInput";
 import { ONE_TALK_FILE, TALK_LIMITS } from "@/lib/studio/session-page";
 import {
   emptyFieldsNotice,
+  type KeptDraft,
   type RequiredField,
   TALK_KEYWORD_LIMITS,
-  type TalkDraft,
 } from "@/lib/studio/talk-draft";
 import type { ProgramSession, ProgramTalk } from "@/lib/studio/types";
 import { formatDay } from "@/lib/time/days";
@@ -26,14 +26,14 @@ import { useTalkForm } from "./use-talk-form";
  * The presenter's form over any page that lists sessions (a session's own
  * page, the schedule): `openForm` with one of the member's own talks opens it,
  * `form` is rendered at the end of the page. What was typed and not saved is
- * there again when the same talk is reopened.
+ * there again when the same talk is reopened, unless the talk has changed since.
  */
 export function useTalkUpload(
   sessions: ProgramSession[],
   onChange: (session: ProgramSession) => void,
 ): { openForm: (talkId: string | null) => void; form: ReactNode } {
   const [editing, setEditing] = useState<string | null>(null);
-  const [stash, setStash] = useState<TalkDraft | null>(null);
+  const [stash, setStash] = useState<KeptDraft | null>(null);
   const session = sessions.find((row) => row.talks.some((talk) => talk.id === editing));
   const talk = session?.talks.find((row) => row.mine && row.id === editing);
   return {
@@ -44,7 +44,7 @@ export function useTalkUpload(
           key={talk.id}
           session={session}
           talk={talk}
-          stash={stash?.talkId === talk.id ? stash : null}
+          stash={stash}
           onStash={setStash}
           onChange={onChange}
           onClose={() => setEditing(null)}
@@ -84,8 +84,8 @@ function TalkUpload({
 }: {
   session: ProgramSession;
   talk: ProgramTalk;
-  stash: TalkDraft | null;
-  onStash: (draft: TalkDraft | null) => void;
+  stash: KeptDraft | null;
+  onStash: (kept: KeptDraft | null) => void;
   onChange: (session: ProgramSession) => void;
   onClose: () => void;
 }) {
@@ -105,7 +105,7 @@ function TalkUpload({
     reset,
   } = useTalkForm({ talk, stash, onStash, onChange });
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const busy = task !== null;
+  const busy = task !== null || closing;
   const heading = talk.files.length ? "발표 수정" : "발표 업로드";
 
   const fieldError = (field: RequiredField, message: string) =>
@@ -122,6 +122,8 @@ function TalkUpload({
       width="max-w-[640px]"
       alarm={alarm}
       closing={closing}
+      // While slides go up the panel stays, as every editor's does: what goes wrong is said in it.
+      hold={() => task !== null}
       className="p-8 max-sm:p-5"
     >
       <form

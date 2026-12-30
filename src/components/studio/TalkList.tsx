@@ -84,8 +84,9 @@ function TalkItem({
   const speakers = !talk.speakers.length ? null : opened ? (
     // Opened, each name has the member's tags beside it: title, grade, generation.
     <span className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-      {talk.speakers.map((speaker) => (
-        <span key={speaker.name} className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      {talk.speakers.map((speaker, index) => (
+        // Two presenters may share a name.
+        <span key={index} className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <PersonName person={speaker} />
           {speaker.member ? (
             <>

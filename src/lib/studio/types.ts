@@ -91,7 +91,7 @@ export type Todo = {
   | /** A session or event of the coming seven days. */ { type: "session" }
 );
 
-/** A program's newest run: its season (null when it has none yet), sessions and the next one's date. */
+/** The run a program's page opens on: its season (null when it has none yet), sessions and the next one's date. */
 export type ProgramRun = { season: string | null; sessions: number; next: string | null };
 
 /** What the Dashboard opens with, for one member. */
@@ -105,8 +105,8 @@ export type StudioHome = {
   /** The programs this member's Dashboard shows (a junior or a senior sees only their own Momentum). */
   programs: ProgramSlug[];
   /**
-   * Each of those programs in its newest season with sessions, the one its page
-   * opens on (Momentum runs in the breaks, so not always today's season).
+   * Each of those programs in the season its page opens on, that of its next session or
+   * else its last (Momentum runs in the breaks, so not always today's season).
    */
   runs: Partial<Record<ProgramSlug, ProgramRun>>;
   /** Projects of the current season. */

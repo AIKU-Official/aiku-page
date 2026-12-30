@@ -4,6 +4,8 @@ import {
   type MemberForm,
   memberProblem,
   memberSteps,
+  type PositionChoice,
+  positionsOf,
   removalText,
   replacedBy,
 } from "./member-edits";
@@ -14,9 +16,13 @@ const before: MemberForm = {
   department: "컴퓨터학과",
   grade: "junior",
   pinned: false,
-  title: "부회장",
-  together: false,
+  positions: [{ title: "부회장", together: false }],
 };
+/** The form with these positions. */
+const holding = (...titles: PositionChoice["title"][]): MemberForm => ({
+  ...before,
+  positions: titles.map((title) => ({ title, together: false })),
+});
 
 describe("memberSteps", () => {
   it("saves nothing when nothing changed", () => {
@@ -38,19 +44,41 @@ describe("memberSteps", () => {
   });
 
   it("gives the new position before the old one is taken", () => {
-    expect(memberSteps("m", before, { ...before, title: "회장" })).toEqual([
+    expect(memberSteps("m", before, holding("회장"))).toEqual([
       { name: "positions.set", args: { member: "m", title: "president", keep_others: false } },
       { name: "positions.remove", args: { member: "m", title: "vice_president" } },
     ]);
-    expect(memberSteps("m", before, { ...before, title: "" })).toEqual([
+    expect(memberSteps("m", before, holding(""))).toEqual([
       { name: "positions.remove", args: { member: "m", title: "vice_president" } },
     ]);
   });
 
+  it("changes one of several positions and leaves the others", () => {
+    const both = holding("부회장", "기획집행부장");
+    expect(memberSteps("m", both, both)).toEqual([]);
+    expect(memberSteps("m", both, holding("", "기획집행부장"))).toEqual([
+      { name: "positions.remove", args: { member: "m", title: "vice_president" } },
+    ]);
+    expect(memberSteps("m", both, holding("회장", "회장"))).toEqual([
+      { name: "positions.set", args: { member: "m", title: "president", keep_others: false } },
+      { name: "positions.remove", args: { member: "m", title: "vice_president" } },
+      { name: "positions.remove", args: { member: "m", title: "planning_lead" } },
+    ]);
+  });
+
   it("replaces nobody among a department's members", () => {
-    const [step] = memberSteps("m", { ...before, title: "" }, { ...before, title: "기획집행부원" });
+    const [step] = memberSteps("m", holding(""), holding("기획집행부원"));
     expect(step.args).toMatchObject({ title: "planning_member", keep_others: true });
   });
+});
+
+it("has a field for each position held, and an empty one without any", () => {
+  const holders = ["부회장", "기획집행부장"].map((title) => ({
+    title,
+    member: { id: "m", name: "홍길동" },
+  }));
+  expect(positionsOf("m", holders)).toEqual(holding("부회장", "기획집행부장").positions);
+  expect(positionsOf("n", holders)).toEqual(holding("").positions);
 });
 
 it("says who would give way", () => {

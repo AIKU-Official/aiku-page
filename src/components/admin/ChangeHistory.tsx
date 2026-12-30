@@ -17,6 +17,7 @@ import {
   type HistoryPage,
   summarize,
 } from "@/lib/admin/history";
+import { answerOf } from "@/lib/result";
 
 /**
  * The saves from the canvas and the commands, HISTORY_PAGE at a time: when,
@@ -38,11 +39,17 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
   const [pageError, setPageError] = useState<string | null>(null);
   const { page, total, batches } = older ?? first;
 
+  /** Reads the newest page again: what was changed is told there. */
+  const reload = () => {
+    setOlder(null);
+    router.refresh();
+  };
+
   const turnTo = async (wanted: number) => {
     setPageError(null);
     if (wanted > 0) {
       setTurning(true);
-      const result = await getHistoryPage(wanted);
+      const result = await answerOf(getHistoryPage(wanted));
       setTurning(false);
       if (!result.ok) return setPageError(result.message);
       setOlder(result.data);
@@ -56,15 +63,14 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
     setAsking(null);
     setBusy(batch.id);
     setErrors(({ [batch.id]: _, ...rest }) => rest);
-    const result = await revertBatch(batch.id);
+    const result = await answerOf(revertBatch(batch.id));
     setBusy(null);
     if (!result.ok) {
       setErrors((current) => ({ ...current, [batch.id]: result.message }));
       return;
     }
     // The undo is a new change, at the top of the first page.
-    setOlder(null);
-    router.refresh();
+    reload();
   };
 
   return (
@@ -79,7 +85,7 @@ export function ChangeHistory({ first }: { first: HistoryPage }) {
             변경 기록
           </h2>
           <span className="text-small text-muted tabular-nums">{total}건</span>
-          <ClearHistory total={total} />
+          <ClearHistory total={total} onCleared={reload} />
         </div>
         <p className="mt-2 text-small text-muted">
           사이트, 명령, DB에서 변경한 기록입니다. 되돌리면 해당 변경의 모든 행이 이전 상태로

@@ -14,6 +14,7 @@ import {
   type ProfileText,
 } from "@/lib/profile/draft";
 import { MAX_AVATAR_BYTES, type MemberProfile } from "@/lib/profile/profile";
+import { answerOf } from "@/lib/result";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import { putUpload } from "@/lib/storage/keys";
 
@@ -51,11 +52,11 @@ export function useProfileDraft(profile: MemberProfile) {
     }
     setTask("upload");
     setStatus(null);
-    const request = await requestAvatarUpload({
-      accessToken: await currentAccessToken(),
-      name: file.name,
-      size: file.size,
-    });
+    const request = await answerOf(
+      currentAccessToken().then((accessToken) =>
+        requestAvatarUpload({ accessToken, name: file.name, size: file.size }),
+      ),
+    );
     if (!request.ok) {
       setTask(null);
       setStatus({ tone: "error", message: request.message });
@@ -83,10 +84,11 @@ export function useProfileDraft(profile: MemberProfile) {
   const save = async () => {
     setTask("save");
     setStatus(null);
-    const result = await saveMyProfile({
-      ...draftedProfile(draft),
-      accessToken: await currentAccessToken(),
-    });
+    const result = await answerOf(
+      currentAccessToken().then((accessToken) =>
+        saveMyProfile({ ...draftedProfile(draft), accessToken }),
+      ),
+    );
     if (!result.ok) {
       setTask(null);
       setStatus({ tone: "error", message: result.message });

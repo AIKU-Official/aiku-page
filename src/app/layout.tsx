@@ -6,8 +6,8 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { publicEnv } from "@/lib/env.public";
 import {
   siteName,
-  siteOgDescription,
   siteDescription,
+  siteOpenGraph,
   siteOrigin,
   siteTitle,
   themeColor,
@@ -25,13 +25,7 @@ export const metadata: Metadata = {
   description: siteDescription,
   // Icons are the app/ files favicon.ico (16, 32, 48), icon.png (192) and
   // apple-icon.png (180), which Next.js links itself.
-  openGraph: {
-    type: "website",
-    siteName,
-    title: siteTitle,
-    description: siteOgDescription,
-    images: [{ url: "/assets/aiku-symbol-square.png", width: 512, height: 512 }],
-  },
+  openGraph: siteOpenGraph,
 };
 
 export const viewport: Viewport = {

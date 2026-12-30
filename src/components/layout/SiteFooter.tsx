@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { AikuLogo } from "@/components/layout/AikuLogo";
 import { CopyrightYear } from "@/components/layout/CopyrightYear";
 import { footerLinkClassName, FooterPages } from "@/components/layout/FooterPages";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
@@ -14,19 +15,19 @@ const footerChannels = contactChannels.filter((channel) =>
 
 // Logo heights are inline so the logos keep their size even before the
 // stylesheet applies. They shrink with the viewport so all three logos fit on
-// one row on phones, and reach the desktop size (the width/height props) from
-// about 480px up.
+// one row on phones, and reach the desktop size from about 480px up.
 const aikuLogoHeight = "clamp(20px, 5.4vw, 26px)";
 
 // Official affiliation logos, shown as provided by the university (in the dark
 // theme turned over by `logo-reverse`, so they read light on the dark page).
+// `width` and `height` are the file's own.
 const affiliations = [
   {
     name: "고려대학교",
     href: "https://www.korea.ac.kr",
     src: "/assets/globalsymbol_eng2_large.gif",
-    width: 110,
-    height: 36,
+    width: 863,
+    height: 284,
     displayHeight: "clamp(26px, 7.2vw, 36px)",
   },
   {
@@ -34,8 +35,8 @@ const affiliations = [
     href: "https://info.korea.ac.kr",
     src: "/assets/ku-informatics-logo.svg",
     // Slightly taller than the other logo: its small text needs it to match visually.
-    width: 134,
-    height: 40,
+    width: 184,
+    height: 55,
     displayHeight: "clamp(29px, 8vw, 40px)",
   },
 ];
@@ -49,14 +50,7 @@ export async function SiteFooter() {
         <div className="flex items-center justify-between gap-8 max-lg:flex-col max-lg:items-start">
           <div className="flex items-center gap-7 max-sm:gap-3">
             <SiteNavLink href="/" aria-label="AIKU 홈으로 이동" className="shrink-0">
-              <Image
-                src="/assets/aiku-logo-green.png"
-                alt="AIKU"
-                width={84}
-                height={26}
-                style={{ width: "auto", height: aikuLogoHeight }}
-                className="block"
-              />
+              <AikuLogo style={{ width: "auto", height: aikuLogoHeight }} className="block" />
             </SiteNavLink>
             <span aria-hidden="true" className="h-8 w-px shrink-0 bg-line max-sm:h-6" />
             <ul className="flex items-center gap-6 max-sm:gap-3" aria-label="소속">
@@ -73,6 +67,7 @@ export async function SiteFooter() {
                       alt={affiliation.name}
                       width={affiliation.width}
                       height={affiliation.height}
+                      sizes="134px"
                       unoptimized={affiliation.src.endsWith(".svg")}
                       style={{ width: "auto", height: affiliation.displayHeight }}
                       className="block"
@@ -82,7 +77,11 @@ export async function SiteFooter() {
               ))}
             </ul>
           </div>
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="공식 채널">
+          {/* On phones closer together the narrower the screen, so that a member's stay on one line. */}
+          <ul
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:gap-x-[clamp(0.5rem,17vw-54px,1.25rem)]"
+            aria-label="공식 채널"
+          >
             <FooterPages />
             {footerChannels.map((channel) => (
               <li key={channel.label}>

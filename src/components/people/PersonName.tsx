@@ -87,7 +87,7 @@ export function PersonName({ person }: { person: Pick<NamedPerson, "name" | "mem
 /** Names separated by commas, each a PersonName (projects' people, AIKUTHON winners and organizers). */
 export function PersonNames({ people }: { people: NamedPerson[] }) {
   return people.map((person, index) => (
-    <Fragment key={person.name}>
+    <Fragment key={person.member?.id ?? person.name}>
       {index ? ", " : null}
       <PersonName person={person} />
     </Fragment>

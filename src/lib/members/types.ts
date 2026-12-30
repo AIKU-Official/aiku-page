@@ -43,11 +43,6 @@ export type Member = {
   department: string;
   grade: MemberGrade;
   /**
-   * Exempt from the automatic OB rule (generations two or more behind the
-   * newest become OB in the database).
-   */
-  gradePinned: boolean;
-  /**
    * Officer titles for display, such as "8기 회장" (several joined with ", ");
    * empty for members without one. Derived from `member_positions`.
    */

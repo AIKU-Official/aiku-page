@@ -15,8 +15,7 @@ import { StudioGate } from "./StudioGate";
 import { useChangedSessions } from "./use-changed-sessions";
 
 /**
- * One session on its own page: where phones open a session card, and the
- * opened card's expand control leads. Loads in the browser with the member's
+ * One session on its own page, where the opened card's expand control leads. Loads in the browser with the member's
  * session, like the program page.
  */
 export function SessionStandalone({ slug, sessionId }: { slug: ProgramSlug; sessionId: string }) {
@@ -33,7 +32,7 @@ export function SessionStandalone({ slug, sessionId }: { slug: ProgramSlug; sess
 function SessionPage({
   slug,
   loaded,
-  reload: readAgain,
+  reload,
 }: {
   slug: ProgramSlug;
   loaded: ProgramSession;
@@ -43,8 +42,7 @@ function SessionPage({
   const {
     sessions: [session],
     change,
-    reload,
-  } = useChangedSessions([loaded], readAgain);
+  } = useChangedSessions([loaded]);
   const today = useToday();
   // "26-2 Seminar 15회 · AIKU Dashboard"
   usePageTitle(`${sessionName(slug, session)} · AIKU Dashboard`);

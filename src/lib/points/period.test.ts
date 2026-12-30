@@ -29,14 +29,12 @@ describe("periodsOf", () => {
         label: "27-겨울 · 27-1",
         startsOn: "2027-01-01",
         counts: true,
-        countsFrom: "2027-01-01",
       },
       {
         key: "2026-2",
         label: "26-여름 · 26-2",
         startsOn: "2026-07-01",
         counts: false,
-        countsFrom: null,
       },
     ]);
   });

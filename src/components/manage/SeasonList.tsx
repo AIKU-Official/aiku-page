@@ -10,22 +10,21 @@ import { CheckboxField } from "@/components/ui/fields";
 import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
 import { useCan } from "@/lib/ops/client";
-import { seasonsAfter } from "@/lib/seasons/name";
+import { seasonsToAdd } from "@/lib/seasons/name";
 import type { SeasonDays } from "@/lib/seasons/types";
 import { formatDay } from "@/lib/time/days";
 
-/** The seasons there are, newest first, with a "+" that adds the ones that follow. */
+/** The seasons there are, newest first, with a "+" that adds the ones skipped and those that follow. */
 export function SeasonList({ seasons, today }: { seasons: SeasonDays[]; today: string }) {
   const router = useRouter();
   const can = useCan();
   const [open, setOpen] = useState(false);
-  const [newest] = seasons;
   return (
     <>
       <ManageHead
         title="시즌"
         beside={
-          newest && can("seasons:write") ? (
+          seasons.length && can("seasons:write") ? (
             <ManageButton kind="add" label="시즌 추가" onClick={() => setOpen(true)} />
           ) : null
         }
@@ -48,7 +47,7 @@ export function SeasonList({ seasons, today }: { seasons: SeasonDays[]; today: s
       </ul>
       {open ? (
         <NewSeasons
-          names={seasonsAfter(newest.year, newest.term, 4)}
+          names={seasonsToAdd(seasons, 4)}
           onSaved={router.refresh}
           onClose={() => setOpen(false)}
         />
@@ -57,7 +56,7 @@ export function SeasonList({ seasons, today }: { seasons: SeasonDays[]; today: s
   );
 }
 
-/** A year of seasons to choose from: seasons.add. Their days follow from the season itself. */
+/** The seasons to choose from (seasonsToAdd): seasons.add. Their days follow from the season itself. */
 function NewSeasons({
   names,
   onSaved,

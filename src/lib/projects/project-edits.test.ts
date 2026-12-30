@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   addProject,
   newProject,
+  projectFiles,
   projectForm,
   projectProblem,
   removeProjectFiles,
   type StoredProject,
   updateProject,
+  withoutFiles,
 } from "./project-edits";
 
 const stored: StoredProject = {
@@ -51,6 +53,14 @@ describe("a project being edited", () => {
     ]);
   });
 
+  it("compares with a form that was saved, its typed keyword included, as with what was read", () => {
+    const saved = { ...newProject("26-2"), title: "가", tags: { keywords: ["CV"], typing: "NLP" } };
+    expect(updateProject("p", saved, saved)).toEqual([]);
+    expect(updateProject("p", { ...saved, oneLine: "설명" }, { ...saved, title: "나" })).toEqual([
+      { name: "projects.update", args: { project: "p", title: "나", one_line: "" } },
+    ]);
+  });
+
   it("gives a new one what is filled in", () => {
     const form = { ...newProject("26-2"), title: " 새 프로젝트 ", rank: "2" };
     expect(addProject(form)).toEqual({
@@ -65,5 +75,20 @@ describe("a project being edited", () => {
     expect(projectProblem(before, { ...before, leads: [] })).toBe(
       "팀장을 한 명 이상 입력해 주세요.",
     );
+  });
+
+  it("keeps count of the files that went up and of those taken off", () => {
+    const files = {
+      presentation_path: "projects/p/a.pdf",
+      presentation_name: "발표.pdf",
+      image_paths: ["projects/p/1.png", "projects/p/2.png"],
+    };
+    const form = { ...before, ...projectFiles(files) };
+    expect(form).toEqual(projectForm({ ...stored, ...files }));
+    expect(withoutFiles(form, false, ["projects/p/1.png"])).toEqual({
+      slides: form.slides,
+      images: ["projects/p/2.png"],
+    });
+    expect(withoutFiles(form, true, [])).toEqual({ slides: [], images: form.images });
   });
 });

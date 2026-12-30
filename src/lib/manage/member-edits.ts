@@ -7,23 +7,41 @@ import { isDepartmentMember, POSITION_CODES, type PositionTitle } from "@/lib/me
  * roster facts are members.update's, the position positions.*'s. Whether they fit each
  * other is the database's to say (ops.member_conflicts), as for every other way in.
  */
+/** A position in the generation in office, "" for none, and whether whoever holds it now keeps it too. */
+export type PositionChoice = { title: PositionTitle | ""; together: boolean };
+
 export type MemberForm = {
   name: string;
   generation: string;
   department: string;
   grade: string;
   pinned: boolean;
-  /** Their position in the generation in office, "" for none. */
-  title: PositionTitle | "";
-  /** Whoever holds it now keeps it too. */
-  together: boolean;
+  /** Each position they hold in the generation in office, as a rule one, or none alone. */
+  positions: PositionChoice[];
 };
 
 /** Whoever holds each position of the generation in office, as positions.list says. */
 export type Holder = { title: string; member: { id: string; name: string } };
 
+/** The positions `id` holds, for the form: a field for each, and an empty one without any. */
+export function positionsOf(id: string, holders: readonly Holder[]): PositionChoice[] {
+  const held = holders.filter((row) => row.member.id === id);
+  return (held.length ? held : [{ title: "" }]).map((row) => ({
+    title: row.title as PositionChoice["title"],
+    together: false,
+  }));
+}
+
+/** Whether a form has a position. */
+export const hasPosition = (form: MemberForm, title: PositionChoice["title"]) =>
+  form.positions.some((position) => position.title === title);
+
 /** Who would give way to `id` in a position: nobody in a department's 부원, who are several. */
-export const replacedBy = (id: string, title: MemberForm["title"], holders: readonly Holder[]) =>
+export const replacedBy = (
+  id: string,
+  title: PositionChoice["title"],
+  holders: readonly Holder[],
+) =>
   title && !isDepartmentMember(title)
     ? holders.filter((row) => row.title === title && row.member.id !== id)
     : [];
@@ -52,23 +70,22 @@ export function memberSteps(id: string, before: MemberForm, form: MemberForm): S
   const steps: Step[] = Object.keys(change).length
     ? [{ name: "members.update", args: { members: [id], ...change } }]
     : [];
-  if (form.title === before.title) return steps;
-  // The new position first: giving up one's own may take the right to give another.
-  if (form.title) {
+  // The new positions first: giving up one's own may take the right to give another.
+  form.positions.forEach(({ title, together }, index) => {
+    const twice = form.positions.findIndex((position) => position.title === title) < index;
+    if (!title || twice || hasPosition(before, title)) return;
     steps.push({
       name: "positions.set",
       args: {
         member: id,
-        title: POSITION_CODES[form.title],
-        keep_others: form.together || isDepartmentMember(form.title),
+        title: POSITION_CODES[title],
+        keep_others: together || isDepartmentMember(title),
       },
     });
-  }
-  if (before.title) {
-    steps.push({
-      name: "positions.remove",
-      args: { member: id, title: POSITION_CODES[before.title] },
-    });
+  });
+  for (const { title } of before.positions) {
+    if (!title || hasPosition(form, title)) continue;
+    steps.push({ name: "positions.remove", args: { member: id, title: POSITION_CODES[title] } });
   }
   return steps;
 }

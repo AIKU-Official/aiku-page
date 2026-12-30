@@ -10,6 +10,7 @@ import { CheckboxField, SelectField, TextAreaField } from "@/components/ui/field
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import {
   addAikuthon,
+  addedAikuthon,
   aikuthonForm,
   type AikuthonForm,
   aikuthonProblem,
@@ -66,7 +67,7 @@ export function AikuthonEditor({
     () => readAikuthon(event!.id),
   );
   const { removal } = useOperations(onSaved);
-  const saveInParts = useSaveInParts<{ aikuthon: { id: string } }>({
+  const saveInParts = useSaveInParts<{ aikuthon: { id: string } }, AikuthonForm>({
     id: event?.id ?? null,
     idOf: (added) => added.aikuthon.id,
     onSaved,
@@ -74,16 +75,17 @@ export function AikuthonEditor({
 
   const save = async (): Promise<EditOutcome> => {
     if (!form || !before) return NOT_READ;
-    return (
-      aikuthonProblem(form) ??
-      saveInParts({
-        add: addAikuthon(form),
-        steps: (id) => [
-          ...(event ? updateAikuthon(id, before, form) : []),
-          ...setAikuthonPeople(id, before, form),
-        ],
-      })
-    );
+    return saveInParts({
+      before,
+      form,
+      problem: () => aikuthonProblem(form),
+      add: addAikuthon(form),
+      added: addedAikuthon(before, form),
+      steps: (id, saved) => [
+        ...updateAikuthon(id, saved, form),
+        ...setAikuthonPeople(id, saved, form),
+      ],
+    });
   };
 
   return (

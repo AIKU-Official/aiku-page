@@ -67,7 +67,10 @@ export function useScheduleDraft(slug: ProgramSlug, season: string, onSaved: () 
     setError(null);
     const labels = draftKeywords(tracks, TRACK_LIMITS);
     setTracks(keywordDraft(labels));
-    return scheduleProblem(rows) ?? run(scheduleSteps({ season, kind }, stored, rows, labels));
+    return (
+      scheduleProblem(stored, rows, labels) ??
+      run(scheduleSteps({ season, kind }, stored, rows, labels))
+    );
   };
 
   return {

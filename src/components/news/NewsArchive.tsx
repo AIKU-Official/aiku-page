@@ -16,6 +16,7 @@ import {
   chosenNames,
   hashForView,
   type NewsView,
+  offeredOf,
   toggleChosen,
   viewFromHash,
 } from "@/lib/news/filter";
@@ -50,15 +51,10 @@ export function NewsArchive({
   by: keyof typeof NEWS_FILTERS;
 }) {
   const filter = NEWS_FILTERS[by];
-  const options = filter.options(items);
-  const [view, go] = useHashChoice<NewsView>(
-    (hash) =>
-      viewFromHash(
-        hash,
-        options.map((option) => option.value),
-      ),
-    hashForView,
-  );
+  const every = filter.options(items);
+  const options = every.length > 1 ? every : [];
+  const values = options.map((option) => option.value);
+  const [view, go] = useHashChoice<NewsView>((hash) => viewFromHash(hash, values), hashForView);
   const listRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const paper = by === "venue";
@@ -90,7 +86,7 @@ export function NewsArchive({
     );
   }
 
-  const { chosen } = view;
+  const chosen = offeredOf(view.chosen, values);
   const names = chosenNames(chosen);
   const shown = narrowedNews(items, filter, names);
   const pages = Math.ceil(shown.length / PER_PAGE);
@@ -107,7 +103,7 @@ export function NewsArchive({
 
   return (
     <div className="grid gap-10 max-sm:gap-6">
-      {options.length > 1 ? (
+      {options.length ? (
         <div>
           <p className="mb-2.5 text-label text-muted">{filter.label}</p>
           <FilterChips
@@ -140,7 +136,7 @@ export function NewsArchive({
               title={group.year ?? "날짜 미상"}
               count={`${perYear.get(group.year)}${filter.counter}`}
               // With one kind only there is no filter, and so no line above to hold it.
-              action={options.length > 1 || index ? null : add}
+              action={options.length || index ? null : add}
             />
             <NewsList
               items={group.items}

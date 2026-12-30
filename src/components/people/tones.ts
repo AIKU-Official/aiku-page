@@ -1,3 +1,4 @@
+import { highestTitle } from "@/lib/members/positions";
 import type { MemberGrade } from "@/lib/members/types";
 
 // Pastel tag colours. Literal class names so Tailwind can see them.
@@ -39,29 +40,33 @@ export const gradeDotClassName: Record<MemberGrade, string> = {
   ob: "bg-sand-800",
 };
 
-/** The titles worn as a pill are coloured by role: 부회장 silver, 회장 amber. */
+/** The titles worn as a pill are coloured by role: 부회장 silver, 회장 amber, also for one who was both. */
 export function positionToneClassName(position: string): string {
-  return position.includes("부회장")
+  return highestTitle(position) === "부회장"
     ? "bg-silver-100 text-silver-800"
     : "bg-amber-100 text-amber-800";
 }
 
 /** A faint diagonal wash for the cards of officers, like the one on prize-winning projects. */
 export function positionCardClassName(position: string): string | null {
-  if (position.includes("부회장")) {
-    return "border-silver-800/10 bg-linear-to-bl from-silver-100/55 to-surface to-70%";
+  switch (highestTitle(position)) {
+    case "회장":
+      return "border-amber-800/10 bg-linear-to-bl from-amber-100/45 to-surface to-70%";
+    case "부회장":
+      return "border-silver-800/10 bg-linear-to-bl from-silver-100/55 to-surface to-70%";
+    default:
+      return null;
   }
-  if (position.includes("회장")) {
-    return "border-amber-800/10 bg-linear-to-bl from-amber-100/45 to-surface to-70%";
-  }
-  return null;
 }
 
 /** Border of a clickable card on hover and focus: gold or silver for officers, green otherwise. */
 export function cardHoverBorderClassName(position: string): string {
-  if (position.includes("부회장"))
-    return "hover:border-silver-800/45 focus-within:border-silver-800/45";
-  if (position.includes("회장"))
-    return "hover:border-amber-800/40 focus-within:border-amber-800/40";
-  return "hover:border-green-200 focus-within:border-green-200";
+  switch (highestTitle(position)) {
+    case "회장":
+      return "hover:border-amber-800/40 focus-within:border-amber-800/40";
+    case "부회장":
+      return "hover:border-silver-800/45 focus-within:border-silver-800/45";
+    default:
+      return "hover:border-green-200 focus-within:border-green-200";
+  }
 }

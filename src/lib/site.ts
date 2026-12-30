@@ -16,8 +16,15 @@ export const siteName = "AIKU";
 export const siteOrigin = "https://aiku.kr";
 export const siteTitle = "AIKU | 고려대학교 딥러닝 학회";
 export const siteDescription = "고려대학교 딥러닝 학회 AIKU 공식 웹사이트입니다.";
+/** What the preview of a link to the home page says; any other page's says its own description. */
 export const siteOgDescription =
   "지식 공유와 프로젝트를 통해 함께 성장하는 고려대학교 딥러닝 학회 AIKU";
+/** What every link preview has. Its title and description are left to the page's own. */
+export const siteOpenGraph = {
+  type: "website" as const,
+  siteName,
+  images: [{ url: "/assets/aiku-symbol-square.png", width: 512, height: 512 }],
+};
 export const themeColor = "#21D081";
 
 export type NavItem = {

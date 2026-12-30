@@ -85,14 +85,14 @@ export function ProfileContent({
 
   return (
     <div className="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)] gap-14 max-lg:grid-cols-1 max-lg:gap-10">
-      <aside className="grid content-start gap-7">
-        <div className="grid gap-4">
+      <aside className="grid grid-cols-1 content-start gap-7">
+        <div className="grid grid-cols-1 gap-4">
           <Avatar
             name={subject.name}
             src={profile.avatarPath ? storageFileUrl(profile.avatarPath) : null}
             className="size-40 text-[3.25rem] max-sm:size-28 max-sm:text-[2.25rem]"
           />
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <div>
               <h2 className="text-title">{subject.name}</h2>
               {subject.department ? (
@@ -107,7 +107,7 @@ export function ProfileContent({
               <MemberSigns member={subject} />
             </MemberTags>
           </div>
-          <div className="grid gap-1">
+          <div className="grid grid-cols-1 gap-1">
             {profile.headline ? (
               <p className="font-medium whitespace-pre-line text-ink">{profile.headline}</p>
             ) : null}
@@ -132,13 +132,13 @@ export function ProfileContent({
         </div>
 
         {profile.focus.length ? (
-          <div className="grid gap-3 rounded-card bg-surface-soft p-5">
+          <div className="grid grid-cols-1 gap-3 rounded-card bg-surface-soft p-5">
             <SideLabel>Focus</SideLabel>
             <ul className="flex flex-wrap gap-1.5">
               {profile.focus.map((tag) => (
                 <li
                   key={tag}
-                  className="inline-flex min-h-7 items-center rounded-full border border-soft-line bg-surface px-3 text-small text-ink"
+                  className="inline-flex min-h-7 max-w-full items-center rounded-full border border-soft-line bg-surface px-3 text-small text-ink"
                 >
                   {tag}
                 </li>
@@ -148,11 +148,11 @@ export function ProfileContent({
         ) : null}
 
         {profile.skills.length ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <SideLabel>Skills</SideLabel>
-            <dl className="grid gap-4">
+            <dl className="grid grid-cols-1 gap-4">
               {profile.skills.map((skill, index) => (
-                <div key={index} className="grid gap-0.5">
+                <div key={index} className="grid grid-cols-1 gap-0.5">
                   <dt className="text-small text-muted">{skill.label}</dt>
                   <dd className="whitespace-pre-line text-ink">{skill.items}</dd>
                 </div>
@@ -164,7 +164,7 @@ export function ProfileContent({
         <MyActivity memberId={subject.id} name={subject.name} />
       </aside>
 
-      <div className="grid content-start gap-14 max-lg:gap-10">
+      <div className="grid grid-cols-1 content-start gap-14 max-lg:gap-10">
         {profile.bio ? (
           <MainSection title="About">
             <p className="max-w-[68ch] text-lead whitespace-pre-line text-body">{profile.bio}</p>
@@ -177,7 +177,7 @@ export function ProfileContent({
               {profile.interests.map((interest, index) => (
                 <li
                   key={index}
-                  className="grid content-start gap-2 rounded-card bg-surface-soft p-6"
+                  className="grid grid-cols-1 content-start gap-2 rounded-card bg-surface-soft p-6"
                 >
                   <span className="text-label text-green-700 tabular-nums">
                     {String(index + 1).padStart(2, "0")}
@@ -242,7 +242,7 @@ export function ProfileContent({
           <MainSection title="Experience">
             <ul className="divide-y divide-soft-line border-y border-soft-line">
               {profile.experience.map((item, index) => (
-                <li key={index} className="grid gap-1 py-5">
+                <li key={index} className="grid grid-cols-1 gap-1 py-5">
                   {item.period ? (
                     <span className="text-small text-muted">{item.period}</span>
                   ) : null}

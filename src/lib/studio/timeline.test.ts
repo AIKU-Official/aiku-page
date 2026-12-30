@@ -2,7 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, monthEnd, weekStart } from "@/lib/time/days";
 
-import { halfYearStart, newestRun, rangeLabel, sessionsSoFar, timelineDays } from "./timeline";
+import {
+  asHeld,
+  currentRun,
+  halfYearStart,
+  rangeLabel,
+  sessionsSoFar,
+  standing,
+  timelineDays,
+} from "./timeline";
+
+const session = (number: number, date: string, season = "26-2") => ({
+  number,
+  date,
+  until: null,
+  season,
+});
 
 describe("timeline", () => {
   it("starts on the Monday of the week", () => {
@@ -29,10 +44,9 @@ describe("timeline", () => {
   });
 
   it("brings up a season's sessions as far as the next one", () => {
-    const season = ["2026-10-22", "2026-10-15", "2026-10-08", "2026-10-01"].map((date) => ({
-      date,
-      until: null,
-    }));
+    const season = ["2026-10-22", "2026-10-15", "2026-10-08", "2026-10-01"].map((date, index) =>
+      session(4 - index, date),
+    );
     const upTo = (today: string) => sessionsSoFar(season, today).map((session) => session.date);
     // Before the season, its first session alone.
     expect(upTo("2026-09-01")).toEqual(["2026-10-01"]);
@@ -42,19 +56,43 @@ describe("timeline", () => {
     expect(upTo("2026-12-01")).toHaveLength(4);
   });
 
-  it("takes a program's newest season for its run, with the next session in it", () => {
-    const sessions = [
-      { date: "2026-10-01", season: "26-2", seasonOrder: 1 },
-      { date: "2026-07-02", season: "26-2", seasonOrder: 1 },
-      { date: "2026-12-30", season: "26-1", seasonOrder: 2 },
+  it("puts two sessions of one day in the order of their numbers", () => {
+    const [third, second, first] = [
+      session(3, "2026-10-08"),
+      session(2, "2026-10-08"),
+      session(1, "2026-10-01"),
     ];
-    expect(newestRun(sessions, "2026-08-01")).toEqual({
+    const season = [third, second, first];
+    expect(season.toSorted(asHeld)).toEqual([first, second, third]);
+    expect(standing(season, "2026-10-08")).toEqual({ next: second, target: second });
+    expect(sessionsSoFar(season, "2026-10-08")).toEqual([second, first]);
+    expect(standing(season, "2026-10-09")).toEqual({ next: null, target: third });
+  });
+
+  it("takes a program's run from the season of its next session, else of its last", () => {
+    const sessions = [
+      session(1, "2027-03-04", "27-1"),
+      session(2, "2026-10-01"),
+      session(1, "2026-07-02"),
+      session(9, "2026-06-11", "26-1"),
+    ];
+    // A later season is planned already, while this one is still under way.
+    expect(currentRun(sessions, "2026-08-01")).toEqual({
       season: "26-2",
       sessions: 2,
       next: "2026-10-01",
     });
-    expect(newestRun(sessions, "2026-10-02").next).toBeNull();
-    expect(newestRun([], "2026-10-02")).toEqual({ season: null, sessions: 0, next: null });
+    expect(currentRun(sessions, "2026-10-02")).toEqual({
+      season: "27-1",
+      sessions: 1,
+      next: "2027-03-04",
+    });
+    expect(currentRun(sessions.slice(1), "2026-10-02")).toEqual({
+      season: "26-2",
+      sessions: 2,
+      next: null,
+    });
+    expect(currentRun([], "2026-10-02")).toEqual({ season: null, sessions: 0, next: null });
   });
 
   it("starts the calendar with the break before the term", () => {

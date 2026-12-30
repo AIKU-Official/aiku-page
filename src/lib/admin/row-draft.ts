@@ -10,66 +10,85 @@ export type RowDraft = Record<string, string>;
 const toText = (column: SchemaColumn, value: Json | undefined) =>
   column.kind === "json" && value !== null && value !== undefined
     ? JSON.stringify(value, null, 2)
-    : column.kind === "boolean"
-      ? String(Boolean(value))
-      : formatValue(value);
+    : formatValue(value);
 
 export const draftOf = (columns: readonly SchemaColumn[], row: Row): RowDraft =>
   Object.fromEntries(columns.map((column) => [column.name, toText(column, row[column.name])]));
 
-/** Text typed in a field, read back as the column's type. Throws a Korean message when it does not fit. */
+/** What a blank field stands for: no value, or an empty one where a text or a list must have some. */
+const blankOf = ({ kind, nullable }: SchemaColumn): Json => {
+  if (!nullable && kind === "text") return "";
+  return !nullable && kind === "array" ? [] : null;
+};
+
+/**
+ * Text typed in a field, read back as the column's type. Throws a Korean message when it does
+ * not fit.
+ */
 export function parseField(column: SchemaColumn, text: string): Json {
-  const blank = text.trim() === "";
+  if (text.trim() === "") return blankOf(column);
   switch (column.kind) {
     case "boolean":
       return text === "true";
     case "integer":
     case "number": {
-      if (blank) return null;
       const value = Number(text);
       if (Number.isNaN(value)) throw new Error(`${column.name}: 숫자를 입력하세요.`);
       return column.kind === "integer" ? Math.trunc(value) : value;
     }
     case "json":
-      if (blank) return null;
       try {
         return JSON.parse(text) as Json;
       } catch {
         throw new Error(`${column.name}: JSON 형식이 올바르지 않습니다.`);
       }
     case "array":
-      return blank
-        ? []
-        : text
-            .split(",")
-            .map((item) => item.trim())
-            .filter(Boolean);
+      return text
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
     case "text":
       return text;
     default:
-      return blank ? null : text.trim();
+      return text.trim();
   }
 }
 
 /**
- * The columns a draft changes in `row`. A new row leaves untouched blank columns to their
- * defaults. Throws as parseField does.
+ * The columns a draft changes in `row`: a field that reads as it did is left alone, whatever
+ * the column holds, and so a new row leaves the blank ones to their defaults. Throws as
+ * parseField does.
  */
-export function changedColumns(
-  columns: readonly SchemaColumn[],
-  row: Row,
-  draft: RowDraft,
-  isNew: boolean,
-): Row {
+export function changedColumns(columns: readonly SchemaColumn[], row: Row, draft: RowDraft): Row {
   const patch: Row = {};
   for (const column of columns) {
-    const value = parseField(column, draft[column.name] ?? "");
+    const text = draft[column.name] ?? "";
     const before = row[column.name];
-    const unchanged = JSON.stringify(value ?? null) === JSON.stringify(before ?? null);
-    if (unchanged || (isNew && before === undefined && (value === null || value === ""))) continue;
-    patch[column.name] = value;
+    if (text === toText(column, before)) continue;
+    const value = parseField(column, text);
+    if (JSON.stringify(value) !== JSON.stringify(before ?? null)) patch[column.name] = value;
   }
   return patch;
+}
+
+/**
+ * The choices of a true or false column's field. A blank one is there where it means something:
+ * the default of a new row (`value` undefined), or no value where the column may have none.
+ */
+export function booleanChoices(column: SchemaColumn, value: Json | undefined) {
+  const blank =
+    value === undefined && column.hasDefault
+      ? "기본값"
+      : column.nullable
+        ? "없음"
+        : value === undefined
+          ? "선택하세요"
+          : null;
+  return [
+    ...(blank ? [{ value: "", label: blank }] : []),
+    { value: "true", label: "true" },
+    { value: "false", label: "false" },
+  ];
 }
 
 const LONG_TEXT = /markdown|description|bio|summary|one_line|tagline|headline|reason|note/;

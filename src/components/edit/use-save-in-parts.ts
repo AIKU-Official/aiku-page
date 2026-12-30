@@ -13,15 +13,22 @@ type Upload = {
   files: File[];
   /** The argument takes a single file. */
   one?: boolean;
-  /** They are up: the form lets go of them. */
-  onDone: () => void;
+  /** They are up, as the operation answers: the form lets go of them. */
+  onDone: (answer: unknown) => void;
 };
 
-type Parts = {
+type Parts<Form> = {
+  /** What the editor opened with, and what is to be saved. */
+  before: Form;
+  form: Form;
+  /** Why the form cannot be saved over what is `saved` so far (null for a new one); asked first. */
+  problem?: (saved: Form | null) => string | null;
   /** Makes a new one; not run for one that is there. */
   add: Step;
-  /** What is run under its id, as one change; `made` says that `add` has just run. */
-  steps: (id: string, made: boolean) => readonly Step[];
+  /** What `add` keeps of the form, where the rest is the steps'; all of it when not given. */
+  added?: Form;
+  /** What makes `saved` into the form, run under its id as one change. */
+  steps: (id: string, saved: Form) => readonly Step[];
   /** The steps went through; the files are still to go up. */
   onSteps?: () => void;
   uploads?: (id: string) => readonly Upload[];
@@ -31,11 +38,11 @@ type Parts = {
  * How an editor saves something whose parts are kept under its own id (an AIKUTHON's
  * winners, a project's files), which one change cannot do: a new one is made first, then the
  * steps that name it run, then its files go up. When one of these is refused, what was before
- * it is kept, and the next save goes on from there: a new one is not made again, nor a step
- * run twice. `onSaved` reads the page again, once, whenever anything was saved; what was not
- * stays in the form to try again.
+ * it is kept, and the next save goes on from there: a new one is not made again, and the form,
+ * which may have been changed meanwhile, is compared with what is saved by then. `onSaved` reads
+ * the page again, once, whenever anything was saved; what was not stays in the form to try again.
  */
-export function useSaveInParts<Added>({
+export function useSaveInParts<Added, Form>({
   id,
   idOf,
   onSaved,
@@ -47,37 +54,42 @@ export function useSaveInParts<Added>({
   onSaved: () => void | Promise<void>;
 }) {
   const known = useRef(id);
-  const done = useRef(new Set<string>());
-  const saved = useRef(false);
+  // The form as far as it is saved; null while nothing is.
+  const kept = useRef<Form | null>(null);
+  const anything = useRef(false);
   const { save: run } = useOperations((results) => {
     known.current ??= idOf(results[0] as Added);
-    saved.current = true;
+    anything.current = true;
   });
 
-  const runParts = async ({ add, steps, onSteps, uploads }: Parts): Promise<EditOutcome> => {
-    const isNew = known.current === null;
-    const unmade = isNew ? await run([add]) : null;
-    if (unmade) return unmade;
+  const runParts = async (parts: Parts<Form>): Promise<EditOutcome> => {
+    const { before, form, add, added = form, onSteps, uploads } = parts;
+    const problem = parts.problem?.(known.current === null ? null : (kept.current ?? before));
+    if (problem) return problem;
+    if (known.current === null) {
+      const unmade = await run([add]);
+      if (unmade) return unmade;
+      kept.current = added;
+    }
     const own = known.current!;
-    const left = steps(own, isNew).filter((step) => !done.current.has(JSON.stringify(step)));
-    const refused = await run(left);
+    const refused = await run(parts.steps(own, kept.current ?? before));
     if (refused) return refused;
-    for (const step of left) done.current.add(JSON.stringify(step));
+    kept.current = form;
     onSteps?.();
     for (const { step, arg, files, one, onDone } of uploads?.(own) ?? []) {
       if (!files.length) continue;
       const result = await runOpWithFiles(step.name, step.args, arg, files, one);
       if (!result.ok) return result.message;
-      saved.current = true;
-      onDone();
+      anything.current = true;
+      onDone(result.data);
     }
     return null;
   };
 
-  return async (parts: Parts): Promise<EditOutcome> => {
-    saved.current = false;
+  return async (parts: Parts<Form>): Promise<EditOutcome> => {
+    anything.current = false;
     const outcome = await runParts(parts);
-    if (saved.current) await onSaved();
+    if (anything.current) await onSaved();
     return outcome;
   };
 }

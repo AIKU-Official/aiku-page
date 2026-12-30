@@ -1,7 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
@@ -9,10 +7,9 @@ import { runOp } from "@/lib/ops/client";
 import { usePlanned } from "@/lib/ui/use-planned";
 
 /** Forgetting the whole change history, for roots: history.clear, beside the list's name. */
-export function ClearHistory({ total }: { total: number }) {
-  const router = useRouter();
+export function ClearHistory({ total, onCleared }: { total: number; onCleared: () => void }) {
   const { plan, busy, error, ask, run, cancel } = usePlanned<{ count: number; from: string }>(
-    router.refresh,
+    onCleared,
   );
 
   return (

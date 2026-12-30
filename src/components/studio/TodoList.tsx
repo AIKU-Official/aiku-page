@@ -10,6 +10,7 @@ import { UploadIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { RoundButton } from "@/components/ui/RoundButton";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { answerOf } from "@/lib/result";
 import {
   dashboardLabel,
   isNetworking,
@@ -26,9 +27,9 @@ import { dayDistance, formatDay } from "@/lib/time/days";
 const todoKey = (todo: Todo) => `${todo.type}-${todo.type === "slides" ? todo.talk : todo.session}`;
 
 /**
- * What the member has to do now, at the top of the Dashboard: slides for a
- * coming talk of theirs, and the sessions of the coming week. Each has the button that does it: 업로드 opens
- * the presenter's form right here and the list is read again once it saves.
+ * What the member has to do now, at the top of the Dashboard: slides for a coming talk of
+ * theirs, and the sessions of the coming week. Each has the button that does it: 업로드
+ * opens the presenter's form right here and the list is read again once it saves.
  */
 export function TodoList({
   initial,
@@ -49,17 +50,18 @@ export function TodoList({
 
   const { openForm, form } = useTalkUpload(session ? [session] : [], (changed) => {
     setSession(changed);
-    void (async () => {
-      const result = await getMyTodos(await currentAccessToken());
+    void answerOf(currentAccessToken().then(getMyTodos)).then((result) => {
       if (result.ok) setTodos(result.data);
       else setError(result.message);
-    })();
+    });
   });
 
   const upload = async (slug: ProgramSlug, sessionId: string, talk: string) => {
     setOpening(talk);
     setError("");
-    const result = await getProgramSession(await currentAccessToken(), slug, sessionId);
+    const result = await answerOf(
+      currentAccessToken().then((token) => getProgramSession(token, slug, sessionId)),
+    );
     setOpening(null);
     if (!result.ok) return setError(result.message);
     setSession(result.data);

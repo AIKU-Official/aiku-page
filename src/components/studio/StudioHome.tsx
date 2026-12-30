@@ -18,7 +18,7 @@ import { TodoList } from "./TodoList";
 
 /**
  * The first page of AIKU Studio: what the member has to do, what is coming up, and a card to each
- * program and to Projects. Only 주니어, 시니어 and 활동 OB get past the notices.
+ * program and to Projects. Only members with 일반 or above get past the notices.
  */
 export function StudioHome() {
   return (
@@ -39,7 +39,7 @@ function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promi
     void reload();
   }, [today, reload]);
 
-  // Each program in its newest season with sessions, which its page opens on:
+  // Each program in the season its page opens on, that of its next session or else its last:
   // Momentum runs in the breaks, so that is not always today's season.
   const cards = [
     ...programs.map((slug) => {
@@ -90,7 +90,7 @@ function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promi
       />
 
       <section className="grid gap-4" aria-labelledby="studio-shortcuts">
-        {/* No season in the title: each card is in its own newest season and names it. */}
+        {/* No season in the title: each card is in a season of its own and names it. */}
         <h2 id="studio-shortcuts" className="text-heading text-ink">
           바로가기
         </h2>

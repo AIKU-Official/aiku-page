@@ -61,7 +61,7 @@ function ProgramList({
   slug,
   sessions: loaded,
   viewer,
-  reload: readAgain,
+  reload,
 }: {
   slug: ProgramSlug;
   sessions: ProgramSession[];
@@ -71,7 +71,7 @@ function ProgramList({
 }) {
   const router = useRouter();
   const now = useToday();
-  const { sessions, change, reload } = useChangedSessions(loaded, readAgain);
+  const { sessions, change } = useChangedSessions(loaded);
   const { openForm, form } = useTalkUpload(sessions, change);
   const edits = useCan()("sessions:write");
   // What those who run the program are editing: a session, a new one, or the season's schedule.

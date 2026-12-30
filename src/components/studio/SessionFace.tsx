@@ -5,9 +5,9 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Pill } from "@/components/ui/Pill";
-import { isOver } from "@/lib/studio/program-page";
 import { PROGRAMS, programShortLabel, type ProgramSlug } from "@/lib/studio/programs";
 import { presentersWrite } from "@/lib/studio/session-page";
+import { isOver } from "@/lib/studio/timeline";
 import { talksIn } from "@/lib/studio/tracks";
 import type { ProgramSession, ProgramTalk, ProgramTrack } from "@/lib/studio/types";
 import { formatDay } from "@/lib/time/days";
@@ -71,6 +71,12 @@ export function SessionFace({
     />
   );
   const chosen = session.tracks.find((row) => row.id === track);
+  // The remark of an opened session, after its day; on a card it is beside the number.
+  const remark = opened ? session.note : null;
+  // On one line with what it comes after, so it never wraps to a line of its own.
+  const pencil = action ? (
+    <span className="-my-2 ml-1 inline-flex align-middle">{action}</span>
+  ) : null;
 
   return (
     <>
@@ -117,11 +123,13 @@ export function SessionFace({
               오늘
             </Pill>
           ) : null}
-          {/* On one line with the day, so it never wraps to a line of its own. */}
-          {action ? <span className="-my-2 ml-1 inline-flex align-middle">{action}</span> : null}
+          {remark ? null : pencil}
         </span>
-        {session.note && opened ? (
-          <span className="text-small font-medium text-muted">· {session.note}</span>
+        {remark ? (
+          <span className="text-small font-medium text-muted">
+            · {remark}
+            {pencil}
+          </span>
         ) : null}
       </div>
 

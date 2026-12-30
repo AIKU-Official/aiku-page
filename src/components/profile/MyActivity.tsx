@@ -14,8 +14,11 @@ import { StepButton } from "@/components/ui/StepButton";
 import { ATTENDANCE_LABELS, ATTENDANCE_TONES } from "@/lib/activity/calendar";
 import { useMemberAccount } from "@/lib/auth/member";
 import { useSignedInData } from "@/lib/auth/signed-in-data";
+import { periodsOf } from "@/lib/points/period";
 import { type ActivitySemester as Activity, type ActivitySession } from "@/lib/points/types";
+import { pointsDay } from "@/lib/seasons/name";
 import { formatDay } from "@/lib/time/days";
+import { useToday } from "@/lib/time/use-today";
 
 /**
  * The member's own attendance calendar and points, at the foot of their
@@ -33,6 +36,8 @@ export function MyActivity({ memberId, name }: { memberId: string; name: string 
   );
   const ob = state.status === "ready" && state.data.ob;
   const semesters = state.status === "ready" ? state.data.semesters : [];
+  const seasons = state.status === "ready" ? state.data.seasons : [];
+  const today = useToday();
   // 0 is the newest semester; ">" moves towards it, "<" back in time.
   const [page, setPage] = useState(0);
 
@@ -48,6 +53,7 @@ export function MyActivity({ memberId, name }: { memberId: string; name: string 
   // OB members are outside attendance and points, so they get no panel at all.
   if (ob) return null;
   if (!activity) return null;
+  const period = periodsOf(seasons).find(({ label }) => label === activity.semester);
   return (
     <section className="grid gap-4 border-t border-soft-line pt-6" aria-label="내 출결과 활동 점수">
       {/* The period (two seasons) between its arrows, then a lock that says who sees this. */}
@@ -83,6 +89,7 @@ export function MyActivity({ memberId, name }: { memberId: string; name: string 
         memberId={memberId}
         name={name}
         activity={activity}
+        day={period ? pointsDay(seasons, period.key, today) : null}
         onChanged={() => void reload()}
       />
     </section>
@@ -154,11 +161,14 @@ function PointsButton({
   memberId,
   name,
   activity,
+  day,
   onChanged,
 }: {
   memberId: string;
   name: string;
   activity: Activity;
+  /** The day points given here begin with; null where the period counts none. */
+  day: string | null;
   onChanged: () => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -183,6 +193,7 @@ function PointsButton({
           memberId={memberId}
           name={name}
           points={activity}
+          day={day}
           onChanged={onChanged}
         />
       ) : null}

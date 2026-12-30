@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { clearAttendance, saveAttendance } from "@/actions/attendance";
 import { type Mark, type Marks, openingMarks, type Sheet, signature } from "@/lib/attendance/sheet";
+import { answerOf } from "@/lib/result";
 
 import { useDraft } from "./use-draft";
 
@@ -56,16 +57,16 @@ export function useSheet(initial: Sheet, ahead: boolean) {
     setTheirs(null);
     setBusy("save");
     setError(null);
-    const result = await saveAttendance({
-      session: sheet.session,
-      marks,
-      base: over ? null : (draft?.base ?? signature(sheet.marks)),
-    }).catch(() => null);
+    const result = await answerOf(
+      saveAttendance({
+        session: sheet.session,
+        marks,
+        base: over ? null : (draft?.base ?? signature(sheet.marks)),
+      }),
+    );
     setBusy(null);
-    if (!result?.ok) {
-      setError(
-        result?.message ?? "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 저장해 주세요.",
-      );
+    if (!result.ok) {
+      setError(result.message);
     } else if (result.data.conflict) {
       setTheirs(result.data.sheet);
     } else {
@@ -90,13 +91,13 @@ export function useSheet(initial: Sheet, ahead: boolean) {
     }
     setBusy("clear");
     setError(null);
-    const result = await clearAttendance(sheet.session).catch(() => null);
+    const result = await answerOf(clearAttendance(sheet.session));
     setBusy(null);
-    if (result?.ok) {
+    if (result.ok) {
       setSheet(result.data);
       setDraft(null);
     } else {
-      setError(result?.message ?? "초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      setError(result.message);
     }
   };
 

@@ -63,6 +63,10 @@ function ProjectList({
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(preloadProjectBody, []);
 
+  const add = can("projects:write") ? (
+    <ManageButton kind="add" label="프로젝트 추가" onClick={() => setEditing("project")} />
+  ) : null;
+
   const isVisible = (project: Project) => filter.matches(project) && steps.isOpen(project);
   const visible = projects.filter(isVisible);
 
@@ -93,15 +97,7 @@ function ProjectList({
                   <ManageButton kind="edit" label="태그 수정" onClick={() => setEditing("tags")} />
                 ) : null
               }
-              add={
-                can("projects:write") ? (
-                  <ManageButton
-                    kind="add"
-                    label="프로젝트 추가"
-                    onClick={() => setEditing("project")}
-                  />
-                ) : null
-              }
+              add={add}
             />
           ) : null}
         </div>
@@ -139,6 +135,8 @@ function ProjectList({
                 : emptyFilterText(filter.season)}
             </EmptyNotice>
           )}
+          {/* Without a project there are no filters, and so no line above to hold it. */}
+          {projects.length || !add ? null : <div className="justify-self-end">{add}</div>}
           {steps.hidden > 0 ? (
             <div className="mt-4 flex justify-center">
               <button

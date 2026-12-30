@@ -12,6 +12,7 @@ import { focusRingClassName } from "@/components/ui/fields";
 import { Loading } from "@/components/ui/Loading";
 import { RoundButton } from "@/components/ui/RoundButton";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { answerOf } from "@/lib/result";
 
 /**
  * 캘린더 구독: the member's own calendar address and the ways to add it to
@@ -28,7 +29,9 @@ export function CalendarSubscribe() {
 
   const load = async (renew = false) => {
     setError("");
-    const result = await getMyCalendar(await currentAccessToken(), renew);
+    const result = await answerOf(
+      currentAccessToken().then((token) => getMyCalendar(token, renew)),
+    );
     if (result.ok) setPath(result.data);
     else setError(result.message);
   };

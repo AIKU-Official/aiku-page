@@ -5,6 +5,7 @@ import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { requireAdmin } from "@/lib/auth/session";
 import { periodsOf, periodToOpen } from "@/lib/points/period";
 import { PointsRepository } from "@/lib/points/repository";
+import { pointsDay } from "@/lib/seasons/name";
 import { SeasonRepository } from "@/lib/seasons/repository";
 import { todayInKorea } from "@/lib/time/days";
 
@@ -35,7 +36,7 @@ export default async function PointsPage({ searchParams }: PageProps<"/manage/po
           periods={periods}
           period={period}
           members={period.counts ? await new PointsRepository().ofPeriod(period) : []}
-          today={today}
+          day={pointsDay(seasons, period.key, today)}
           resetThrough={now?.counts ? now.name : null}
         />
       ) : (

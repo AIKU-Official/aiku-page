@@ -31,13 +31,14 @@ export function PointsBoard({
   periods,
   period,
   members,
-  today,
+  day,
   resetThrough,
 }: {
   periods: Period[];
   period: Period;
   members: MemberPoints[];
-  today: string;
+  /** The day points given here begin with (pointsDay); null where the period counts none. */
+  day: string | null;
   /** The season under way when it counts points: what 초기화 goes up to. */
   resetThrough: string | null;
 }) {
@@ -51,16 +52,13 @@ export function PointsBoard({
 
   const opened = members.find((member) => member.id === openId);
   const atRisk = members.filter((member) => member.points.atRisk).length;
-  const { countsFrom } = period;
-  /** Where points given on this page begin: today, or the first day that counts. */
-  const day = countsFrom && today < countsFrom ? countsFrom : today;
 
   return (
     <>
       <ManageHead
         title={period.label}
         beside={
-          manage && countsFrom ? (
+          manage && day ? (
             <ManageButton kind="add" label="활동 점수 부여" onClick={() => setGiving(true)} />
           ) : null
         }
@@ -87,7 +85,7 @@ export function PointsBoard({
 
       {reset.error ? <ErrorNotice className="mb-6">{reset.error}</ErrorNotice> : null}
 
-      {countsFrom ? (
+      {period.counts ? (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
             <p>
@@ -151,7 +149,7 @@ export function PointsBoard({
           onChanged={router.refresh}
         />
       ) : null}
-      {giving && countsFrom ? (
+      {giving && day ? (
         <GivePointsEditor date={day} onSaved={router.refresh} onClose={() => setGiving(false)} />
       ) : null}
       {reset.plan ? (

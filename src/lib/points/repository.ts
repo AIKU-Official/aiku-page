@@ -2,8 +2,9 @@ import "server-only";
 
 import type { AttendanceStatus, SessionKind } from "@/lib/activity/calendar";
 import { isOb } from "@/lib/members/grades";
-import { pointsPeriod } from "@/lib/seasons/name";
+import { pointsPeriod, seasonOn } from "@/lib/seasons/name";
 import { SeasonRepository } from "@/lib/seasons/repository";
+import type { SeasonDays } from "@/lib/seasons/types";
 import { allRows } from "@/lib/supabase/all-rows";
 import { Repository } from "@/lib/supabase/repository";
 import { unwrap } from "@/lib/supabase/unwrap";
@@ -36,6 +37,10 @@ const toEntry = (row: {
   event: row.event_id,
 });
 
+/** The stored seasons of a period, by its key ("2027-1"). */
+const seasonsOf = (seasons: readonly SeasonDays[], key: string): string[] =>
+  seasons.filter(({ year, term }) => pointsPeriod(year, term).key === key).map(({ id }) => id);
+
 /**
  * The members' attendance and points, which are only for the member they belong to and
  * for admins: the caller has checked who is asking.
@@ -46,9 +51,7 @@ export class PointsRepository extends Repository {
    * it; OB are outside them) with theirs, the lowest first.
    */
   async ofPeriod(period: { key: string; label: string }): Promise<MemberPoints[]> {
-    const seasons = (await new SeasonRepository(this.db).all())
-      .filter(({ year, term }) => pointsPeriod(year, term).key === period.key)
-      .map(({ id }) => id);
+    const seasons = seasonsOf(await new SeasonRepository(this.db).all(), period.key);
     const [members, grades, entries] = await Promise.all([
       this.db.from("members").select("id, name, generations(name)").order("name"),
       this.db.rpc("grades_in", { p_seasons: seasons }),
@@ -75,17 +78,23 @@ export class PointsRepository extends Repository {
 
   /**
    * One member's attendance and points by semester, none for an OB; null for an id that
-   * is not on the roster.
+   * is not on the roster. Whether they are one is asked of the period under way, not of the
+   * roster, which makes a generation OB as soon as the one that follows it is entered.
    */
   async ofMember(memberId: string): Promise<MyActivity | null> {
+    const seasons = await new SeasonRepository(this.db).all();
+    const today = todayInKorea();
+    const { year, term } = seasonOn(seasons, today);
     const member = unwrap(
-      await this.db.from("members").select("grade").eq("id", memberId).maybeSingle(),
+      await this.db
+        .rpc("grades_in", { p_seasons: seasonsOf(seasons, pointsPeriod(year, term).key) })
+        .eq("member_id", memberId)
+        .maybeSingle(),
     );
     if (!member) return null;
     if (isOb(member.grade)) return { ob: true, semesters: [] };
 
-    const [seasons, marks, entries] = await Promise.all([
-      new SeasonRepository(this.db).all(),
+    const [marks, entries] = await Promise.all([
       this.db
         .from("attendance")
         .select(
@@ -112,7 +121,7 @@ export class PointsRepository extends Repository {
       })),
       points: this.rows(entries).map((row) => ({ seasonId: row.season_id, entry: toEntry(row) })),
     };
-    return { ob: false, semesters: semestersOf(seasons, record, todayInKorea()) };
+    return { ob: false, semesters: semestersOf(seasons, record, today) };
   }
 
   /** The points of some seasons, in an order that is the same each time (allRows). */

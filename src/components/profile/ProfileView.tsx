@@ -30,7 +30,7 @@ export function ProfileView() {
 function OwnProfile({ page }: { page: ProfilePage }) {
   const { profile } = page;
   return (
-    <div className="grid gap-10 max-sm:gap-8">
+    <div className="grid grid-cols-1 gap-10 max-sm:gap-8">
       <ProfileContent {...page} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-soft-line pt-5">

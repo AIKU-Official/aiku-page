@@ -11,6 +11,7 @@ vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
   session: null as unknown,
   talk: null as unknown,
+  given: false,
   writes: [] as string[],
 }));
 
@@ -18,7 +19,7 @@ vi.mock("./talk-repository", () => ({
   TalkRepository: class {
     session = async () => state.session;
     find = async () => state.talk;
-    file = async () => ({ talkId: "t1", path: "talks/t1/1-x-a.pdf" });
+    givenIn = async () => state.given;
     add = async (_: string, track: string | null) => void state.writes.push(`add ${track}`);
     update = async () => void state.writes.push("update");
     addFile = async () => void state.writes.push("addFile");
@@ -52,6 +53,7 @@ describe("PresenterTalks", () => {
   beforeEach(() => {
     state.session = session;
     state.talk = talk;
+    state.given = false;
     state.writes = [];
   });
 
@@ -62,7 +64,7 @@ describe("PresenterTalks", () => {
     await expect(talks.requestUpload("t1", "a.pdf", 10)).rejects.toThrow(refused);
     await expect(talks.addFile("t1", pdf)).rejects.toThrow(refused);
     await expect(talks.reset("t1")).rejects.toThrow(refused);
-    await expect(talks.removeFile("f1")).rejects.toThrow(refused);
+    await expect(talks.removeFile("t1", "f1")).rejects.toThrow(refused);
     state.talk = null;
     await expect(talks.reset("t1")).rejects.toThrow(refused);
     expect(state.writes).toEqual([]);
@@ -107,5 +109,17 @@ describe("PresenterTalks", () => {
     await expect(talks.addFile("t1", pdf)).rejects.toThrow(ONE_TALK_FILE);
     // The second file is taken out of storage again; the first stays.
     expect(state.writes).toEqual(["addFile", `remove ${pdf.path}`]);
+  });
+
+  it("does nothing twice when asked again", async () => {
+    // The first answer was lost: what it did is there, and is what the second one says.
+    state.given = true;
+    expect(await talks.add("s1", "cv")).toEqual({ id: "s1" });
+    state.talk = { ...talk, files: [{ id: "f1", path: pdf.path }] };
+    expect(await talks.addFile("t1", pdf)).toEqual({ id: "s1" });
+    expect(await talks.removeFile("t1", "f0")).toEqual({ id: "s1" });
+    expect(state.writes).toEqual([]);
+    await talks.removeFile("t1", "f1");
+    expect(state.writes).toEqual(["removeFile", `remove ${pdf.path}`]);
   });
 });

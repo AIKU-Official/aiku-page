@@ -5,12 +5,8 @@ import { newestFirst, parseSeasonName, seasonName } from "@/lib/seasons/name";
 import { addDays } from "@/lib/time/days";
 
 import { programHref, PROGRAMS, type ProgramSlug } from "./programs";
-import { sessionAnchor } from "./timeline";
+import { sessionAnchor, standing } from "./timeline";
 import type { ProgramSession } from "./types";
-
-/** Whether the last day of a session, or of any entry of the calendar, is behind `today`. */
-export const isOver = (entry: { date: string; until: string | null }, today: string) =>
-  (entry.until ?? entry.date) < today;
 
 /** "26-2 Seminar 15회". */
 export const sessionName = (slug: ProgramSlug, session: Pick<ProgramSession, "season" | "title">) =>
@@ -44,11 +40,7 @@ export function programSeason(
   asked: string | null,
   today: string,
 ): ProgramSeason {
-  const next = sessions
-    .filter((session) => !isOver(session, today))
-    .reduce<ProgramSession | null>((a, b) => (a && a.date <= b.date ? a : b), null);
-  const target =
-    next ?? sessions.reduce<ProgramSession | null>((a, b) => (a && a.date >= b.date ? a : b), null);
+  const { next, target } = standing(sessions, today);
 
   // Newest first by the seasons table's own order.
   const seasons = [...new Map(sessions.map((s) => [s.season, s.seasonOrder]))]

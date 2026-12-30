@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { type GateMember, MemberGate } from "@/components/auth/MemberGate";
 import type { ActionResult } from "@/lib/result";
 
-/** MemberGate for the Dashboard's pages: members who may use it (주니어, 시니어, 활동 OB). */
+/** MemberGate for the Dashboard's pages: members who may use it (일반 or above). */
 export function StudioGate<T>(props: {
   load: (accessToken: string) => Promise<ActionResult<T>>;
   /** "Dashboard를 불러오는 중입니다…" */

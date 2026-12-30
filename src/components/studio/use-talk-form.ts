@@ -8,10 +8,13 @@ import {
   saveMyTalk,
 } from "@/actions/session-talks";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
-import type { ActionResult } from "@/lib/result";
+import { type ActionResult, answerOf, OFFLINE } from "@/lib/result";
 import { putUpload } from "@/lib/storage/keys";
 import {
   emptyFields,
+  keepDraft,
+  type KeptDraft,
+  reopenedDraft,
   TALK_KEYWORD_LIMITS,
   type TalkDraft,
   talkDraft,
@@ -23,32 +26,39 @@ import { isPhone } from "@/lib/ui/viewport";
 
 const SAVING = "저장 중…";
 
+/** Asks one of the presenter's actions as the signed-in member. */
+const ask = <T>(
+  action: (input: unknown) => Promise<ActionResult<T>>,
+  input: object,
+): Promise<ActionResult<T>> =>
+  answerOf(currentAccessToken().then((accessToken) => action({ accessToken, ...input })));
+
+/**
+ * PDFs that are in storage while nobody knows whether they are listed under their talk,
+ * the answer being lost: trying again lists them as they are, rather than a second time.
+ */
+const unanswered = new WeakMap<File, string>();
+
 /** Uploads one PDF of a talk straight to storage, then lists it under the talk. */
-async function uploadTalkFile(
-  accessToken: string,
-  talkId: string,
-  file: File,
-): Promise<ActionResult<ProgramSession>> {
-  const request = await requestTalkUpload({
-    accessToken,
-    talkId,
-    name: file.name,
-    size: file.size,
-  });
-  if (!request.ok) return request;
-  const sent = await putUpload(request.data, file).then(
-    () => true,
-    () => false,
-  );
-  if (!sent)
-    return { ok: false, message: `${file.name} 파일을 업로드하지 못했습니다. 다시 시도해 주세요.` };
-  return addMyTalkFile({
-    accessToken,
-    talkId,
-    path: request.data.path,
-    name: file.name,
-    bytes: file.size,
-  });
+async function uploadTalkFile(talkId: string, file: File): Promise<ActionResult<ProgramSession>> {
+  let path = unanswered.get(file);
+  if (!path) {
+    const request = await ask(requestTalkUpload, { talkId, name: file.name, size: file.size });
+    if (!request.ok) return request;
+    const sent = await putUpload(request.data, file).then(
+      () => true,
+      () => false,
+    );
+    if (!sent) {
+      const message = `${file.name} 파일을 업로드하지 못했습니다. 다시 시도해 주세요.`;
+      return { ok: false, message };
+    }
+    path = request.data.path;
+  }
+  const listed = await ask(addMyTalkFile, { talkId, path, name: file.name, bytes: file.size });
+  if (!listed.ok && listed.message === OFFLINE) unanswered.set(file, path);
+  else unanswered.delete(file);
+  return listed;
 }
 
 /**
@@ -61,23 +71,22 @@ async function saveDraft(
   { talkId, title, keywords, drop, added }: TalkDraft,
   onProgress: (label: string) => void,
 ) {
-  const accessToken = await currentAccessToken();
   let session: ProgramSession | null = null;
   let sent = 0;
   for (const fileId of drop) {
-    const result = await removeMyTalkFile({ accessToken, fileId });
+    const result = await ask(removeMyTalkFile, { talkId, fileId });
     if (!result.ok) return { session, sent, failed: result.message };
     session = result.data;
   }
   for (const file of added) {
     onProgress("업로드 중…");
-    const result = await uploadTalkFile(accessToken, talkId, file);
+    const result = await uploadTalkFile(talkId, file);
     if (!result.ok) return { session, sent, failed: result.message };
     session = result.data;
     sent += 1;
   }
   onProgress(SAVING);
-  const result = await saveMyTalk({ accessToken, talkId, title, keywords: keywords.keywords });
+  const result = await ask(saveMyTalk, { talkId, title, keywords: keywords.keywords });
   return result.ok
     ? { session: result.data, sent, failed: null }
     : { session, sent, failed: result.message };
@@ -95,13 +104,13 @@ export function useTalkForm({
   onChange,
 }: {
   talk: ProgramTalk;
-  /** What was typed here before and not saved; null for the talk as it is. */
-  stash: TalkDraft | null;
-  onStash: (draft: TalkDraft | null) => void;
+  /** What was typed here before and not saved. */
+  stash: KeptDraft | null;
+  onStash: (kept: KeptDraft | null) => void;
   /** The session as it stands after some of it was saved. */
   onChange: (session: ProgramSession) => void;
 }) {
-  const [draft, setDraft] = useState<TalkDraft>(() => stash ?? talkDraft(talk));
+  const [draft, setDraft] = useState<TalkDraft>(() => reopenedDraft(stash, talk));
   // Which action runs; its button shows the progress and the form's buttons wait meanwhile.
   const [task, setTask] = useState<"save" | "reset" | null>(null);
   const [progress, setProgress] = useState(SAVING);
@@ -113,7 +122,7 @@ export function useTalkForm({
   const titleInput = useRef<HTMLInputElement>(null);
   const keywordInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => onStash(draft), [draft, onStash]);
+  useEffect(() => onStash(keepDraft(draft, talk)), [draft, talk, onStash]);
   useEffect(() => {
     // The cursor in the title once the panel is open (not on phones, where the keyboard would cover it).
     if (isPhone()) return;
@@ -142,13 +151,14 @@ export function useTalkForm({
     const { session, sent, failed } = await saveDraft(next, setProgress);
     setTask(null);
     if (session) onChange(session);
+    const now = session?.talks.find((row) => row.id === talk.id) ?? null;
     if (failed !== null) {
       // What went through is saved; what did not stays in the form to try again.
-      setDraft(unsavedDraft(next, session?.talks.find((row) => row.id === talk.id) ?? null, sent));
+      setDraft(unsavedDraft(next, now, sent));
       setError(failed);
       return;
     }
-    onStash(null);
+    if (now) setDraft(talkDraft(now));
     setClosing(true);
   };
 
@@ -157,10 +167,7 @@ export function useTalkForm({
     // A talk with nothing in it has only the form to empty.
     if (talk.title || talk.keywords.length || talk.files.length) {
       setTask("reset");
-      const result = await resetMyTalk({
-        accessToken: await currentAccessToken(),
-        talkId: talk.id,
-      });
+      const result = await ask(resetMyTalk, { talkId: talk.id });
       setTask(null);
       if (!result.ok) return setError(result.message);
       onChange(result.data);

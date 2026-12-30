@@ -68,12 +68,17 @@ export class TalkRepository extends Repository {
     );
   }
 
-  /** A file's talk and its key in storage. */
-  async file(id: string): Promise<{ talkId: string; path: string } | null> {
-    const row = unwrap(
-      await this.db.from("session_talk_files").select("talk_id, path").eq("id", id).maybeSingle(),
+  /** Whether a member gives a talk in the session. */
+  async givenIn(sessionId: string, memberId: string): Promise<boolean> {
+    const given = this.rows(
+      await this.db
+        .from("session_talk_speakers")
+        .select("session_talks!inner(session_id)")
+        .eq("member_id", memberId)
+        .eq("session_talks.session_id", sessionId)
+        .limit(1),
     );
-    return row && { talkId: row.talk_id, path: row.path };
+    return given.length > 0;
   }
 
   /** The titles of the talks a member gives, by their session. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPositions, leadPositions } from "./positions";
+import { formatPositions, highestTitle, leadPositions } from "./positions";
 
 describe("formatPositions", () => {
   const row = (generation: string, title: string) => ({ title, generations: { name: generation } });
@@ -34,4 +34,13 @@ describe("formatPositions", () => {
     expect(formatPositions(null)).toBe("");
     expect(formatPositions(undefined)).toBe("");
   });
+});
+
+it("tells 회장 from 부회장, whichever came first", () => {
+  expect(highestTitle("8기 회장")).toBe("회장");
+  expect(highestTitle("8기 부회장")).toBe("부회장");
+  expect(highestTitle("7기 부회장, 8기 회장")).toBe("회장");
+  expect(highestTitle("부회장")).toBe("부회장");
+  expect(highestTitle("기술학술부장")).toBeNull();
+  expect(highestTitle("")).toBeNull();
 });

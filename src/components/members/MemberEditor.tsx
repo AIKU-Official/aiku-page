@@ -7,15 +7,18 @@ import { useRosterOperations } from "@/components/edit/use-roster-operations";
 import { CheckboxField, SelectField } from "@/components/ui/fields";
 import { accessLabel, accessOfTitle } from "@/lib/access/rights";
 import {
+  hasPosition,
   type Holder,
   type MemberForm,
   memberProblem,
   memberSteps,
+  type PositionChoice,
+  positionsOf,
   type RemovalPlan,
   removalText,
   replacedBy,
 } from "@/lib/manage/member-edits";
-import { POSITION_TITLES, type PositionTitle } from "@/lib/members/positions";
+import { POSITION_TITLES } from "@/lib/members/positions";
 import { runOp } from "@/lib/ops/client";
 import type { ActionResult } from "@/lib/result";
 
@@ -53,8 +56,7 @@ async function readMember(id: string): Promise<ActionResult<Form>> {
       department: data.department,
       grade: data.grade,
       pinned: data.grade_pinned,
-      title: (holders.find((row) => row.member.id === id)?.title ?? "") as Form["title"],
-      together: false,
+      positions: positionsOf(id, holders),
       newest,
       office,
       holders,
@@ -117,7 +119,20 @@ export function MemberEditor({
                   newest={now.newest}
                   onChange={set}
                 />
-                <TitleFields id={id} now={now} before={before?.title ?? ""} onChange={set} />
+                <div className="grid content-start gap-4">
+                  {now.positions.map((position, index) => (
+                    <PositionFields
+                      key={index}
+                      label={`${now.office} 직책${now.positions.length > 1 ? ` ${index + 1}` : ""}`}
+                      position={position}
+                      kept={before !== null && hasPosition(before, position.title)}
+                      others={replacedBy(id, position.title, now.holders)}
+                      onChange={(change) =>
+                        set({ positions: now.positions.with(index, { ...position, ...change }) })
+                      }
+                    />
+                  ))}
+                </div>
               </FieldPair>
               {before && (now.grade === "ob") !== (before.grade === "ob") ? (
                 <p className="text-small text-muted">
@@ -134,42 +149,45 @@ export function MemberEditor({
   );
 }
 
-/** The position in the generation in office, and for one that somebody holds whether they keep it too. */
-function TitleFields({
-  id,
-  now,
-  before,
+/** One position in the generation in office, and for a new one that somebody holds whether they keep it too. */
+function PositionFields({
+  label,
+  position: { title, together },
+  kept,
+  others,
   onChange,
 }: {
-  id: string;
-  now: Form;
-  before: Form["title"];
-  onChange: (change: Partial<Form>) => void;
+  label: string;
+  position: PositionChoice;
+  /** They hold it already. */
+  kept: boolean;
+  /** Who holds it besides them. */
+  others: readonly Holder[];
+  onChange: (change: Partial<PositionChoice>) => void;
 }) {
-  const others = now.title === before ? [] : replacedBy(id, now.title, now.holders);
-  const access = accessOfTitle(now.title);
+  const access = accessOfTitle(title);
   return (
     <div className="grid content-start gap-2.5">
       <SelectField
-        label={`${now.office} 직책`}
-        value={now.title}
+        label={label}
+        value={title}
         onChange={(event) =>
-          onChange({ title: event.target.value as PositionTitle | "", together: false })
+          onChange({ title: event.target.value as PositionChoice["title"], together: false })
         }
       >
         <option value="">없음</option>
-        {POSITION_TITLES.map((title) => (
-          <option key={title}>{title}</option>
+        {POSITION_TITLES.map((option) => (
+          <option key={option}>{option}</option>
         ))}
       </SelectField>
-      {others.length ? (
+      {!kept && others.length ? (
         <CheckboxField
           label={`${others.map(({ member }) => member.name).join(", ")}님과 공동 담당`}
-          checked={now.together}
+          checked={together}
           onChange={(event) => onChange({ together: event.target.checked })}
         />
       ) : null}
-      {access && now.title !== before ? (
+      {access && !kept ? (
         <p className="text-small text-muted">{accessLabel(access)}이 함께 배정됩니다.</p>
       ) : null}
     </div>

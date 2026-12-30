@@ -1,7 +1,7 @@
 // What a season's schedule puts in its table: its columns of presenters, how
 // wide a name's place is, and the row it opens on. Pure, safe to import anywhere.
 
-import { isOver } from "./program-page";
+import { isOver } from "./timeline";
 import { talksIn } from "./tracks";
 import type { ProgramSession, ProgramTalk } from "./types";
 
@@ -19,7 +19,8 @@ export type PresenterColumn = {
 /** Who presents a session's talks, in order. */
 export const presentersOf = (talks: ProgramTalk[]) =>
   talks.flatMap((talk) =>
-    talk.speakers.map((person) => ({ key: `${talk.id} ${person.name}`, person })),
+    // By their place: two presenters may share a name.
+    talk.speakers.map((person, index) => ({ key: `${talk.id} ${index}`, person })),
   );
 
 export function presenterColumns(rows: ProgramSession[]): PresenterColumn[] {

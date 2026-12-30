@@ -41,7 +41,7 @@ export function RowEditor({
 
   const stage = () => {
     try {
-      const patch = changedColumns(table.columns, entry.row, draft, isNew);
+      const patch = changedColumns(table.columns, entry.row, draft);
       setError(null);
       if (Object.keys(patch).length) onSave(patch);
     } catch (problem) {
@@ -106,6 +106,7 @@ export function RowEditor({
             key={column.name}
             column={column}
             value={draft[column.name] ?? ""}
+            held={entry.row[column.name]}
             disabled={
               locked ||
               (column.primaryKey && !isNew) ||

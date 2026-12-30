@@ -46,7 +46,7 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
       ),
       new TodoRepository().ofMember(member.id),
       current ? new ProjectRepository().countIn(current.id) : 0,
-      new SessionRepository().newestRuns(programs, today),
+      new SessionRepository().currentRuns(programs, today),
     ]);
     // A season not stored yet still has a name; it simply has nothing in it.
     const { year, term } = seasonOn(seasons, today);

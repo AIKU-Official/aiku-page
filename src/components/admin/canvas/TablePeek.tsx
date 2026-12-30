@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Pager } from "@/components/admin/Pager";
 import { Button } from "@/components/ui/Button";
 import { CenterPeek } from "@/components/ui/CenterPeek";
+import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Loading } from "@/components/ui/Loading";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
 import {
@@ -20,6 +21,7 @@ import { newRow } from "@/lib/admin/row-draft";
 import { findRows, sameTarget } from "@/lib/admin/row-list";
 import type { Row, SchemaTable } from "@/lib/admin/schema-types";
 import { tableCaption } from "@/lib/admin/table-policy";
+import type { ActionResult } from "@/lib/result";
 
 import { RowEditor } from "./RowEditor";
 import { RowsTable } from "./RowsTable";
@@ -36,15 +38,15 @@ const COLUMNS_SHOWN = 6;
  */
 export function TablePeek({
   table,
-  rows,
+  read,
   history,
   onHistory,
   origin,
   onClose,
 }: {
   table: SchemaTable;
-  /** Undefined while loading. */
-  rows: Row[] | undefined;
+  /** Its rows, or why they could not be read; undefined while loading. */
+  read: ActionResult<Row[]> | undefined;
   history: ChangeHistory;
   onHistory: (next: ChangeHistory) => void;
   origin: () => DOMRect | null | undefined;
@@ -54,6 +56,7 @@ export function TablePeek({
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<RowTarget | null>(null);
   const editable = !table.readOnly && !table.rowsHidden;
+  const rows = read?.ok ? read.data : undefined;
 
   const shown = useMemo(
     () => findRows(displayRows(table.name, rows ?? [], table.primaryKey, history.changes), query),
@@ -125,7 +128,9 @@ export function TablePeek({
                   className="h-10 w-full rounded-control border border-line bg-surface pr-3 pl-9 text-small outline-none focus:border-line-strong"
                 />
               </label>
-              {rows === undefined ? (
+              {read && !read.ok ? (
+                <ErrorNotice>{read.message}</ErrorNotice>
+              ) : rows === undefined ? (
                 <Loading className="py-10 text-center text-small">행을 불러오는 중입니다…</Loading>
               ) : shown.length === 0 ? (
                 <p className="py-10 text-center text-small text-muted">

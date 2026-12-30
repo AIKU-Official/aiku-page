@@ -11,6 +11,8 @@ export type SchemaColumn = {
   /** Must be given on insert: not null and no default. */
   required: boolean;
   hasDefault: boolean;
+  /** May hold no value at all. */
+  nullable: boolean;
   primaryKey: boolean;
   references: { table: string; column: string } | null;
 };

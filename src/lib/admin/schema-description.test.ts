@@ -38,6 +38,13 @@ describe("readTable", () => {
     expect(column("tags")?.required).toBe(false);
   });
 
+  it("knows which columns may hold no value", () => {
+    expect(table.columns.filter(({ nullable }) => nullable).map(({ name }) => name)).toEqual([
+      "tags",
+      "joined_at",
+    ]);
+  });
+
   it("tells the kinds of values apart", () => {
     expect(table.columns.map(({ kind }) => kind)).toEqual([
       "uuid",

@@ -1,12 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { AikuLogo } from "@/components/layout/AikuLogo";
 import { NavMenu } from "@/components/layout/NavMenu";
 import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
 import { useMemberAccount } from "@/lib/auth/member";
@@ -14,6 +14,7 @@ import { startTrail } from "@/lib/navigation/trail";
 import { isNavGroup, type NavEntry, navItems, studioNavItems } from "@/lib/site";
 import { DASHBOARD_HREF } from "@/lib/studio/programs";
 import { useScrollLock } from "@/lib/ui/use-scroll-lock";
+import { DESKTOP_QUERY } from "@/lib/ui/viewport";
 
 import { isCurrent, navItemClassName } from "./header-menu";
 
@@ -41,8 +42,14 @@ export function SiteHeader() {
         setOpenedOn(null);
       }
     };
+    // Turned or widened to where the menu lies open in the header, there is none to close.
+    const desktop = window.matchMedia(DESKTOP_QUERY);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    desktop.addEventListener("change", closeNav);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", closeNav);
+    };
   }, [isOpen]);
 
   const renderLink = (entry: NavEntry) => {
@@ -83,14 +90,7 @@ export function SiteHeader() {
         className="inline-flex shrink-0 items-center"
         aria-label="AIKU 홈으로 이동"
       >
-        <Image
-          src="/assets/aiku-logo-green.png"
-          alt="AIKU"
-          width={84}
-          height={26}
-          preload
-          className="h-auto w-[84px] max-lg:w-[76px] max-sm:w-[68px]"
-        />
+        <AikuLogo preload className="h-auto w-[84px] max-lg:w-[76px] max-sm:w-[68px]" />
       </Link>
 
       <button

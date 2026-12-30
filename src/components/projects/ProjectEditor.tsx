@@ -21,6 +21,7 @@ import { loadTags } from "@/lib/ops/tag-rows";
 import {
   addProject,
   newProject,
+  projectFiles,
   projectForm,
   type ProjectForm,
   projectProblem,
@@ -28,6 +29,7 @@ import {
   type StoredProject,
   TAG_LIMITS,
   updateProject,
+  withoutFiles,
 } from "@/lib/projects/project-edits";
 import type { Project } from "@/lib/projects/types";
 import type { ActionResult } from "@/lib/result";
@@ -72,7 +74,7 @@ export function ProjectEditor({
   const [fileError, setFileError] = useState<string | null>(null);
   const [known, setKnown] = useState<string[]>([]);
   const { removal } = useOperations(() => onSaved(true));
-  const saveInParts = useSaveInParts<{ project: { id: string } }>({
+  const saveInParts = useSaveInParts<{ project: { id: string } }, ProjectForm>({
     id: project?.id ?? null,
     idOf: (added) => added.project.id,
     onSaved: () => onSaved(false),
@@ -91,31 +93,46 @@ export function ProjectEditor({
 
   const save = async (): Promise<EditOutcome> => {
     if (!form || !before) return NOT_READ;
-    const refused = projectProblem(project && before, form);
-    if (refused) return refused;
     set({ tags: keywordDraft(draftKeywords(form.tags, TAG_LIMITS)) });
+    const taken = slides.drop.length > 0 && !slides.added.length;
     return saveInParts({
+      before,
+      form,
+      problem: (saved) => projectProblem(saved, form),
       add: addProject(form),
-      steps: (id) => [
-        ...(project ? updateProject(id, before, form) : []),
-        ...removeProjectFiles(id, slides.drop.length > 0 && !slides.added.length, images.drop),
+      steps: (id, saved) => [
+        ...updateProject(id, saved, form),
+        ...removeProjectFiles(id, taken, images.drop),
       ],
-      onSteps: () => images.change({ drop: [] }),
+      onSteps: () => {
+        set(withoutFiles(form, taken, images.drop));
+        images.change({ drop: [] });
+        if (taken) slides.change({ drop: [] });
+      },
       uploads: (id) => {
         const step: Step = { name: "projects.files_set", args: { project: id } };
+        // What went up is among the saved files from then on.
+        const keep = (answer: unknown) =>
+          set(projectFiles((answer as { project: StoredProject }).project));
         return [
           {
             step,
             arg: "presentation",
             one: true,
             files: slides.added,
-            onDone: () => slides.change({ drop: [], added: [] }),
+            onDone: (answer) => {
+              keep(answer);
+              slides.change({ drop: [], added: [] });
+            },
           },
           {
             step,
             arg: "images_add",
             files: images.added.map((image) => image.file),
-            onDone: () => images.change({ added: [] }),
+            onDone: (answer) => {
+              keep(answer);
+              images.change({ added: [] });
+            },
           },
         ];
       },

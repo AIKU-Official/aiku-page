@@ -53,16 +53,10 @@ export const newProject = (season: string): ProjectForm => ({
   images: [],
 });
 
-export const projectForm = (stored: StoredProject): ProjectForm => ({
-  season: stored.season,
-  title: stored.title,
-  oneLine: stored.one_line,
-  markdown: stored.markdown,
-  github: stored.github_url ?? "",
-  rank: stored.award_rank ? String(stored.award_rank) : "",
-  leads: stored.members.filter((row) => row.role === "lead").map(storedPerson),
-  others: stored.members.filter((row) => row.role !== "lead").map(storedPerson),
-  tags: keywordDraft(stored.tags),
+/** A project's files as the form holds them, from projects.get or what projects.files_set answers. */
+export const projectFiles = (
+  stored: Pick<StoredProject, "presentation_path" | "presentation_name" | "image_paths">,
+): Pick<ProjectForm, "slides" | "images"> => ({
   slides: stored.presentation_path
     ? [
         {
@@ -74,6 +68,19 @@ export const projectForm = (stored: StoredProject): ProjectForm => ({
       ]
     : [],
   images: stored.image_paths,
+});
+
+export const projectForm = (stored: StoredProject): ProjectForm => ({
+  season: stored.season,
+  title: stored.title,
+  oneLine: stored.one_line,
+  markdown: stored.markdown,
+  github: stored.github_url ?? "",
+  rank: stored.award_rank ? String(stored.award_rank) : "",
+  leads: stored.members.filter((row) => row.role === "lead").map(storedPerson),
+  others: stored.members.filter((row) => row.role !== "lead").map(storedPerson),
+  tags: keywordDraft(stored.tags),
+  ...projectFiles(stored),
 });
 
 /** The fields that are one argument each. */
@@ -90,7 +97,7 @@ const refs = (people: readonly Person[]) => people.map((person) => person.ref);
 const participants = (form: ProjectForm) => peopleArgs([...form.leads, ...form.others], "members");
 const tagsOf = (form: ProjectForm) => draftKeywords(form.tags, TAG_LIMITS);
 
-/** Why a form cannot be saved yet, or null; `before` for a project that exists, which keeps a lead. */
+/** Why a form cannot be saved yet, or null; `before` for a project that exists, which keeps a lead it has. */
 export function projectProblem(before: ProjectForm | null, form: ProjectForm): string | null {
   if (!form.title.trim()) return "제목을 입력해 주세요.";
   return before && !form.leads.length && before.leads.length
@@ -111,7 +118,7 @@ export const addProject = (form: ProjectForm): Step => ({
 export function updateProject(id: string, before: ProjectForm, form: ProjectForm): Step[] {
   const people = !samePeople(form.leads, before.leads) || !samePeople(form.others, before.others);
   const tags = tagsOf(form);
-  const retagged = tags.join("\n") !== before.tags.keywords.join("\n");
+  const had = tagsOf(before);
   return changeSteps(
     "projects.update",
     { project: id },
@@ -119,7 +126,7 @@ export function updateProject(id: string, before: ProjectForm, form: ProjectForm
       ...changedArgs(fieldsOf(before), fieldsOf(form)),
       ...(people ? participants(form) : {}),
       ...(people && form.leads.length ? { leads: refs(form.leads) } : {}),
-      ...(retagged ? (tags.length ? { tags } : { remove_tags: before.tags.keywords }) : {}),
+      ...(tags.join("\n") === had.join("\n") ? {} : tags.length ? { tags } : { remove_tags: had }),
     },
   );
 }
@@ -134,3 +141,13 @@ export const removeProjectFiles = (id: string, slides: boolean, images: readonly
       ...(images.length ? { images_remove: images } : {}),
     },
   );
+
+/** The form's files once those are taken off. */
+export const withoutFiles = (
+  { slides, images }: ProjectForm,
+  noSlides: boolean,
+  gone: readonly string[],
+): Pick<ProjectForm, "slides" | "images"> => ({
+  slides: noSlides ? [] : slides,
+  images: images.filter((path) => !gone.includes(path)),
+});

@@ -1,5 +1,5 @@
 import type { ComponentProps, ElementType } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -37,6 +37,12 @@ const heading = (Tag: ElementType) =>
     return <Tag {...props} />;
   };
 
+/** The address of a figure's picture: with another one it is another figure, which has not failed. */
+const pictureOf = (figure: ExtraProps["node"]) =>
+  figure?.children.flatMap((child) =>
+    child.type === "element" && child.tagName === "img" ? [String(child.properties.src)] : [],
+  )[0];
+
 const components: Components = {
   h1: heading("h2"),
   h2: heading("h3"),
@@ -71,7 +77,7 @@ const components: Components = {
     ) : (
       <span {...props} />
     ),
-  figure: ({ node: _node, ...props }) => <MarkdownFigure {...props} />,
+  figure: ({ node, ...props }) => <MarkdownFigure key={pictureOf(node)} {...props} />,
   // eslint-disable-next-line @next/next/no-img-element -- arbitrary author-provided images of unknown size
   img: ({ node: _node, alt, ...props }) => <img alt={alt ?? ""} loading="lazy" {...props} />,
 };

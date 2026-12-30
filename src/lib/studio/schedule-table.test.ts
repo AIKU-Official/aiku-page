@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nameSlot, openingRow, presenterColumns } from "./schedule-table";
+import { nameSlot, openingRow, presenterColumns, presentersOf } from "./schedule-table";
 import type { ProgramSession, ProgramTrack } from "./types";
 
 const cv: ProgramTrack = { id: "a", label: "CV", name: "Computer Vision" };
@@ -30,6 +30,11 @@ describe("the schedule's table", () => {
       session("2026-10-08"),
     ];
     expect(presenterColumns(rows)).toMatchObject([{ label: "발표자", slots: 3 }]);
+  });
+
+  it("tells namesakes of one talk apart", () => {
+    const { talks } = session("2026-10-01", [{ names: ["홍길동", "홍길동"] }]);
+    expect(new Set(presentersOf(talks).map(({ key }) => key)).size).toBe(2);
   });
 
   it("has a column for each track of the run, with that track's talks", () => {

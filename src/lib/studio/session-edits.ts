@@ -1,8 +1,11 @@
 "use client";
 
+import { standsAlone } from "@/lib/activity/calendar";
 import { runOp } from "@/lib/ops/client";
+import type { ActionResult } from "@/lib/result";
 
 import { PROGRAMS, type ProgramSlug } from "./programs";
+import type { ListedTalk } from "./talk-edits";
 import type { ProgramSession } from "./types";
 
 // What the Dashboard's editors ask of the operations, in one place: the same
@@ -47,11 +50,11 @@ export type KindRow = {
 
 let kinds: Promise<KindRow[]> | null = null;
 
-/** Every kind of entry, in the society's order; asked once a tab. */
+/** Every kind of entry the calendar shows, in the society's order; asked once a tab. */
 export const loadKinds = () => {
   kinds ??= runOp<{ kinds: KindRow[] }>("session_kinds.list", {}).then((result) => {
     if (!result.ok) throw new Error(result.message);
-    return result.data.kinds;
+    return result.data.kinds.filter((row) => standsAlone(row.code));
   });
   kinds.catch(() => (kinds = null));
   return kinds;
@@ -75,6 +78,14 @@ export type Schedule = {
 
 export const getSchedule = (kind: string, season: string) =>
   runOp<Schedule>("schedule.get", { kind, season });
+
+/** One talk of a session as it is stored: a page shows only the presenters on the roster. */
+export async function readTalk(session: string, id: string): Promise<ActionResult<ListedTalk>> {
+  const result = await runOp<{ sessions: { talks: ListedTalk[] }[] }>("talks.list", { session });
+  if (!result.ok) return result;
+  const talk = result.data.sessions.flatMap(({ talks }) => talks).find((row) => row.id === id);
+  return talk ? { ...result, data: talk } : { ok: false, message: "존재하지 않는 발표입니다." };
+}
 
 /** A number no run reaches, to ask which run a date is in without meeting one that exists. */
 const UNUSED_NUMBER = 9999;

@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useRef, useState } from "react";
 
+import { LeaveGuard } from "@/components/edit/UnsavedDialog";
 import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { countByTable, redo, undo } from "@/lib/admin/changes";
@@ -36,7 +37,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
   const openTable = open ? schema.find((table) => table.name === open) : undefined;
   const pointers = useCanvasPointers(canvas, canvasView, nodes, (name) => {
     setOpen(name);
-    if (!rows[name]) void loadRows(name);
+    if (!rows[name]?.ok) void loadRows(name);
   });
 
   // The canvas opened large in a centre peek, and the box it leaves on the page.
@@ -76,6 +77,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
 
   return (
     <section className="site-container grid gap-6 py-10">
+      <LeaveGuard unsaved={pendingCount > 0} />
       <CanvasGuide />
       {full ? (
         <>
@@ -103,7 +105,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
         <TablePeek
           key={openTable.name}
           table={openTable}
-          rows={rows[openTable.name]}
+          read={rows[openTable.name]}
           history={history}
           onHistory={setHistory}
           origin={() =>
@@ -125,7 +127,7 @@ export function SchemaCanvas({ schema }: { schema: Schema }) {
           onCancel={() => setAsking(null)}
         >
           <p>
-            운영 데이터베이스와 사이트에 즉시 반영됩니다. 잘못 반영한 경우 운영자 페이지의 변경
+            운영 데이터베이스와 사이트에 즉시 반영됩니다. 잘못 반영한 경우 이 페이지 하단의 변경
             기록에서 되돌릴 수 있습니다.
           </p>
           <p className="mt-2 font-mono text-label text-body">

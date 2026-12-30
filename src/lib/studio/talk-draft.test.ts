@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyFields, emptyFieldsNotice, talkDraft, unsavedDraft } from "./talk-draft";
+import {
+  emptyFields,
+  emptyFieldsNotice,
+  keepDraft,
+  reopenedDraft,
+  talkDraft,
+  unsavedDraft,
+} from "./talk-draft";
 
 const slides = (...ids: string[]) =>
   ids.map((id) => ({ id, path: `talks/t/${id}.pdf`, name: `${id}.pdf`, bytes: 1 }));
@@ -39,5 +46,38 @@ describe("a presenter's form", () => {
     const left = unsavedDraft(draft, { files: slides("older", "new") }, 1);
     expect(left.drop).toEqual(["older"]);
     expect(left.added).toEqual([second]);
+  });
+
+  it("opens with what was typed before", () => {
+    const typed = { ...talkDraft(talk), title: "VLA 2" };
+    expect(reopenedDraft(keepDraft(typed, talk), talk)).toBe(typed);
+    // Another talk's draft is not this one's.
+    expect(reopenedDraft(keepDraft(typed, talk), { ...talk, id: "u" }).title).toBe("VLA");
+    expect(reopenedDraft(null, talk)).toEqual(talkDraft(talk));
+  });
+
+  it("keeps nothing of a form that was only looked at", () => {
+    const draft = talkDraft(talk);
+    expect(keepDraft(draft, talk)).toBeNull();
+    for (const change of [
+      { title: "VLA 2" },
+      { keywords: { keywords: ["Robotics"], typing: "V" } },
+      { keywords: { keywords: [], typing: "" } },
+      { drop: ["old"] },
+      { added: [pdf("new.pdf")] },
+    ]) {
+      expect(keepDraft({ ...draft, ...change }, talk)).not.toBeNull();
+    }
+  });
+
+  it("opens with the talk once it has changed since", () => {
+    const kept = keepDraft({ ...talkDraft(talk), title: "VLA 2" }, talk);
+    for (const now of [
+      { ...talk, title: "World models" },
+      { ...talk, keywords: ["Robotics", "VLA"] },
+      { ...talk, files: slides("new") },
+    ]) {
+      expect(reopenedDraft(kept, now)).toEqual(talkDraft(now));
+    }
   });
 });

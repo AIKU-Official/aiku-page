@@ -8,6 +8,7 @@ import { EdgeFade } from "@/components/ui/EdgeFade";
 import { RoundButton } from "@/components/ui/RoundButton";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { nameSlot, openingRow, presenterColumns } from "@/lib/studio/schedule-table";
+import { asHeld } from "@/lib/studio/timeline";
 import type { ProgramSession } from "@/lib/studio/types";
 
 import { BUTTON_CELL, CELL, PINNED_FADE, ScheduleRow } from "./ScheduleRow";
@@ -66,7 +67,7 @@ export function ProgramSchedule({
   /** For those who may edit: adding a session, editing one, or the whole season's schedule. */
   manage?: { add: () => void; edit: (session: ProgramSession) => void; editAll: () => void };
 }) {
-  const rows = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
+  const rows = sessions.toSorted(asHeld);
   const opening = openingRow(rows, next, now);
   const { scroller, body, frame, hidden, onScroll, showFocus } = useRowWindow(
     opening?.id,

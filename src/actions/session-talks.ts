@@ -86,7 +86,7 @@ export async function resetMyTalk(input: unknown): Promise<ActionResult<ProgramS
 
 /** Removes one file of a talk the signed-in member gives. */
 export async function removeMyTalkFile(input: unknown): Promise<ActionResult<ProgramSession>> {
-  return presenterAction(talkFileTargetSchema, input, (talks, { fileId }) =>
-    talks.removeFile(fileId),
+  return presenterAction(talkFileTargetSchema, input, (talks, { talkId, fileId }) =>
+    talks.removeFile(talkId, fileId),
   );
 }

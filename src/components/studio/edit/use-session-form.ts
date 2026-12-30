@@ -30,8 +30,8 @@ import {
 /**
  * The state of SessionEditor: the form, what its kind makes of it (a number or a name, where
  * its presenters go), and how it is saved. The kinds, and the season's schedule where the
- * program has one, are read on opening; the schedule knows everyone presenting, guests too,
- * and the run's tracks.
+ * program has one, are read on opening, and why one of them could not be read is said; the
+ * schedule knows everyone presenting, guests too, and the run's tracks.
  */
 export function useSessionForm(
   session: EditableSession | null,
@@ -41,9 +41,11 @@ export function useSessionForm(
   const [form, setForm] = useState(() => sessionForm(session, start));
   const set = (change: Partial<SessionForm>) => setForm((now) => ({ ...now, ...change }));
   const [kinds, setKinds] = useState<KindRow[]>([]);
+  const [kindsProblem, setKindsProblem] = useState<string | null>(null);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [scheduleProblem, setScheduleProblem] = useState<string | null>(null);
   // Who presents it as stored, by track.
-  const [presented, setPresented] = useState<DraftRow["people"]>({});
+  const [before, setBefore] = useState<DraftRow["people"]>({});
   const { save: run } = useOperations((results) =>
     onSaved(session ? {} : { season: seasonAdded(results[0] as object) }),
   );
@@ -52,7 +54,7 @@ export function useSessionForm(
     let cancelled = false;
     loadKinds().then(
       (rows) => !cancelled && setKinds(rows),
-      () => {},
+      (error: Error) => !cancelled && setKindsProblem(error.message),
     );
     return () => {
       cancelled = true;
@@ -68,11 +70,12 @@ export function useSessionForm(
     if (!scheduled || !programKind || !season) return;
     let cancelled = false;
     void getSchedule(programKind, season).then((result) => {
-      if (cancelled || !result.ok) return;
+      if (cancelled) return;
+      if (!result.ok) return setScheduleProblem(result.message);
       setSchedule(result.data);
       const row = draftRows(result.data).find((one) => one.number === stored);
       if (!row) return;
-      setPresented(row.people);
+      setBefore(row.people);
       setForm((now) => ({ ...now, people: row.people }));
     });
     return () => {
@@ -87,9 +90,11 @@ export function useSessionForm(
     : (chosen?.numbered ?? start.kind === form.kind);
   const tracks = schedule?.tracks ?? [];
   // The presenters of one session, once it is known who they are.
-  const places = !scheduled || form.weeks !== null || (season && !schedule) ? [] : placesOf(tracks);
+  const presented = scheduled && form.weeks === null;
+  const unread = presented && Boolean(season) && !schedule;
+  const places = presented && !unread ? placesOf(tracks) : [];
   const presenters = (number: number, date: string) =>
-    places.length ? presenterRows({ number, date }, presented, form.people, tracks) : [];
+    places.length ? presenterRows({ number, date }, before, form.people, tracks) : [];
 
   const add = async (): Promise<EditOutcome> => {
     const { kind, number, date } = form;
@@ -124,10 +129,13 @@ export function useSessionForm(
     form,
     set,
     kinds,
+    kindsProblem,
     numbered,
     /** Its kind's name: "Seminar". */
     label: chosen?.label ?? start.label ?? "",
     places,
+    /** Its presenters are not known yet, or, with a `problem`, could not be read. */
+    unread: unread ? { problem: scheduleProblem } : null,
     moved: daysMoved(session, form),
     save,
   };

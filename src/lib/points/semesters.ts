@@ -1,3 +1,4 @@
+import { standsAlone } from "@/lib/activity/calendar";
 import { pointsPeriod, seasonOn, type SeasonTerm } from "@/lib/seasons/name";
 import type { SeasonDays } from "@/lib/seasons/types";
 
@@ -52,7 +53,7 @@ export function semestersOf(
     .map((name) => ({
       semester: name,
       sessions: marks
-        .filter((mark) => semester(mark) === name && mark.session.kind !== "afterparty")
+        .filter((mark) => semester(mark) === name && standsAlone(mark.session.kind))
         // Within one day in the order they run: lectures, paper reviews, the Seminar.
         .sort((a, b) => a.session.date.localeCompare(b.session.date) || a.order - b.order)
         .map((mark) => mark.session),

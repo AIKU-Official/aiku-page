@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  seasonsAfter,
   newestFirst,
   parseSeasonName,
+  pointsDay,
   pointsPeriod,
   seasonCode,
   seasonName,
   seasonOn,
+  seasonsToAdd,
 } from "./name";
 
 describe("parseSeasonName", () => {
@@ -87,9 +88,56 @@ describe("season names and dates", () => {
   });
 });
 
-describe("seasonsAfter", () => {
-  it("goes on into the next year", () => {
-    expect(seasonsAfter(2026, "2", 4)).toEqual(["27-겨울", "27-1", "27-여름", "27-2"]);
-    expect(seasonsAfter(2027, "winter", 1)).toEqual(["27-1"]);
+describe("seasonsToAdd", () => {
+  const stored = (...names: string[]) => names.map((name) => parseSeasonName(name)!);
+
+  it("goes on after the last one, into the next year", () => {
+    expect(seasonsToAdd(stored("26-2", "26-여름"), 4)).toEqual([
+      "27-겨울",
+      "27-1",
+      "27-여름",
+      "27-2",
+    ]);
+    expect(seasonsToAdd(stored("27-겨울"), 1)).toEqual(["27-1"]);
+    expect(seasonsToAdd([], 4)).toEqual([]);
+  });
+
+  it("still offers the ones that were skipped", () => {
+    expect(seasonsToAdd(stored("26-2", "27-여름"), 1)).toEqual(["27-겨울", "27-1", "27-2"]);
+  });
+});
+
+describe("pointsDay", () => {
+  const winter = {
+    year: 2027,
+    term: "winter",
+    startsOn: "2027-01-12",
+    endsOn: "2027-02-28",
+    counts: true,
+  } as const;
+  const first = {
+    ...winter,
+    term: "1",
+    startsOn: "2027-03-01",
+    endsOn: "2027-07-11",
+  } as const;
+  const day = (today: string, seasons = [winter, first] as Parameters<typeof pointsDay>[0]) =>
+    pointsDay(seasons, "2027-1", today);
+
+  it("is today while the period counts points", () => {
+    expect(day("2027-01-12")).toBe("2027-01-12");
+    expect(day("2027-04-01")).toBe("2027-04-01");
+  });
+
+  it("is the nearest day of the period from outside it", () => {
+    expect(day("2026-12-31")).toBe("2027-01-12");
+    expect(day("2027-12-31")).toBe("2027-07-11");
+  });
+
+  it("passes over a season that does not count, and is none when none does", () => {
+    const off = { ...winter, counts: false };
+    expect(day("2027-02-01", [off, first])).toBe("2027-03-01");
+    expect(day("2027-02-01", [off])).toBeNull();
+    expect(pointsDay([winter, first], "2026-2", "2027-02-01")).toBeNull();
   });
 });

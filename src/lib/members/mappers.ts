@@ -64,7 +64,6 @@ export const mapMember = (
     name: row.name,
     department: row.department,
     grade: toGrade(row.grade),
-    gradePinned: row.grade_pinned,
     position: formatPositions(row.shown_positions),
     leadOf: leadPositions(row.shown_positions),
     isRoot: roots.has(row.id),

@@ -109,14 +109,21 @@ describe("a session being edited", () => {
     expect(sessionProblem(sessionForm(null, {}), { numbered: false, isNew: true })).toBe(
       "종류를 선택해 주세요.",
     );
-    expect(sessionProblem({ ...form, number: "0" }, numbered)).toBe(
-      "회차를 1 이상으로 입력해 주세요.",
-    );
-    // A new one without a number takes the next.
-    expect(sessionProblem({ ...form, number: "" }, { numbered: true, isNew: true })).toBeNull();
-    expect(sessionProblem({ ...form, weeks: "1" }, { numbered: true, isNew: true })).toBe(
-      "추가할 회차 수를 2 이상으로 입력해 주세요.",
-    );
+    const added = { numbered: true, isNew: true };
+    for (const number of ["0", "-3", "1.5"]) {
+      const refused = "회차는 1 이상의 정수로 입력해 주세요.";
+      expect(sessionProblem({ ...form, number }, numbered)).toBe(refused);
+      expect(sessionProblem({ ...form, number }, added)).toBe(refused);
+    }
+    // A new one without a number takes the next; one that exists has to have its own.
+    expect(sessionProblem({ ...form, number: "" }, added)).toBeNull();
+    expect(sessionProblem({ ...form, number: "" }, numbered)).toMatch(/^회차는/);
+    for (const weeks of ["", "1", "2.5", "53"]) {
+      expect(sessionProblem({ ...form, weeks }, added)).toBe(
+        "추가할 회차 수는 2에서 52 사이의 정수로 입력해 주세요.",
+      );
+    }
+    expect(sessionProblem({ ...form, weeks: "52" }, added)).toBeNull();
     expect(
       sessionProblem(
         { ...sessionForm(party, {}), until: party.date },
@@ -162,8 +169,25 @@ describe("a season's schedule being edited", () => {
 
   it("asks for a day, but not of a session to be deleted", () => {
     const undated = { ...second, date: "" };
-    expect(scheduleProblem([first, undated])).toBe("2회의 날짜를 선택해 주세요.");
-    expect(scheduleProblem([first, { ...undated, gone: true }])).toBeNull();
+    expect(scheduleProblem(stored, [first, undated], [])).toBe("2회의 날짜를 선택해 주세요.");
+    expect(scheduleProblem(stored, [first, { ...undated, gone: true }], [])).toBeNull();
+  });
+
+  it("keeps a track while somebody presents in it", () => {
+    const tracked: Schedule = {
+      ...stored,
+      tracks: ["CV", "NLP"],
+      rows: [
+        { number: 1, date: "2027-03-04", track: "CV", speakers: ["홍길동"] },
+        { number: 1, date: "2027-03-04", track: "NLP" },
+      ],
+    };
+    const rows = draftRows(tracked);
+    expect(scheduleProblem(tracked, rows, ["cv"])).toBeNull();
+    expect(scheduleProblem(tracked, rows, ["CV", "RL"])).toBeNull();
+    expect(scheduleProblem(tracked, rows, [])).toMatch(
+      /^발표자가 있는 트랙은 제거할 수 없습니다: CV\./,
+    );
   });
 
   it("lists those left without a talk by grade, one taken off once", () => {

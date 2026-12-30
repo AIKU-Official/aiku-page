@@ -8,7 +8,7 @@ import { Repository } from "@/lib/supabase/repository";
 
 import { PROGRAMS, type ProgramSlug } from "./programs";
 import { presentersWrite } from "./session-page";
-import { newestRun } from "./timeline";
+import { currentRun } from "./timeline";
 import type { ProgramRun, ProgramSession, ProgramTrack } from "./types";
 
 const SESSION_SELECT =
@@ -35,15 +35,15 @@ export class SessionRepository extends Repository {
     return (await this.read(slug, viewer, id))[0] ?? null;
   }
 
-  /** Each program in its newest season with sessions, as its page opens. */
-  async newestRuns(
+  /** Each program's run that its page opens on. */
+  async currentRuns(
     programs: readonly ProgramSlug[],
     today: string,
   ): Promise<Partial<Record<ProgramSlug, ProgramRun>>> {
     const rows = await allRows((from, to) =>
       this.db
         .from("activity_sessions")
-        .select("kind, held_on, program_runs!inner(seasons(name, sort_order))")
+        .select("kind, held_on, ends_on, number, program_runs!inner(seasons(name))")
         .in(
           "kind",
           programs.map((slug) => PROGRAMS[slug].kind),
@@ -55,13 +55,14 @@ export class SessionRepository extends Repository {
     return Object.fromEntries(
       programs.map((slug) => [
         slug,
-        newestRun(
+        currentRun(
           rows
             .filter((row) => row.kind === PROGRAMS[slug].kind)
             .map((row) => ({
               date: row.held_on,
+              until: row.ends_on,
+              number: row.number,
               season: row.program_runs.seasons.name,
-              seasonOrder: row.program_runs.seasons.sort_order,
             })),
           today,
         ),
@@ -78,6 +79,7 @@ export class SessionRepository extends Repository {
           .eq("kind", PROGRAMS[slug].kind);
         return (id ? query.eq("id", id) : query)
           .order("held_on", { ascending: false })
+          .order("number", { ascending: false })
           .order("id")
           .range(from, to);
       }),

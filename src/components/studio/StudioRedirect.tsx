@@ -7,7 +7,7 @@ import { useMemberAccount } from "@/lib/auth/member";
 import { DASHBOARD_HREF } from "@/lib/studio/programs";
 
 /**
- * On the public home: a member who may use Studio (주니어, 시니어, 활동 OB)
+ * On the public home: a member who may use Studio (일반 or above)
  * is taken to the Dashboard, their home on the site. Everyone else stays.
  */
 export function StudioRedirect() {

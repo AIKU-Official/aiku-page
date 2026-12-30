@@ -64,7 +64,7 @@ export const isDepartmentMember = (title: string): title is DepartmentMember =>
 /** "기획집행부장" → "기획집행부원". */
 export const membersOf = (lead: DepartmentLead) => `${departmentOf(lead)}원` as DepartmentMember;
 
-/** The titles the roster, profiles and name cards write out, as a pill. */
+/** The titles the roster, profiles and name cards write out, as a pill; the highest first. */
 export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
 
 /** A department led: the generation it was in, and the title. */
@@ -113,6 +113,13 @@ export const formatPositions = (rows: PositionRow[] | null | undefined): string 
   heldAs(rows, SHOWN_POSITION_TITLES)
     .map(({ generation, title }) => `${generation} ${title}`)
     .join(", ");
+
+/**
+ * The highest of the titles a display value names, by which the pill and the card are
+ * coloured: 회장 for "7기 부회장, 8기 회장"; null without one.
+ */
+export const highestTitle = (position: string): PositionTitle | null =>
+  SHOWN_POSITION_TITLES.find((title) => position.split(/[\s,]+/).includes(title)) ?? null;
 
 /**
  * What a name card needs of a member (PersonName): roster facts, the public

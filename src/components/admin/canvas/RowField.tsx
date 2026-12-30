@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 
 import { getRowOptions } from "@/actions/db-admin";
 import { formatValue } from "@/lib/admin/changes";
-import { isLongField } from "@/lib/admin/row-draft";
-import type { RowOption, SchemaColumn } from "@/lib/admin/schema-types";
+import { booleanChoices, isLongField } from "@/lib/admin/row-draft";
+import type { Json, RowOption, SchemaColumn } from "@/lib/admin/schema-types";
+import { type ActionResult, answerOf } from "@/lib/result";
 
 const fieldClassName =
   "w-full rounded-control border border-line bg-surface px-3 text-small text-ink outline-none focus:border-line-strong disabled:bg-surface-soft disabled:text-muted";
@@ -15,6 +16,7 @@ const fieldClassName =
 export function RowField({
   column,
   value,
+  held,
   disabled,
   storage,
   uploading,
@@ -23,6 +25,8 @@ export function RowField({
 }: {
   column: SchemaColumn;
   value: string;
+  /** What the row holds there before this is typed; undefined in a new row. */
+  held: Json | undefined;
   disabled: boolean;
   /** Holds files, so it can be uploaded to. */
   storage: boolean;
@@ -57,8 +61,11 @@ export function RowField({
           onChange={(event) => onChange(event.target.value)}
           className={clsx(fieldClassName, "h-9")}
         >
-          <option value="true">true</option>
-          <option value="false">false</option>
+          {booleanChoices(column, held).map((choice) => (
+            <option key={choice.value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
         </select>
       ) : isLongField(column) ? (
         <textarea
@@ -119,37 +126,45 @@ function ReferencePicker({
   disabled: boolean;
   onChange: (text: string) => void;
 }) {
-  const [options, setOptions] = useState<RowOption[] | null>(null);
+  const [read, setRead] = useState<ActionResult<RowOption[]> | null>(null);
   const target = column.references!;
 
   useEffect(() => {
     let cancelled = false;
-    void getRowOptions({ table: target.table, column: target.column }).then((result) => {
-      if (!cancelled) setOptions(result.ok ? result.data : []);
+    void answerOf(getRowOptions({ table: target.table, column: target.column })).then((result) => {
+      if (!cancelled) setRead(result);
     });
     return () => {
       cancelled = true;
     };
   }, [target.table, target.column]);
 
-  const known = options?.some((option) => formatValue(option.value) === value);
+  const options = read?.ok ? read.data : [];
+  const known = options.some((option) => formatValue(option.value) === value);
   return (
-    <select
-      id={id}
-      value={value}
-      disabled={disabled || options === null}
-      onChange={(event) => onChange(event.target.value)}
-      className={clsx(fieldClassName, "h-9")}
-    >
-      <option value="">
-        {options === null ? "불러오는 중…" : column.required ? "선택하세요" : "없음"}
-      </option>
-      {value && options && !known ? <option value={value}>{value}</option> : null}
-      {(options ?? []).map((option) => (
-        <option key={formatValue(option.value)} value={formatValue(option.value)}>
-          {option.label || formatValue(option.value)}
+    <>
+      <select
+        id={id}
+        value={value}
+        disabled={disabled || !read?.ok}
+        onChange={(event) => onChange(event.target.value)}
+        className={clsx(fieldClassName, "h-9")}
+      >
+        <option value="">
+          {read === null ? "불러오는 중…" : column.required ? "선택하세요" : "없음"}
         </option>
-      ))}
-    </select>
+        {value && read && !known ? <option value={value}>{value}</option> : null}
+        {options.map((option) => (
+          <option key={formatValue(option.value)} value={formatValue(option.value)}>
+            {option.label || formatValue(option.value)}
+          </option>
+        ))}
+      </select>
+      {read && !read.ok ? (
+        <p role="alert" className="text-label text-danger">
+          {read.message}
+        </p>
+      ) : null}
+    </>
   );
 }

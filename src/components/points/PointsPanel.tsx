@@ -13,7 +13,6 @@ import { runOp, useCan } from "@/lib/ops/client";
 import { formatPoints, RETAKE_THRESHOLD } from "@/lib/points/rules";
 import type { ActivitySemester, PointEntry } from "@/lib/points/types";
 import { formatDay } from "@/lib/time/days";
-import { useToday } from "@/lib/time/use-today";
 import { usePlanned } from "@/lib/ui/use-planned";
 
 import { PointsValue } from "./PointsValue";
@@ -25,8 +24,8 @@ const GivePointsEditor = dynamic(() =>
 
 /**
  * A member's points of one period: the total, whether it is the 재이수 threshold, and
- * every entry. Those who may write take back an entry given by hand here, from
- * this member or from everyone it was given to.
+ * every entry. Those who may write give points here while the period counts them, and
+ * take back an entry given by hand, from this member or from everyone it was given to.
  */
 export function PointsPanel({
   memberId,
@@ -41,8 +40,8 @@ export function PointsPanel({
   /** Says whose they are, where that is not plain from the page. */
   named?: boolean;
   points: Omit<ActivitySemester, "sessions">;
-  /** The day points given here begin with, when it is not today. */
-  day?: string;
+  /** The day points given here begin with (pointsDay); null where the period counts none. */
+  day: string | null;
   onChanged: () => void;
 }) {
   const manage = useCan()("points:write");
@@ -50,7 +49,6 @@ export function PointsPanel({
   const taking = removal.plan;
   const [everyone, setEveryone] = useState(false);
   const [giving, setGiving] = useState(false);
-  const today = useToday();
 
   // How many it was given to is asked first, so that the question can offer them all.
   const ask = (entry: PointEntry) => {
@@ -84,7 +82,7 @@ export function PointsPanel({
           <p className="mt-1 text-[2rem] leading-tight">
             <PointsValue points={activity.total} unit className="font-extrabold!" />
           </p>
-          {manage ? (
+          {manage && day ? (
             <ManageButton kind="add" label="활동 점수 부여" onClick={() => setGiving(true)} />
           ) : null}
         </div>
@@ -128,10 +126,10 @@ export function PointsPanel({
         점수는 두 시즌마다 0점으로 초기화됩니다.
         {manage ? null : " 기록에 오류가 있는 경우 운영자에게 문의해 주세요."}
       </p>
-      {giving ? (
+      {giving && day ? (
         <GivePointsEditor
           to={[{ ref: memberId, name, guest: false }]}
-          date={day ?? today}
+          date={day}
           onSaved={onChanged}
           onClose={() => setGiving(false)}
         />

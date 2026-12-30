@@ -165,6 +165,13 @@ export const addAikuthon = (form: AikuthonForm): Step => ({
   args: filledArgs(fieldsOf(form)),
 });
 
+/** What of a form aikuthons.add keeps: all but who ran it and who won, as `before` has them. */
+export const addedAikuthon = (before: AikuthonForm, form: AikuthonForm): AikuthonForm => ({
+  ...form,
+  organizers: before.organizers,
+  awards: before.awards,
+});
+
 export const updateAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>
   changeSteps("aikuthons.update", { aikuthon: id }, changedArgs(fieldsOf(before), fieldsOf(form)));
 

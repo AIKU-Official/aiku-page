@@ -1,6 +1,7 @@
 "use client";
 
 import { discardUploads, requestUploadUrls } from "@/actions/uploads";
+import { answerOf } from "@/lib/result";
 import { putUpload, uploadProblem, type UploadKind, type UploadScope } from "@/lib/storage/keys";
 
 type PendingFile = { file: File; kind: UploadKind };
@@ -31,11 +32,13 @@ export async function uploadFiles(
     throw new Error(invalid);
   }
 
-  const request = await requestUploadUrls({
-    scope,
-    entityId,
-    files: files.map(({ file, kind }) => ({ name: file.name, size: file.size, kind })),
-  });
+  const request = await answerOf(
+    requestUploadUrls({
+      scope,
+      entityId,
+      files: files.map(({ file, kind }) => ({ name: file.name, size: file.size, kind })),
+    }),
+  );
   if (!request.ok) {
     throw new Error(request.message);
   }
@@ -65,6 +68,6 @@ export async function uploadFiles(
 
 async function cleanUpUploads(scope: UploadScope, entityId: string, paths: string[]) {
   if (paths.length) {
-    await discardUploads({ scope, entityId, paths });
+    await answerOf(discardUploads({ scope, entityId, paths }));
   }
 }

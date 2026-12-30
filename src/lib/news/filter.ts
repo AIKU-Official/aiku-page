@@ -16,6 +16,10 @@ export function toggleChosen(chosen: Chosen, name: string): Chosen {
   return free < 0 ? [...chosen, name] : chosen.with(free, name);
 }
 
+/** The choice among what is still offered, the others' places left free: an edit may take an option away. */
+export const offeredOf = (chosen: Chosen, options: readonly string[]): Chosen =>
+  chosen.map((name) => (name !== null && options.includes(name) ? name : null));
+
 /** What a news page shows: what the filter has chosen, and which page of the list, from 0. */
 export type NewsView = { chosen: Chosen; page: number };
 

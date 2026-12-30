@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 // The page itself is the same for everyone; what a member sees is loaded in
-// the browser with their session, and only 주니어, 시니어, 활동 OB get it.
+// the browser with their session, and only members with 일반 or above get it.
 export default function StudioPage() {
   return (
     <>

@@ -32,6 +32,7 @@ function readColumn(name: string, property: OpenApiProperty, listed: boolean): S
     format: property.format ?? property.type ?? "",
     required: listed && !hasDefault,
     hasDefault,
+    nullable: !listed,
     primaryKey: note.includes("<pk/>"),
     references: fk ? { table: fk[1], column: fk[2] } : null,
   };

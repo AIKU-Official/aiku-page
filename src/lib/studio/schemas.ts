@@ -17,7 +17,7 @@ export const addTalkSchema = z.object({
   trackId: idSchema.nullable().default(null),
 });
 export const talkTargetSchema = z.object({ accessToken: memberToken, talkId: idSchema });
-export const talkFileTargetSchema = z.object({ accessToken: memberToken, fileId: idSchema });
+export const talkFileTargetSchema = talkTargetSchema.extend({ fileId: idSchema });
 
 /** A presenter's own talk: its title and keywords ("Topic" on the Notion pages). */
 export const talkSchema = talkTargetSchema.extend({

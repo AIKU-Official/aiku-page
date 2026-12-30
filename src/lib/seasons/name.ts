@@ -5,6 +5,8 @@
 // public.season_days decides the days: winter and summer start on their OT. The
 // labels and the order come from TERMS below rather than being written out again.
 
+import { daysBetween } from "@/lib/time/days";
+
 /** A season's term, as stored in seasons.term. */
 export type SeasonTerm = "winter" | "1" | "summer" | "2";
 
@@ -72,15 +74,25 @@ export const newestFirst = (
   b: { year: number; term: SeasonTerm },
 ) => b.year - a.year || TERMS.indexOf(byTerm(b.term)) - TERMS.indexOf(byTerm(a.term));
 
-/** The `count` seasons that follow one, by name: after 26-2, "27-겨울", "27-1" …. */
-export function seasonsAfter(year: number, term: SeasonTerm, count: number): string[] {
-  const start = TERMS.indexOf(byTerm(term)) + 1;
-  return Array.from({ length: count }, (_, i) =>
-    seasonName(
-      year + Math.floor((start + i) / TERMS.length),
-      TERMS[(start + i) % TERMS.length].term,
-    ),
-  );
+/** Where a season stands among all there could be, one after the other. */
+const placeOf = ({ year, term }: { year: number; term: SeasonTerm }) =>
+  year * TERMS.length + TERMS.indexOf(byTerm(term));
+
+/**
+ * The seasons a list can still be given, by name: those skipped within it, then the
+ * `count` that follow its last. After 26-2: "27-겨울", "27-1" ….
+ */
+export function seasonsToAdd(
+  stored: readonly { year: number; term: SeasonTerm }[],
+  count: number,
+): string[] {
+  if (!stored.length) return [];
+  const places = new Set(stored.map(placeOf));
+  const first = Math.min(...places);
+  const last = Math.max(...places) + count;
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
+    .filter((place) => !places.has(place))
+    .map((place) => seasonName(Math.floor(place / TERMS.length), TERMS[place % TERMS.length].term));
 }
 
 /**
@@ -95,4 +107,27 @@ export function pointsPeriod(year: number, term: SeasonTerm) {
     key: `${year}-${second}`,
     seasons: [seasonName(year, first), seasonName(year, second)] as const,
   };
+}
+
+/**
+ * The day points of a period (its `key`) begin with when they are given: today, or the day
+ * nearest to it of a season that counts them; null when none of the period does.
+ */
+export function pointsDay(
+  seasons: readonly {
+    year: number;
+    term: SeasonTerm;
+    startsOn: string;
+    endsOn: string;
+    counts: boolean;
+  }[],
+  key: string,
+  today: string,
+): string | null {
+  const away = (day: string) => Math.abs(daysBetween(today, day));
+  const [nearest] = seasons
+    .filter(({ year, term, counts }) => counts && pointsPeriod(year, term).key === key)
+    .map(({ startsOn, endsOn }) => (today < startsOn ? startsOn : today > endsOn ? endsOn : today))
+    .sort((a, b) => away(a) - away(b));
+  return nearest ?? null;
 }
