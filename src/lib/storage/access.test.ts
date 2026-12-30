@@ -6,29 +6,24 @@ vi.mock("server-only", () => ({}));
 
 const state = vi.hoisted(() => ({
   pass: null as string | null,
-  roster: {} as Record<string, string>,
+  levels: {} as Record<string, string>,
   publicAvatars: [] as string[],
-  admins: [] as string[],
 }));
 
 vi.mock("@/lib/auth/session", () => ({ filePassMember: async () => state.pass }));
-vi.mock("@/lib/members/officers", () => ({
-  isSiteAdmin: async (_: unknown, id: string) => state.admins.includes(id),
+vi.mock("@/lib/members/access-level", () => ({
+  accessLevel: async (_: unknown, id: string) => state.levels[id] ?? null,
 }));
 vi.mock("@/lib/supabase/admin-client", () => ({
   createAdminClient: () => ({
-    from: (table: string) => {
+    from: () => {
       const filters: Record<string, unknown> = {};
       const query = {
         select: () => query,
         eq: (column: string, value: unknown) => ((filters[column] = value), query),
         maybeSingle: async () => {
-          const id = String(filters.id);
-          const found =
-            table === "members"
-              ? state.roster[id] && { grade: state.roster[id] }
-              : filters.is_public === true &&
-                state.publicAvatars.includes(String(filters.avatar_path)) && { member_id: "x" };
+          const found = filters.is_public === true &&
+            state.publicAvatars.includes(String(filters.avatar_path)) && { member_id: "x" };
           return { data: found || null, error: null };
         },
       };
@@ -44,9 +39,8 @@ const avatar = "members/junior/1-x-me.png";
 describe("fileAccess", () => {
   beforeEach(() => {
     state.pass = null;
-    state.roster = { junior: "junior", other: "senior", ob: "ob" };
+    state.levels = { junior: "general", other: "general", ob: "external" };
     state.publicAvatars = [];
-    state.admins = [];
   });
 
   it("gives a visitor nothing but the picture of a public profile", async () => {
@@ -55,12 +49,12 @@ describe("fileAccess", () => {
     expect(await fileAccess(avatar)).toBe("public");
   });
 
-  it("gives members projects, and Dashboard members talks", async () => {
+  it("gives projects and talks to 일반 and above, and neither to 외부", async () => {
     state.pass = "junior";
     expect(await fileAccess(project)).toBe("member");
     expect(await fileAccess(talk)).toBe("member");
     state.pass = "ob";
-    expect(await fileAccess(project)).toBe("member");
+    expect(await fileAccess(project)).toBe("refused");
     expect(await fileAccess(talk)).toBe("refused");
   });
 
@@ -69,7 +63,7 @@ describe("fileAccess", () => {
     expect(await fileAccess(avatar)).toBe("member");
     state.pass = "other";
     expect(await fileAccess(avatar)).toBe("refused");
-    state.admins = ["other"];
+    state.levels.other = "president";
     expect(await fileAccess(avatar)).toBe("member");
   });
 

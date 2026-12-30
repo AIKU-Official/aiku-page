@@ -15,10 +15,10 @@ export function StudioGate<T>(props: {
   return (
     <MemberGate
       {...props}
-      allows={(member) => member.studio}
+      allows={(member) => member.insider}
       signedOut="AIKU Dashboard는 로그인한 학회원을 위한 공간입니다."
       refused={{
-        text: "AIKU Dashboard는 주니어, 시니어, 활동 OB 학회원만 이용할 수 있습니다.",
+        text: "AIKU Dashboard는 일반 권한 이상의 학회원만 이용할 수 있습니다.",
         action: { href: "/", label: "홈으로 이동" },
       }}
     />

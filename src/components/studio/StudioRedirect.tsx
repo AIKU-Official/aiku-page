@@ -13,7 +13,7 @@ import { DASHBOARD_HREF } from "@/lib/studio/programs";
 export function StudioRedirect() {
   const account = useMemberAccount();
   const router = useRouter();
-  const studio = Boolean(account?.member?.studio);
+  const studio = Boolean(account?.member?.insider);
   useEffect(() => {
     if (studio) router.replace(DASHBOARD_HREF);
   }, [studio, router]);

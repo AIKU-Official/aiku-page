@@ -3,8 +3,8 @@ import "server-only";
 import { unwrap } from "@/lib/actions/admin-action";
 import { loginHref } from "@/lib/auth/return-to";
 import { filePassMember } from "@/lib/auth/session";
-import { isSiteAdmin } from "@/lib/members/officers";
-import { canUseStudio } from "@/lib/members/studio";
+import { isAdminLevel, isInsider } from "@/lib/members/access";
+import { accessLevel } from "@/lib/members/access-level";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import { isObjectKey, type UploadScope } from "./keys";
@@ -16,8 +16,8 @@ import { isObjectKey, type UploadScope } from "./keys";
  *
  *   members/   everyone while the profile it belongs to is public, else that member
  *              and the site's admins, as the profile itself
- *   projects/  members of the roster, OB included, as the project pages
- *   talks/     those who may use the Dashboard, as the session pages
+ *   projects/  and
+ *   talks/     whoever the members' side is open to (isInsider), as the project and session pages
  */
 export type FileAccess =
   /** Anyone may see it, so it may also be cached for anyone. */
@@ -45,15 +45,14 @@ export async function fileAccess(key: string): Promise<FileAccess> {
     if (shown) return "public";
   }
   const memberId = await filePassMember();
-  const member =
-    memberId && unwrap(await db.from("members").select("grade").eq("id", memberId).maybeSingle());
-  if (!memberId || !member) return "signed-out";
-  const allowed: Record<UploadScope, () => boolean | Promise<boolean>> = {
-    members: () => owner === memberId || isSiteAdmin(db, memberId),
-    projects: () => true,
-    talks: () => canUseStudio(member.grade),
+  const level = memberId && (await accessLevel(db, memberId));
+  if (!memberId || !level) return "signed-out";
+  const allowed: Record<UploadScope, boolean> = {
+    members: owner === memberId || isAdminLevel(level),
+    projects: isInsider(level),
+    talks: isInsider(level),
   };
-  return (await allowed[scope as UploadScope]()) ? "member" : "refused";
+  return allowed[scope as UploadScope] ? "member" : "refused";
 }
 
 /** The answer to someone who may not have the file: a person is sent to sign in and back. */

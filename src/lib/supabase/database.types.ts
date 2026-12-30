@@ -589,31 +589,31 @@ export type Database = {
         }
         Relationships: []
       }
-      member_access_grants: {
+      member_access: {
         Row: {
           created_at: string
-          generation_number: number
+          generation_number: number | null
           id: string
           level: string
           member_id: string
         }
         Insert: {
           created_at?: string
-          generation_number: number
+          generation_number?: number | null
           id?: string
           level: string
           member_id: string
         }
         Update: {
           created_at?: string
-          generation_number?: number
+          generation_number?: number | null
           id?: string
           level?: string
           member_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "member_access_grants_member_id_fkey"
+            foreignKeyName: "member_access_member_id_fkey"
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
@@ -1667,6 +1667,7 @@ export type Database = {
       }
     }
     Functions: {
+      access_levels: { Args: never; Returns: string[] }
       admin_apply_batch: {
         Args: { p_changes: Json; p_member: string }
         Returns: Json
@@ -1820,6 +1821,7 @@ export type Database = {
           resource: string
         }[]
       }
+      own_access_level: { Args: never; Returns: string }
       program_run_for: {
         Args: { p_day: string; p_kind: string }
         Returns: string

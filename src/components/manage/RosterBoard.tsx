@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { MemberEditor } from "@/components/members/MemberEditor";
-import { OrgChart } from "@/components/members/OrgChart";
 import { RoleSigns, roleSignTexts } from "@/components/members/RoleSigns";
 import { gradeToneClassName, positionToneClassName } from "@/components/members/tones";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
@@ -14,15 +13,11 @@ import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Pill } from "@/components/ui/Pill";
 import { SearchInput } from "@/components/ui/SearchInput";
 import type { RosterEntry, Signup } from "@/lib/manage/load";
+import type { AccessLevel } from "@/lib/members/access";
 import { matchesQuery } from "@/lib/members/directory";
 import type { Officers } from "@/lib/members/org-chart";
 import { SHOWN_POSITION_TITLES } from "@/lib/members/positions";
-import {
-  type GivenAccess,
-  ROSTER_GRADES,
-  ROSTER_GRADE_LABELS,
-  type RosterGrade,
-} from "@/lib/members/roster-edits";
+import { ROSTER_GRADES, ROSTER_GRADE_LABELS, type RosterGrade } from "@/lib/members/roster-edits";
 
 import { ManageHead } from "./ManageHead";
 import { ManageRoster } from "./ManageRoster";
@@ -32,13 +27,12 @@ const toneOf = (grade: RosterGrade) => gradeToneClassName[grade === "active_ob" 
 
 /**
  * The roster by generation, the newest first; a press on a name opens the member's
- * editor, where the grade, the position and the rights are changed too. Above it the
- * organisation chart, and the sign-up requests that wait.
+ * editor. Their positions and rights are shown here and changed on the organisation
+ * chart (개요) and on 권한. Above it the sign-up requests that wait.
  */
 export function RosterBoard({
   generations,
   members,
-  me,
   officers,
   signups,
   access,
@@ -46,13 +40,11 @@ export function RosterBoard({
   /** Their numbers, newest first. */
   generations: number[];
   members: RosterEntry[];
-  /** Who is signed in. */
-  me: string;
   /** Of the generation in office. */
   officers: Officers;
   signups: Signup[];
-  /** The rights given apart from a position, by member. */
-  access: Record<string, GivenAccess>;
+  /** The rights their position does not tell, by member (accessApart). */
+  access: Partial<Record<string, AccessLevel>>;
 }) {
   const router = useRouter();
   const [grade, setGrade] = useState<RosterGrade | null>(null);
@@ -73,8 +65,6 @@ export function RosterBoard({
     <>
       <ManageHead title="회원" beside={<ManageRoster generations={generations} />} />
       <SignupRequests requests={signups} />
-
-      <OrgChart officers={officers} me={me} className="mb-12 max-sm:mb-9" />
 
       <div className="grid gap-4">
         <SearchInput

@@ -16,6 +16,12 @@ from (values ('00000000-0000-4000-8000-0000000000c1', '테스트임원'),
 cross join public.generations g where g.name = '99기';
 insert into public.member_positions (member_id, generation_id, title)
 select '00000000-0000-4000-8000-0000000000c1', id, '회장' from public.generations where name = '99기';
+-- The right that goes with each position, which the position alone does not give.
+insert into public.member_access (member_id, generation_number, level)
+select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
+from public.member_positions p join public.generations g on g.id = p.generation_id
+where g.number >= 90 and ops.title_level(p.title) is not null
+order by p.member_id, g.number, ops.title_level(p.title);
 
 insert into public.seasons (name) values ('2001-S'), ('2001-2'), ('2002-W');
 insert into public.activity_sessions (id, kind, title, number, held_on) values

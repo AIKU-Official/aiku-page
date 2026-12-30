@@ -11,6 +11,7 @@ const TABS = [
   { href: "/manage/attendance", label: "출석부" },
   { href: "/manage/points", label: "활동 점수" },
   { href: "/manage/members", label: "회원" },
+  { href: "/manage/access", label: "권한" },
   { href: "/manage/seasons", label: "시즌" },
 ];
 

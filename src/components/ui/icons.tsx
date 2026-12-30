@@ -113,6 +113,13 @@ export const CodeIcon = (props: IconProps) => (
   </svg>
 );
 
+export const UserIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="8" r="3.75" />
+    <path d="M4.75 20a7.25 7.25 0 0 1 14.5 0" />
+  </svg>
+);
+
 /** A person and a plus: the recruiting. */
 export const UserPlusIcon = (props: IconProps) => (
   <svg {...base} {...props}>

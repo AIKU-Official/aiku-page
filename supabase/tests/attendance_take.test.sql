@@ -29,6 +29,12 @@ select x.id::uuid, g.id, x.title
 from (values ('00000000-0000-4000-8000-0000000000d1', '회장'),
              ('00000000-0000-4000-8000-0000000000d3', '기술학술부장')) as x (id, title)
 cross join public.generations g where g.name = '99기';
+-- The right that goes with each position, which the position alone does not give.
+insert into public.member_access (member_id, generation_number, level)
+select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
+from public.member_positions p join public.generations g on g.id = p.generation_id
+where g.number >= 90 and ops.title_level(p.title) is not null
+order by p.member_id, g.number, ops.title_level(p.title);
 
 insert into public.seasons (name) values ('2001-1'), ('2001-S'), ('2098-1');
 insert into public.program_runs (id, kind, season_id)

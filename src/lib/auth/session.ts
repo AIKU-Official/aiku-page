@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 
 import { publicEnv } from "@/lib/env.public";
 import { serverEnv } from "@/lib/env.server";
-import { accessLevel, isAdminLevel } from "@/lib/members/officers";
+import { isAdminLevel } from "@/lib/members/access";
+import { accessLevel } from "@/lib/members/access-level";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
 import { loginHref } from "./return-to";
@@ -20,12 +21,11 @@ import {
   verifySessionToken,
 } from "./token";
 
-// Admins are the roots and the newest generation's 회장 and 부회장
-// (isAdminLevel). Signing in as one of them issues this session
+// Admins are the members with the 루트 or 회장단 right (isAdminLevel). Signing in as one of them issues this session
 // (actions/auth.ts); it holds their member id and is honoured only while they
 // are still an admin.
 
-/** `root`: may also open the database itself (/admin); the officers run the society from /manage. */
+/** `root`: may also open the database itself (/admin); 회장단 run the society from /manage. */
 export type AdminSession = { memberId: string; root: boolean };
 
 export async function getAdminSession(): Promise<AdminSession | null> {
@@ -45,7 +45,7 @@ export async function requireAdmin(path: string): Promise<AdminSession> {
   return session;
 }
 
-/** For the roots' own page at `path`: an officer who is not one is sent to the officers' page. */
+/** For the root's own page at `path`: any other admin is sent to 운영자. */
 export async function requireRoot(path: string): Promise<AdminSession> {
   const session = await requireAdmin(path);
   if (!session.root) redirect("/manage");

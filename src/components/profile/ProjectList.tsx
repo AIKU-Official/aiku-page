@@ -15,7 +15,8 @@ import { useSignedInData } from "@/lib/auth/signed-in-data";
  * load here once the viewer is known to be signed in, and a visitor sees nothing.
  */
 export function ProjectList({ memberId }: { memberId: string }) {
-  const viewer = useMemberAccount()?.member?.id ?? null;
+  const member = useMemberAccount()?.member;
+  const viewer = member?.insider ? member.id : null;
   const [state] = useSignedInData(
     viewer,
     (token) => getMemberProjects(token, memberId),

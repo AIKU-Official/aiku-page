@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(60);
+select plan(66);
 
 -- What the site's server would send: lower-case hex SHA-256 of a random string.
 create function pg_temp.h(p text) returns text language sql immutable
@@ -97,10 +97,30 @@ select is_empty($$ select * from public.oauth_exchange_code(pg_temp.h('code-2'),
                      'http://127.0.0.1:5000/callback', repeat('a', 43), null, pg_temp.h('a-2'), pg_temp.h('r-2')) $$,
   'a code works once');
 select results_eq($$ select member_id, name, generation, level from public.oauth_token_actor(pg_temp.h('a-1')) $$,
-  $$ values ('00000000-0000-4000-8000-0000000000c1'::uuid, '테스트연결', '99기', 'member') $$,
+  $$ values ('00000000-0000-4000-8000-0000000000c1'::uuid, '테스트연결', '99기', 'general') $$,
   'the access token acts for the member who approved');
 select is_empty($$ select * from public.oauth_token_actor(pg_temp.h('r-1')) $$,
   'a refresh token is not an access token');
+
+-- 외부 opens the public site only, so it connects nothing and ends what was connected.
+do $$ begin perform public.oauth_create_code(pg_temp.h('code-0'), 'aiku-cli', '00000000-0000-4000-8000-0000000000c1',
+  'http://127.0.0.1:5000/callback', repeat('a', 43), null); end $$;
+update public.member_access set level = 'external' where member_id = '00000000-0000-4000-8000-0000000000c1';
+select is_empty($$ select * from public.oauth_token_actor(pg_temp.h('a-1')) $$,
+  'a token stops working once its member has the 외부 right');
+select throws_ok($$ select public.oauth_create_code(pg_temp.h('code-e'), 'aiku-cli',
+                      '00000000-0000-4000-8000-0000000000c1', 'http://127.0.0.1:5000/callback', repeat('a', 43), null) $$,
+  '42501', 'OAUTH_NOT_A_MEMBER', 'who can approve no client');
+select throws_ok($$ select * from public.oauth_device_show('00000000-0000-4000-8000-0000000000c1', pg_temp.h('none')) $$,
+  '42501', 'OAUTH_NOT_A_MEMBER', 'nor see a device that waits');
+select throws_ok($$ select * from public.oauth_device_decide('00000000-0000-4000-8000-0000000000c1', pg_temp.h('none'), true) $$,
+  '42501', 'OAUTH_NOT_A_MEMBER', 'nor let it in');
+select is_empty($$ select * from public.oauth_exchange_code(pg_temp.h('code-0'), 'aiku-cli',
+                     'http://127.0.0.1:5000/callback', repeat('a', 43), null, pg_temp.h('a-e'), pg_temp.h('r-e')) $$,
+  'a code approved before that starts nothing');
+update public.member_access set level = 'general' where member_id = '00000000-0000-4000-8000-0000000000c1';
+select isnt_empty($$ select * from public.oauth_token_actor(pg_temp.h('a-1')) $$,
+  'and the token works again with the 일반 right');
 select ok((select count(*) = 0 from access.oauth_tokens where token_hash in ('a-1', 'r-1')),
   'tokens are stored only as hashes');
 

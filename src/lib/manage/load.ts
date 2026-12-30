@@ -3,8 +3,9 @@ import "server-only";
 import { z } from "zod";
 
 import { unwrap } from "@/lib/actions/admin-action";
+import { type AccessHolder, readAccess } from "@/lib/members/access";
 import { type Officers, readOfficers } from "@/lib/members/org-chart";
-import type { GivenAccess, RosterGrade } from "@/lib/members/roster-edits";
+import type { RosterGrade } from "@/lib/members/roster-edits";
 import { runOperation } from "@/lib/ops/agent";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 
@@ -68,26 +69,9 @@ export type Signup = z.infer<typeof signups>["requests"][number];
 export const loadSignups = async (actor: string): Promise<Signup[]> =>
   signups.parse(await runOperation(actor, "signups.list", {})).requests;
 
-const access = z.object({
-  members: z.array(
-    z.object({
-      id: z.string(),
-      root: z.boolean(),
-      granted: z.enum(["president", "tech", "recruiting"]).nullable(),
-    }),
-  ),
-});
-
-/** The rights members hold apart from a position, by member: access.list. */
-export async function loadAccess(actor: string): Promise<Record<string, GivenAccess>> {
-  const { members } = access.parse(await runOperation(actor, "access.list", {}));
-  return Object.fromEntries(
-    members.flatMap(({ id, root, granted }) => {
-      const given = root ? "root" : granted;
-      return given ? [[id, given]] : [];
-    }),
-  );
-}
+/** Everyone on the roster with their right, the highest first: access.list. */
+export const loadAccess = async (actor: string): Promise<AccessHolder[]> =>
+  readAccess(await runOperation(actor, "access.list", { all: true }));
 
 const rates = z.array(
   z.object({ generation: z.number(), attended: z.number(), marked: z.number() }),

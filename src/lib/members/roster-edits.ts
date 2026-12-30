@@ -36,15 +36,6 @@ export const POSITION_CODES: Record<PositionTitle, string> = {
   기술학술부원: "tech_member",
 };
 
-/** Rights a member holds apart from a position: the root's, or an officer's or the recruiting right given by access.set. */
-export type GivenAccess = "root" | "president" | "tech" | "recruiting";
-export const ACCESS_LABELS: Record<GivenAccess, string> = {
-  root: "루트 권한",
-  president: "회장단 권한",
-  tech: "기술학술부장 권한",
-  recruiting: "리크루팅 권한",
-};
-
 /** How many generations behind the newest a member is made OB, as the database's trigger does (members_apply_ob_rule). */
 export const OB_AFTER_GENERATIONS = 2;
 

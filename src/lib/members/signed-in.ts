@@ -2,7 +2,8 @@ import "server-only";
 
 import { unwrap } from "@/lib/actions/admin-action";
 import { renewFilePass } from "@/lib/auth/session";
-import { canUseStudio } from "@/lib/members/studio";
+import { isInsider } from "@/lib/members/access";
+import { accessLevel } from "@/lib/members/access-level";
 import type { createAdminClient } from "@/lib/supabase/admin-client";
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -27,19 +28,18 @@ export async function signedInMember(db: Db, accessToken: string): Promise<strin
 }
 
 /**
- * The member behind an access token when they may use the Dashboard (주니어,
- * 시니어, 활동 OB), with their roster name; null otherwise.
+ * The member behind an access token when their right opens the members' side, the
+ * Dashboard and projects (isInsider), with their roster name; null otherwise.
  */
-export async function signedInStudioMember(
+export async function signedInInsider(
   db: Db,
   accessToken: string,
 ): Promise<{ id: string; name: string; grade: string } | null> {
   const memberId = await signedInMember(db, accessToken);
   if (!memberId) return null;
-  const member = unwrap(
-    await db.from("members").select("id, name, grade").eq("id", memberId).maybeSingle(),
-  );
-  return member && canUseStudio(member.grade)
-    ? { id: member.id, name: member.name, grade: member.grade }
-    : null;
+  const [level, member] = await Promise.all([
+    accessLevel(db, memberId),
+    db.from("members").select("id, name, grade").eq("id", memberId).maybeSingle().then(unwrap),
+  ]);
+  return member && isInsider(level) ? member : null;
 }

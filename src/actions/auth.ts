@@ -1,7 +1,8 @@
 "use server";
 
 import { endAdminSession, endFilePass, startAdminSession } from "@/lib/auth/session";
-import { accessLevel, isAdminLevel, mayRecruit } from "@/lib/members/officers";
+import { isAdminLevel, mayRecruit } from "@/lib/members/access";
+import { accessLevel } from "@/lib/members/access-level";
 import { signedInMember } from "@/lib/members/signed-in";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 

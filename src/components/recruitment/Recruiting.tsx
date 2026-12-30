@@ -37,7 +37,7 @@ async function loadRecruiting(accessToken: string): Promise<ActionResult<Page>> 
 
 /**
  * 리크루팅: every round, past ones too; the site itself announces only the one under
- * way. Who may open the page is not said on it, by the owner's choice: access.list does.
+ * way. Who may open the page is not said on it, by the owner's choice: 운영자's 권한 tab does.
  */
 export function Recruiting() {
   return (

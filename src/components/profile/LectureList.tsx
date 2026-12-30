@@ -12,7 +12,7 @@ import { sessionAnchor } from "@/lib/studio/timeline";
  * are plain text rather than links that lead to a sign-in notice.
  */
 export function LectureList({ lectures }: { lectures: ProfileLecture[] }) {
-  const studio = Boolean(useMemberAccount()?.member?.studio);
+  const studio = Boolean(useMemberAccount()?.member?.insider);
   return (
     <RecordList>
       {lectures.map((lecture) => (

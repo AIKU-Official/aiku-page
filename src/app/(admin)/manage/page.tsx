@@ -6,7 +6,13 @@ import { OrgChart } from "@/components/members/OrgChart";
 import { loadSheetSessions } from "@/lib/attendance/load";
 import { upcomingOf } from "@/lib/attendance/sheet";
 import { requireAdmin } from "@/lib/auth/session";
-import { loadOfficers, loadOverviewStats, loadRoster, loadSignups } from "@/lib/manage/load";
+import {
+  loadAccess,
+  loadOfficers,
+  loadOverviewStats,
+  loadRoster,
+  loadSignups,
+} from "@/lib/manage/load";
 import { loadPoints, loadSeasons } from "@/lib/points/load";
 import { periodsOf, periodToOpen } from "@/lib/points/period";
 import { todayInKorea } from "@/lib/studio/timeline";
@@ -21,12 +27,13 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
   const { memberId } = await requireAdmin("/manage");
   const { period: asked } = await searchParams;
   const today = todayInKorea();
-  const [sessions, seasons, roster, signups, officers] = await Promise.all([
+  const [sessions, seasons, roster, signups, officers, access] = await Promise.all([
     loadSheetSessions(),
     loadSeasons(),
     loadRoster(),
     loadSignups(memberId),
     loadOfficers(memberId),
+    loadAccess(memberId),
   ]);
   const periods = periodsOf(seasons).filter(({ startsOn }) => startsOn <= today);
   const period = periodToOpen(periods, today);
@@ -52,6 +59,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
         atRisk={points?.filter((member) => member.points.atRisk) ?? null}
         members={roster.members}
         signups={signups.length}
+        access={access}
         season={
           seasons.find(({ startsOn, endsOn }) => startsOn <= today && today <= endsOn) ?? null
         }

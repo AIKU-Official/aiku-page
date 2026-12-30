@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { emailToLoginId } from "@/lib/auth/login-id";
 import { formatPositions, POSITION_SELECT } from "@/lib/members/positions";
-import { canUseStudio } from "@/lib/members/studio";
+import { isAccessLevel, isInsider } from "@/lib/members/access";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import type { MemberGrade } from "@/lib/types";
 import { hasStoredMemberSession } from "@/lib/supabase/auth-client";
@@ -33,12 +33,12 @@ export type MemberAccount = {
     position: string;
     /** Uploaded profile picture (storage object key), if any. */
     avatarPath: string | null;
-    /** May use AIKU Studio: 주니어, 시니어 or 활동 OB. */
-    studio: boolean;
+    /** The members' side is open to them: the Dashboard and projects (isInsider). */
+    insider: boolean;
   } | null;
   /** A sign-up request is waiting for an admin. */
   pending: boolean;
-  /** An admin (a root, or the current 회장 or 부회장); their admin session is set. */
+  /** An admin (the 루트 or 회장단 right); their admin session is set. */
   admin: boolean;
   /** A root, who may also open the database itself (/admin). */
   root: boolean;
@@ -72,7 +72,7 @@ const toAccount = (user: User): MemberAccount => {
 export async function loadMembership(): Promise<Pick<MemberAccount, "member" | "pending">> {
   const { getAuthClient } = await import("@/lib/supabase/auth-client");
   const db = getAuthClient();
-  const [link, request] = await Promise.all([
+  const [link, request, level] = await Promise.all([
     db
       .from("member_accounts")
       .select(
@@ -80,6 +80,7 @@ export async function loadMembership(): Promise<Pick<MemberAccount, "member" | "
       )
       .maybeSingle(),
     db.from("member_signup_requests").select("user_id").maybeSingle(),
+    db.rpc("own_access_level"),
   ]);
   const member = link.data?.members;
   return {
@@ -92,7 +93,7 @@ export async function loadMembership(): Promise<Pick<MemberAccount, "member" | "
           grade: member.grade as MemberGrade,
           position: formatPositions(member.shown_positions),
           avatarPath: member.member_profiles?.avatar_path ?? null,
-          studio: canUseStudio(member.grade),
+          insider: isAccessLevel(level.data) && isInsider(level.data),
         }
       : null,
     pending: Boolean(request.data),
@@ -142,8 +143,8 @@ async function readAccount(base: MemberAccount, accessToken: string) {
   const { admin, root, recruiting, rightsAt } = same;
   publish({ ...withMembership(base, membership), admin, root, recruiting, rightsAt });
   if (!membership.member) return;
-  // The server renews the member's file pass and, for admins (roots, current 회장 and
-  // 부회장), sets or clears the admin session; the account learns whether it is one.
+  // The server renews the member's file pass and, for admins (isAdminLevel),
+  // sets or clears the admin session; the account learns whether it is one.
   const { syncAdminSession } = await import("@/actions/auth");
   const rights = await syncAdminSession(accessToken);
   if (turn === latest && state) publish({ ...state, ...rights, rightsAt: Date.now() });

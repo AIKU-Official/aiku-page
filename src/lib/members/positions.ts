@@ -4,8 +4,8 @@
  * whom only 운영자's organisation chart shows); the site shows
  * them as one string such as "8기 회장", and the admin types them the same way.
  * 회장 and 부회장 are shown as a pill (SHOWN_POSITION_TITLES), the heads of the
- * departments as an icon beside the name (`headPositions`); of the heads only
- * 기술학술부장 brings rights (src/lib/members/officers.ts).
+ * departments as an icon beside the name (`headPositions`). A position gives no
+ * access by itself: that is a member's right (src/lib/members/access.ts).
  */
 
 /** The heads of the society's five departments, in its own order. */

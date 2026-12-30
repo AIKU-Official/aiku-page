@@ -20,6 +20,12 @@ from (values ('d1', '테스트회장'), ('d2', '테스트부원가'), ('d3', '�
 cross join public.generations g where g.name = '99기';
 insert into public.member_positions (member_id, generation_id, title)
 select pg_temp.who('d1'), g.id, '회장' from public.generations g where g.name = '99기';
+-- The right that goes with each position, which the position alone does not give.
+insert into public.member_access (member_id, generation_number, level)
+select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
+from public.member_positions p join public.generations g on g.id = p.generation_id
+where g.number >= 90 and ops.title_level(p.title) is not null
+order by p.member_id, g.number, ops.title_level(p.title);
 insert into public.recruitments (generation_number, opens_on, closes_on, apply_url)
 values (100, '2098-12-01', '2099-01-03', 'https://example.com/100');
 do $$ begin
@@ -32,7 +38,7 @@ select is(ops.positions_set(pg_temp.who('d1'), '{"member":"테스트부원나","
   'a second one replaces nobody');
 select is((select count(*)::int from jsonb_array_elements(ops.positions_list(pg_temp.who('d1'), '{}') -> 'positions') p
   where p ->> 'title' = '기획부원'), 2, 'and the chart has both');
-select is(public.member_access_level(pg_temp.who('d2')), 'member', 'who have a member''s rights');
+select is(public.member_access_level(pg_temp.who('d2')), 'general', 'who have a member''s rights');
 select is(jsonb_array_length(ops.positions_set(pg_temp.who('d1'),
     '{"member":"테스트일반","title":"planning_member","keep_others":false,"dry_run":false}') -> 'replaced'), 2,
   'unless the others are to go');

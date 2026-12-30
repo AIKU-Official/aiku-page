@@ -58,6 +58,12 @@ insert into public.member_positions (member_id, generation_id, title)
 select '00000000-0000-4000-8000-0000000000a1'::uuid, id, '회장' from public.generations where name = '99기'
 union all
 select '00000000-0000-4000-8000-0000000000a3'::uuid, id, '기술학술부장' from public.generations where name = '99기';
+-- The right that goes with each position, which the position alone does not give.
+insert into public.member_access (member_id, generation_number, level)
+select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
+from public.member_positions p join public.generations g on g.id = p.generation_id
+where g.number >= 90 and ops.title_level(p.title) is not null
+order by p.member_id, g.number, ops.title_level(p.title);
 
 -- Seminar 1회 and 2회 in 98-2; Senior Momentum 1회 in 98-여름, whose run has three tracks.
 insert into public.activity_sessions (kind, title, held_on) values

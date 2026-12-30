@@ -4,11 +4,13 @@ import { IconNote } from "@/components/ui/IconNote";
 import {
   BankIcon,
   CodeIcon,
+  GlobeIcon,
   GraduationCapIcon,
   HandshakeIcon,
   KeyIcon,
   MegaphoneIcon,
   PlanIcon,
+  UserIcon,
   UserPlusIcon,
 } from "@/components/ui/icons";
 import {
@@ -17,7 +19,7 @@ import {
   isDepartmentHead,
   type PositionTitle,
 } from "@/lib/members/positions";
-import { ACCESS_LABELS, type GivenAccess } from "@/lib/members/roster-edits";
+import { accessLabel, type AccessLevel } from "@/lib/members/access";
 
 const TITLE_ICONS: Record<DepartmentHead, typeof KeyIcon> = {
   기획부장: PlanIcon,
@@ -26,7 +28,9 @@ const TITLE_ICONS: Record<DepartmentHead, typeof KeyIcon> = {
   홍보전략부장: MegaphoneIcon,
   기술학술부장: GraduationCapIcon,
 };
-const ACCESS_ICONS: Record<GivenAccess, typeof KeyIcon> = {
+const ACCESS_ICONS: Record<AccessLevel, typeof KeyIcon> = {
+  external: GlobeIcon,
+  general: UserIcon,
   root: CodeIcon,
   president: KeyIcon,
   tech: GraduationCapIcon,
@@ -44,10 +48,16 @@ export function TitleIcon({ title, className }: { title: DepartmentHead; classNa
   return <Icon className={clsx(ICON_CLASS, className)} />;
 }
 
+/** The icon of a right, in neutral grey. */
+export function AccessIcon({ level }: { level: AccessLevel }) {
+  const Icon = ACCESS_ICONS[level];
+  return <Icon className={clsx(ICON_CLASS, "shrink-0")} />;
+}
+
 /** What the signs beside a member's name say, for the label of the control they are in. */
-export const roleSignTexts = (titles: PositionTitle[], access?: GivenAccess): string[] => [
+export const roleSignTexts = (titles: PositionTitle[], access?: AccessLevel): string[] => [
   ...titles.filter(isDepartmentHead),
-  ...(access ? [ACCESS_LABELS[access]] : []),
+  ...(access ? [accessLabel(access)] : []),
 ];
 
 /**
@@ -55,7 +65,7 @@ export const roleSignTexts = (titles: PositionTitle[], access?: GivenAccess): st
  * and 부회장, and rights held apart from a position, all in neutral grey. Each says what
  * it is on hover.
  */
-export function RoleSigns({ titles, access }: { titles: PositionTitle[]; access?: GivenAccess }) {
+export function RoleSigns({ titles, access }: { titles: PositionTitle[]; access?: AccessLevel }) {
   const AccessIcon = access ? ACCESS_ICONS[access] : null;
   return (
     <>
@@ -65,7 +75,7 @@ export function RoleSigns({ titles, access }: { titles: PositionTitle[]; access?
         </IconNote>
       ))}
       {access && AccessIcon ? (
-        <IconNote text={ACCESS_LABELS[access]} className={SIGN_CLASS}>
+        <IconNote text={accessLabel(access)} className={SIGN_CLASS}>
           <AccessIcon className={ICON_CLASS} />
         </IconNote>
       ) : null}
@@ -92,7 +102,7 @@ export function MemberSigns({ member }: { member: { headOf: HeldPosition[]; isRo
         </IconNote>
       ))}
       {member.isRoot ? (
-        <IconNote text={ACCESS_LABELS.root} className={PUBLIC_SIGN_CLASS}>
+        <IconNote text={accessLabel("root")} className={PUBLIC_SIGN_CLASS}>
           <RootIcon className={ICON_CLASS} />
         </IconNote>
       ) : null}

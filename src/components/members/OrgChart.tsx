@@ -19,7 +19,6 @@ import { useCan } from "@/lib/ops/client";
 
 import { TitleIcon } from "./RoleSigns";
 
-const MemberEditor = dynamic(() => import("./MemberEditor").then((module) => module.MemberEditor));
 const OrgChartEditor = dynamic(() =>
   import("./OrgChartEditor").then((module) => module.OrgChartEditor),
 );
@@ -28,9 +27,9 @@ type Member = { id: string; name: string };
 
 /**
  * The society's organisation chart: 회장, 부회장 under them, and the five departments
- * side by side, on phones one under another, each with its head and under them its members. Of the generation in office alone: the
- * next one's officers are named by command (positions.set) and shown on no page. A
- * press on a name opens the member; the one pencil edits the whole chart.
+ * side by side, on phones one under another, each with its head and under them its
+ * members. Of the generation in office alone: the next one's officers are named by
+ * command (positions.set) and shown on no page. The one pencil edits the whole chart.
  */
 export function OrgChart({
   officers,
@@ -46,11 +45,10 @@ export function OrgChart({
   const router = useRouter();
   const can = useCan();
   const [editing, setEditing] = useState(false);
-  const [member, setMember] = useState<Member | null>(null);
   const { generation, positions } = officers;
   const held = (title: PositionTitle) =>
     positions.filter((row) => row.title === title).map((row) => row.member);
-  const people = (title: PositionTitle) => <People members={held(title)} onOpen={setMember} />;
+  const people = (title: PositionTitle) => <People members={held(title)} />;
 
   return (
     <section aria-labelledby="org-chart" className={className}>
@@ -102,7 +100,7 @@ export function OrgChart({
                 </span>
                 {people(title)}
                 {held(membersOf(title)).length ? (
-                  <People members={held(membersOf(title))} onOpen={setMember} below />
+                  <People members={held(membersOf(title))} below />
                 ) : null}
               </Box>
             </li>
@@ -116,15 +114,6 @@ export function OrgChart({
           me={me}
           onSaved={router.refresh}
           onClose={() => setEditing(false)}
-        />
-      ) : null}
-      {member ? (
-        <MemberEditor
-          id={member.id}
-          name={member.name}
-          onSaved={router.refresh}
-          onRemoved={router.refresh}
-          onClose={() => setMember(null)}
         />
       ) : null}
     </section>
@@ -154,11 +143,9 @@ const Box = ({
 
 function People({
   members,
-  onOpen,
   below = false,
 }: {
   members: Member[];
-  onOpen: (member: Member) => void;
   /** The members of a department, under its head. */
   below?: boolean;
 }) {
@@ -171,18 +158,12 @@ function People({
       )}
     >
       {members.map((member) => (
-        <button
+        <span
           key={member.id}
-          type="button"
-          aria-label={`${member.name} 수정`}
-          onClick={() => onOpen(member)}
-          className={clsx(
-            "cursor-pointer rounded-control px-1 underline-offset-4 hover:underline",
-            below ? "text-small text-body" : "font-semibold text-ink",
-          )}
+          className={clsx("px-1", below ? "text-small text-body" : "font-semibold text-ink")}
         >
           {member.name}
-        </button>
+        </span>
       ))}
     </span>
   );

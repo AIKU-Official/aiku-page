@@ -3,7 +3,7 @@
 import { unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
 import type { SessionKind } from "@/lib/activity/calendar";
-import { signedInStudioMember } from "@/lib/members/signed-in";
+import { signedInInsider } from "@/lib/members/signed-in";
 import { pointsPeriod, seasonName, seasonOfDate, type SeasonTerm } from "@/lib/seasons/name";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { dashboardPrograms, isProgram, PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
@@ -47,7 +47,7 @@ const NOT_ALLOWED = "AIKU Dashboard는 주니어, 시니어, 활동 OB만 볼 �
 export async function getStudioHome(accessToken: unknown): Promise<ActionResult<StudioHome>> {
   try {
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    const member = await signedInInsider(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     const programs = dashboardPrograms(member.grade);
 
@@ -147,7 +147,7 @@ export async function getProgramSessions(
     if (typeof slug !== "string" || !isProgram(slug))
       return { ok: false, message: "존재하지 않는 프로그램입니다." };
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    const member = await signedInInsider(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     return { ok: true, message: "", data: await loadProgramSessions(db, slug, member.id) };
   } catch (error) {
@@ -167,7 +167,7 @@ export async function getProgramSession(
     if (typeof slug !== "string" || !isProgram(slug) || !parsed.success)
       return { ok: false, message: "존재하지 않는 일정입니다." };
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    const member = await signedInInsider(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     const [session] = await loadProgramSessions(db, slug, member.id, parsed.data);
     return session
@@ -183,7 +183,7 @@ export async function getProgramSession(
 export async function getMyTodos(accessToken: unknown): Promise<ActionResult<Todo[]>> {
   try {
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    const member = await signedInInsider(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     return { ok: true, message: "", data: await loadTodos(db, member.id) };
   } catch (error) {
@@ -203,7 +203,7 @@ export async function getMyCalendar(
 ): Promise<ActionResult<string>> {
   try {
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, String(accessToken ?? ""));
+    const member = await signedInInsider(db, String(accessToken ?? ""));
     if (!member) return { ok: false, message: NOT_ALLOWED };
     const key = unwrap(
       await db.rpc(renew === true ? "calendar_feed_renew" : "calendar_feed_key", {

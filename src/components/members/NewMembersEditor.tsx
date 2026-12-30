@@ -9,6 +9,7 @@ import { forgetRoster } from "@/components/edit/PeopleInput";
 import { filledArgs } from "@/components/edit/use-edit-form";
 import { KeywordInput } from "@/components/ui/KeywordInput";
 import { formatDay } from "@/lib/activity/calendar";
+import { ACCESS_NAMES, type AccessLevel } from "@/lib/members/access";
 import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
 import { runOp } from "@/lib/ops/client";
 import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
@@ -19,22 +20,22 @@ const NAMES = { max: 100, length: 30 };
 const consequenceOf = (plan: {
   retired_to_ob: { name: string }[];
   generation: { name: string; starts_on: string | null };
-  /** Its officers have their rights already, the day having come. */
+  /** Its rights count already, the day having come. */
   in_office: boolean;
   /** Whose rights end by this. */
-  officers_no_longer_current: { name: string; title: string }[];
+  access_ended: { name: string; level: AccessLevel }[];
 }) =>
   [
     plan.retired_to_ob.length
       ? `${plan.retired_to_ob.length}명이 OB가 됩니다: ${plan.retired_to_ob.map((row) => row.name).join(", ")}.`
       : "",
-    plan.officers_no_longer_current.length
-      ? `${plan.officers_no_longer_current
-          .map((row) => `${row.title} ${row.name}`)
-          .join(", ")}님의 임원 권한이 종료됩니다.`
+    plan.access_ended.length
+      ? `${plan.access_ended
+          .map((row) => `${row.name}(${ACCESS_NAMES[row.level]})`)
+          .join(", ")}님의 권한이 종료됩니다.`
       : "",
     !plan.in_office && plan.generation.starts_on
-      ? `임원 권한은 권한 전환일인 ${formatDay(plan.generation.starts_on)}에 ${plan.generation.name} 임원에게 전환됩니다.`
+      ? `권한은 권한 전환일인 ${formatDay(plan.generation.starts_on)}에 ${plan.generation.name}에 배정된 권한으로 전환됩니다.`
       : "",
   ]
     .filter(Boolean)

@@ -1,5 +1,6 @@
 import { unwrap } from "@/lib/actions/admin-action";
-import { canUseStudio } from "@/lib/members/studio";
+import { isInsider } from "@/lib/members/access";
+import { accessLevel } from "@/lib/members/access-level";
 import { siteOrigin } from "@/lib/site";
 import { buildCalendar } from "@/lib/studio/ics";
 import { loadStudioEvents } from "@/lib/studio/load-events";
@@ -29,8 +30,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const db = createAdminClient();
   const memberId = unwrap(await db.rpc("calendar_feed_member", { p_key: key }));
   if (!memberId) return missing();
-  const member = unwrap(await db.from("members").select("grade").eq("id", memberId).maybeSingle());
-  if (!member || !canUseStudio(member.grade)) return missing();
+  const [level, member] = await Promise.all([
+    accessLevel(db, memberId),
+    db.from("members").select("grade").eq("id", memberId).maybeSingle().then(unwrap),
+  ]);
+  if (!member || !isInsider(level)) return missing();
 
   const today = todayInKorea();
   const [events, talkRows] = await Promise.all([

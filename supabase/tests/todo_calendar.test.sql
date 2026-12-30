@@ -83,7 +83,7 @@ select is(ops.calendar_link('00000000-0000-4000-8000-0000000000f2', '{}') ->> 'u
   (select 'https://aiku.kr/calendar/' || key || '.ics' from before), 'calendar.link gives the member''s address');
 select ok(ops.calendar_link('00000000-0000-4000-8000-0000000000f3', '{}') ->> 'url' is not null, '활동 OB have an address too');
 select throws_ok($$ select ops.calendar_link('00000000-0000-4000-8000-0000000000f4', '{}') $$,
-  '42501', 'OPS_FORBIDDEN', 'OB, who have no Dashboard, are given none');
+  '42501', 'OPS_FORBIDDEN', 'OB, whose right is 외부, are given none');
 select throws_ok($$ select ops.calendar_renew('00000000-0000-4000-8000-0000000000f4', '{"dry_run": true}') $$,
   '42501', 'OPS_FORBIDDEN', 'nor a new one');
 select throws_ok($$ select ops.calendar_renew('00000000-0000-4000-8000-0000000000f2', '{"dry_run": true}') $$,

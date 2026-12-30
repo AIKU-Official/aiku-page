@@ -4,6 +4,7 @@ import { SiteNavLink } from "@/components/navigation/SiteNavLink";
 import { formatDay, formatPoints } from "@/lib/activity/calendar";
 import type { SheetSession } from "@/lib/attendance/sheet";
 import type { RosterEntry } from "@/lib/manage/load";
+import { ACCESS_LEVELS, ACCESS_NAMES, type AccessHolder, mayRecruit } from "@/lib/members/access";
 import { ROSTER_GRADES, ROSTER_GRADE_LABELS } from "@/lib/members/roster-edits";
 import type { MemberPoints, SeasonDays } from "@/lib/points/load";
 import { daysUntil } from "@/lib/recruitment/phase";
@@ -18,6 +19,7 @@ export function Overview({
   atRisk,
   members,
   signups,
+  access,
   season,
   nextSeason,
 }: {
@@ -30,6 +32,8 @@ export function Overview({
   members: RosterEntry[];
   /** Sign-up requests waiting. */
   signups: number;
+  /** Everyone with their right. */
+  access: AccessHolder[];
   season: SeasonDays | null;
   /** The first season after today's, null when none is stored yet. */
   nextSeason: SeasonDays | null;
@@ -65,6 +69,19 @@ export function Overview({
           (grade) =>
             `${ROSTER_GRADE_LABELS[grade]} ${members.filter((member) => member.grade === grade).length}`,
         ).join(" · ")}
+      </Line>
+      <Line
+        href="/manage/access"
+        name="권한"
+        state={`운영 권한 ${access.filter(({ level }) => mayRecruit(level)).length}명`}
+        due={null}
+      >
+        {ACCESS_LEVELS.toReversed()
+          .map(
+            (level) =>
+              `${ACCESS_NAMES[level]} ${access.filter((member) => member.level === level).length}`,
+          )
+          .join(" · ")}
       </Line>
       <Line
         href="/manage/seasons"

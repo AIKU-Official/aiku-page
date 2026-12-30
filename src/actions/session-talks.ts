@@ -6,7 +6,7 @@ import type { z } from "zod";
 
 import { ActionError, unwrap } from "@/lib/actions/admin-action";
 import type { ActionResult } from "@/lib/actions/result";
-import { signedInStudioMember } from "@/lib/members/signed-in";
+import { signedInInsider } from "@/lib/members/signed-in";
 import {
   createObjectKey,
   fileExtension,
@@ -62,7 +62,7 @@ async function presenterAction<S extends z.ZodType<{ accessToken: string }>, T>(
   }
   try {
     const db = createAdminClient();
-    const member = await signedInStudioMember(db, parsed.data.accessToken);
+    const member = await signedInInsider(db, parsed.data.accessToken);
     if (!member) return { ok: false, message: NOT_ALLOWED };
     return { ok: true, message: "", data: await work(db, member, parsed.data) };
   } catch (error) {

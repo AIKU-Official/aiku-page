@@ -15,7 +15,7 @@ const ACCOUNT_TABLES = new Set<unknown>([
   "members",
   "generations",
   "member_positions",
-  "member_access_grants",
+  "member_access",
   "recruitment_officers",
   "generation_handovers",
 ]);

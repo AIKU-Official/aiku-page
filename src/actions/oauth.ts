@@ -18,7 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin-client";
  * approve, and the database checks that again.
  */
 
-const NOT_A_MEMBER = "학회원 명단과 연결된 계정만 연결을 허용할 수 있습니다.";
+const NOT_A_MEMBER = "일반 권한 이상의 학회원만 연결을 허용할 수 있습니다.";
 const WRONG_CODE =
   "코드가 일치하지 않거나 만료되었습니다. 터미널에 표시된 코드를 다시 확인해 주세요.";
 const TOO_MANY = "코드를 여러 번 잘못 입력했습니다. 약 10분 후에 다시 시도해 주세요.";

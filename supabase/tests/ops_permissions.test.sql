@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(42);
+select plan(46);
 
 -- ---------------------------------------------------------------------------
 -- The role itself.
@@ -89,6 +89,27 @@ select is_empty($$
     and not coalesce('search_path=""' = any (p.proconfig), false)
 $$, 'every ops function pins an empty search_path');
 
+-- The rights: what decides them is the site's server's to ask; a signed-in account its own.
+select is_empty($$
+  select p.proname || ' ' || r.rolname from pg_proc p
+  cross join (values ('public'), ('anon'), ('authenticated'), ('aiku_agent')) as r (rolname)
+  where p.pronamespace in ('public'::regnamespace, 'access'::regnamespace)
+    and p.proname in ('access_levels', 'member_levels', 'member_access_level', 'own_access_level',
+      'members_give_access', 'recruitments_drop_access', 'may_connect')
+    and has_function_privilege(r.rolname, p.oid, 'EXECUTE')
+    and (p.proname, r.rolname) <> ('own_access_level', 'authenticated')
+$$, 'only a signed-in account asks for a right, and only its own');
+select ok(has_function_privilege('authenticated', 'public.own_access_level()', 'EXECUTE'), 'which it may');
+select set_eq($$
+  select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and p.proname in ('access_levels', 'member_levels', 'member_access_level', 'own_access_level')
+    and has_function_privilege('service_role', p.oid, 'EXECUTE')
+$$, array['access_levels', 'member_levels', 'member_access_level', 'own_access_level'],
+  'the site''s server asks for anyone''s');
+select ok((select c.relrowsecurity from pg_class c where c.oid = 'public.member_access'::regclass)
+    and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'member_access'),
+  'the table of rights is closed to every API role');
+
 select ok(not has_schema_privilege('anon', 'ops', 'USAGE')
       and not has_schema_privilege('authenticated', 'ops', 'USAGE'),
   'the API roles cannot see the ops schema');
@@ -117,6 +138,12 @@ insert into public.member_positions (member_id, generation_id, title)
 select '00000000-0000-4000-8000-0000000000a1'::uuid, id, '회장' from public.generations where name = '99기'
 union all
 select '00000000-0000-4000-8000-0000000000a3'::uuid, id, '회장' from public.generations where name = '98기';
+-- The right that goes with each position, which the position alone does not give.
+insert into public.member_access (member_id, generation_number, level)
+select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
+from public.member_positions p join public.generations g on g.id = p.generation_id
+where g.number >= 90 and ops.title_level(p.title) is not null
+order by p.member_id, g.number, ops.title_level(p.title);
 
 -- Five Seminar sessions in 2098-2 that the junior member and the OB member both missed: -5 each.
 insert into public.activity_sessions (kind, title, held_on)

@@ -16,7 +16,7 @@ export const footerLinkClassName =
  */
 export function FooterPages() {
   const account = useMemberAccount();
-  if (!account?.member?.studio) return null;
+  if (!account?.member?.insider) return null;
   return (
     <>
       {studioFooterItems.map((item) => (

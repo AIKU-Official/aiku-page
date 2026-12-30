@@ -15,7 +15,8 @@ type Member = NonNullable<MemberAccount["member"]>;
 /**
  * Lets only a signed-in roster member through to an approval (/cli,
  * /oauth/authorize). A signed-out visitor is sent to sign in and brought back
- * to `returnPath`; an account not yet on the roster is sent to sign-up.
+ * to `returnPath`; an account not yet on the roster is sent to sign-up, and
+ * a member with the 외부 right is told that it does not go that far.
  */
 export function ApproverGate({
   returnPath,
@@ -43,6 +44,13 @@ export function ApproverGate({
       <RegisterNotice pending={account.pending}>
         학회원으로 확인된 계정만 연결을 허용할 수 있습니다.
       </RegisterNotice>
+    );
+  }
+  if (!account.member.insider) {
+    return (
+      <Notice action={{ href: "/", label: "홈으로 이동" }}>
+        일반 권한 이상의 학회원만 연결을 허용할 수 있습니다.
+      </Notice>
     );
   }
   return children(account.member);

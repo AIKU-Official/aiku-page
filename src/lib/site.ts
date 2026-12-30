@@ -65,7 +65,7 @@ const programItem = (slug: ProgramSlug): NavItem => ({
   accent: PROGRAMS[slug].tone.scope,
 });
 
-/** For members only, so in their menus and not in a visitor's. */
+/** For members only, so in their menu and not in a visitor's. */
 const PROJECTS: NavItem = { href: "/projects", label: "Projects", prefetch: false };
 
 export const navItems: NavItem[] = [
@@ -85,15 +85,10 @@ export const navItems: NavItem[] = [
   },
 ];
 
-/** A visitor's menu with Projects, for a member who does not use the Dashboard (OB). */
-export const memberNavItems: NavItem[] = navItems.flatMap((item) =>
-  item.href === "/aikuthon" ? [PROJECTS, item] : [item],
-);
-
 /**
- * The menu for a member who may use the Dashboard (주니어, 시니어, 활동 OB): the
- * society's own programs first, then the shared pages. Replaces the public
- * menu as soon as such a member is signed in; Members, News, Publications and
+ * The menu for a member the members' side is open to (isInsider): the society's own
+ * programs first, then the shared pages. Replaces the public menu, which 외부 keep,
+ * as soon as such a member is signed in; Members, News, Publications and
  * Contact move to the footer (studioFooterItems).
  */
 export const studioNavItems: NavEntry[] = [
