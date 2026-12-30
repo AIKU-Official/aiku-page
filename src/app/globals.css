@@ -338,13 +338,17 @@
 }
 
 /*
- * Phones: everything is set in rem, so a 14px root scales type, spacing and
- * components down together and fits more content on a screen.
+ * Phones: everything is set in rem, so a 13px root scales type, spacing and
+ * components down together and fits more content on a screen. The smallest
+ * type goes down less, so that it stays readable (11px and up).
  */
 @media (width < 561px) {
   :root {
-    --header-height: 52px;
-    font-size: 87.5%;
+    --header-height: 48px;
+    --text-small: 0.9rem;
+    --text-label: 0.86rem;
+    --text-eyebrow: 0.86rem;
+    font-size: 81.25%;
   }
 
   /* iOS zooms the page when a focused field's text is under 16px. */
@@ -359,6 +363,11 @@
   select {
     padding-block: 0.5rem;
     min-height: 2.75rem;
+  }
+
+  /* What a field asks for is in the size of the text around it. */
+  ::placeholder {
+    font-size: 1rem;
   }
 }
 
@@ -700,6 +709,8 @@
   .markdown-body ul,
   .markdown-body ol {
     display: grid;
+    /* Never wider than the text, so a long address breaks. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding-left: 1.25rem;
   }
@@ -745,11 +756,14 @@
     font-size: 0.88em;
   }
 
-  .markdown-body pre {
-    overflow-x: auto;
-    padding: 18px 20px;
+  /* What is wider than the text scrolls in a SidewaysScroll: code, tables, formulas. */
+  .markdown-code {
     border-radius: var(--radius-control);
     background: var(--color-aiku-black);
+  }
+
+  .markdown-body pre {
+    padding: 18px 20px;
   }
 
   .markdown-body pre code {
@@ -765,14 +779,13 @@
   }
 
   .markdown-table {
-    overflow-x: auto;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-control);
   }
 
   .markdown-table table {
     width: 100%;
-    min-width: 560px;
+    min-width: 32rem;
     border-collapse: collapse;
     font-size: 0.9375rem;
     line-height: 1.6;
@@ -882,4 +895,10 @@
       gap: 12px;
     }
   }
+}
+
+/* Outside the layer, as KaTeX's own stylesheet is, whose margins it replaces. */
+.markdown-formula .katex-display {
+  margin: 0;
+  padding-block: 6px;
 }

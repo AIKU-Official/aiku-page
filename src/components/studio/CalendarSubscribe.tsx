@@ -73,10 +73,10 @@ export function CalendarSubscribe() {
           blend="focus"
           expandable={false}
           width="max-w-[520px]"
-          className="p-8 max-sm:p-5 max-sm:pt-14"
+          className="p-8 max-sm:p-5"
         >
           <div className="grid gap-6">
-            <div className="grid gap-2 pr-10">
+            <div className="grid gap-2">
               <h2 className="text-heading font-bold text-ink">캘린더 구독</h2>
               <p className="text-small leading-relaxed text-muted">
                 AIKU 일정과 본인 발표일이 캘린더 앱에 표시되고, 일정이 변경되면 자동으로 반영됩니다.

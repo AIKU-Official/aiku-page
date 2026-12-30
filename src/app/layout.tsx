@@ -50,7 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <TrailRecorder />
         <SiteHeader />
-        <main className="flex-1">{children}</main>
+        {/* Whatever a page holds, it never makes the page wider than the screen. */}
+        <main className="flex-1 overflow-x-clip">{children}</main>
         <SiteFooter />
       </body>
     </html>

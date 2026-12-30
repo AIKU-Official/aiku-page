@@ -8,11 +8,13 @@ import type { PluggableList } from "unified";
 
 import "katex/dist/katex.min.css";
 
+import { SidewaysScroll } from "@/components/ui/SidewaysScroll";
 import { remarkBlockquoteBreaks } from "@/lib/markdown/plugins/remark-blockquote-breaks";
 import { remarkFigures } from "@/lib/markdown/plugins/remark-figures";
 import { remarkNoIndentedCode } from "@/lib/markdown/plugins/remark-no-indented-code";
 import { isExternalUrl, markdownUrlTransform } from "@/lib/markdown/url";
 
+import { InlineFormula } from "./Formula";
 import { MarkdownFigure } from "./MarkdownFigure";
 
 const remarkPlugins = [
@@ -49,10 +51,26 @@ const components: Components = {
       <a href={href} {...props} />
     ),
   table: ({ node: _node, ...props }) => (
-    <div className="markdown-table">
+    <SidewaysScroll className="markdown-table">
       <table {...props} />
-    </div>
+    </SidewaysScroll>
   ),
+  pre: ({ node: _node, ...props }) => (
+    <SidewaysScroll className="markdown-code" tone="from-aiku-black">
+      <pre {...props} />
+    </SidewaysScroll>
+  ),
+  // The spans KaTeX draws a formula with: the outermost one says which kind it is.
+  span: ({ node: _node, ...props }) =>
+    props.className === "katex-display" ? (
+      <SidewaysScroll as="span" className="markdown-formula">
+        <span {...props} />
+      </SidewaysScroll>
+    ) : props.className === "katex" ? (
+      <InlineFormula {...props} />
+    ) : (
+      <span {...props} />
+    ),
   figure: ({ node: _node, ...props }) => <MarkdownFigure {...props} />,
   // eslint-disable-next-line @next/next/no-img-element -- arbitrary author-provided images of unknown size
   img: ({ node: _node, alt, ...props }) => <img alt={alt ?? ""} loading="lazy" {...props} />,

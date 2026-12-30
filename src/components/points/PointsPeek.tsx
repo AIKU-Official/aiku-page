@@ -21,7 +21,7 @@ export function PointsPeek({
       blend="fade"
       expandable={false}
       width="max-w-[44rem]"
-      className="p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14"
+      className="p-10 max-lg:p-8 max-sm:p-5"
     >
       <PointsPanel {...panel} />
     </CenterPeek>

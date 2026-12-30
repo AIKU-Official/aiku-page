@@ -4,12 +4,12 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { ManageButton } from "@/components/edit/ManageButton";
+import { EdgeFade } from "@/components/ui/EdgeFade";
 import { RoundButton } from "@/components/ui/RoundButton";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { nameSlot, openingRow, presenterColumns } from "@/lib/studio/schedule-table";
 import type { ProgramSession } from "@/lib/studio/types";
 
-import { EdgeFade } from "./EdgeFade";
 import { BUTTON_CELL, CELL, PINNED_FADE, ScheduleRow } from "./ScheduleRow";
 import { SeasonPart } from "./SeasonPart";
 import { useRowWindow } from "./use-row-window";
@@ -165,7 +165,7 @@ export function ProgramSchedule({
             <EdgeFade edge="bottom" style={{ bottom: 0 }} shown={hidden.below} />
             {/* Beside the buttons' column, that column's own fade does this. */}
             <div className={clsx("contents", buttons && "sm:hidden")}>
-              <EdgeFade edge="right" style={{ right: 0 }} head={frame.head} shown={hidden.right} />
+              <EdgeFade edge="right" head={frame.head} shown={hidden.right} />
             </div>
           </>
         ) : null}

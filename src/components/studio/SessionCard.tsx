@@ -20,8 +20,7 @@ const cardGrid = "grid grid-cols-1 content-start gap-4";
 /**
  * One session as a card. Where the program's sessions open (PROGRAMS
  * .sessionPage: Seminar, Momentum), the card unfolds into the session, a panel
- * wider than the site's others since its talks need the room; phones open the
- * session's own page, as project and member cards do. DeepIntoDeep's cards
+ * wider than the site's others since its talks need the room. DeepIntoDeep's cards
  * open nothing for now, except for those who edit them, in the panel alone.
  */
 export function SessionCard({
@@ -47,7 +46,7 @@ export function SessionCard({
   const { sessionPage } = PROGRAMS[slug];
   const opens = sessionPage || edits;
   const href = sessionPage ? sessionHref(slug, session.id) : null;
-  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLLIElement>(href);
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLLIElement>();
   return (
     <>
       <li
@@ -86,7 +85,7 @@ export function SessionCard({
           // At the end of <body> the panel is outside the page's accent scope, so it takes its own.
           className={clsx(
             PROGRAMS[slug].tone.scope,
-            "relative border border-line p-10 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+            "relative border border-line p-10 max-lg:p-8 max-sm:p-5",
           )}
         >
           {/* The card as it was, there at the start so the panel begins as the card, then faded out. */}

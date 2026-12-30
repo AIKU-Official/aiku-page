@@ -52,7 +52,7 @@ export function ProfileModal({
       onClose={onClose}
       origin={origin}
       expandHref={`/members/${memberId}`}
-      className="relative p-12 max-lg:p-8 max-sm:p-5 max-sm:pt-14"
+      className="relative p-12 max-lg:p-8 max-sm:p-5"
     >
       {face ? (
         <div
@@ -67,8 +67,7 @@ export function ProfileModal({
         {state.status === "ready" ? (
           <ProfileContent {...state.page} />
         ) : state.status === "error" ? (
-          // Clear of the round buttons at the panel's top.
-          <ErrorNotice className="mt-10">{state.message}</ErrorNotice>
+          <ErrorNotice>{state.message}</ErrorNotice>
         ) : (
           <Loading className="py-16 text-center">프로필을 불러오는 중입니다…</Loading>
         )}

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -18,8 +20,8 @@ describe("legacy project documents", () => {
   });
 
   it("wraps tables for horizontal scrolling", () => {
-    expect(quantum).toMatch(/<div class="markdown-table"><table>/);
-    expect(rice.match(/class="markdown-table"/g)).toHaveLength(2);
+    expect(quantum).toMatch(/class="[^"]*\bmarkdown-table"/);
+    expect(rice.match(/\bmarkdown-table"/g)).toHaveLength(2);
   });
 
   it("groups consecutive images into a gallery", () => {
@@ -116,6 +118,19 @@ describe("composeProjectMarkdown", () => {
       imagePaths: ["projects/p/a.png"],
     });
     expect(render(markdown)).toContain("<figcaption>a]b 1</figcaption>");
+  });
+});
+
+describe("formulas", () => {
+  it("are drawn with the class names of the stylesheet that comes with them", () => {
+    // rehype-katex brings its own KaTeX; with a stylesheet of another version the indices are full size.
+    const smaller = render("$a_t$").match(/<span class="([\w-]+) reset-size6 size3/)?.[1];
+    const styles = readFileSync("node_modules/katex/dist/katex.min.css", "utf8");
+    expect(styles).toContain(`.katex .${smaller}.reset-size6.size3`);
+  });
+
+  it("scroll sideways where they stand on their own", () => {
+    expect(render("$$\na_t\n$$")).toMatch(/markdown-formula"><span [^>]*overflow-x-auto/);
   });
 });
 

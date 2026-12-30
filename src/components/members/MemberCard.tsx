@@ -16,7 +16,7 @@ import { storageFileUrl } from "@/lib/storage/file-url";
 
 /**
  * A member of the directory. The card unfolds into their profile when the viewer may see
- * it (on phones its page opens), and the viewer's own leads to 내 프로필.
+ * it, and the viewer's own leads to 내 프로필.
  */
 export function MemberCard({
   member,
@@ -30,9 +30,7 @@ export function MemberCard({
   opens: boolean;
 }) {
   const router = useRouter();
-  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>(
-    `/members/${member.id}`,
-  );
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>();
   return (
     <>
       <MemberFace

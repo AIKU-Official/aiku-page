@@ -18,8 +18,8 @@ const controlClassName =
   "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-body shadow-(--shadow-floating) transition-colors hover:text-ink";
 
 /**
- * A panel opened over the page, centred with the page blurred behind it; on
- * phones it fills the screen.
+ * A panel opened over the page, centred with the page blurred behind it, on
+ * phones too.
  *
  * With `origin` the panel starts exactly where that element is and at its
  * size, then unfolds to its own place, and folds back on close. When the
@@ -116,8 +116,9 @@ export function CenterPeek({
   return createPortal(
     <div
       className={clsx(
-        "fixed inset-0 z-40 flex items-center justify-center max-sm:p-0",
-        expanded ? "p-0" : "px-6 pt-16 pb-8",
+        // `--room` is what the panel leaves free above and below it.
+        "fixed inset-0 z-40 flex items-center justify-center [--room:6rem] max-sm:[--room:5rem]",
+        expanded ? "p-0" : "px-6 pt-16 pb-8 max-sm:px-3 max-sm:pt-14 max-sm:pb-6",
       )}
       onClick={(event) => {
         if (event.target === event.currentTarget) leave();
@@ -134,7 +135,7 @@ export function CenterPeek({
         ref={shell}
         className={clsx(
           // A panel whose width changes while open (e.g. a side editor opening) eases to it.
-          "relative w-full will-change-transform motion-safe:transition-[max-width] motion-safe:duration-300 motion-safe:ease-out max-sm:drop-shadow-none",
+          "relative w-full will-change-transform motion-safe:transition-[max-width] motion-safe:duration-300 motion-safe:ease-out",
           expanded ? "max-w-none" : clsx(width, "drop-shadow-(--shadow-dialog)"),
         )}
       >
@@ -154,16 +155,16 @@ export function CenterPeek({
           aria-modal="true"
           aria-label={label}
           className={clsx(
-            "group/peek relative flex flex-col overflow-hidden bg-surface max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none",
+            "group/peek relative flex flex-col overflow-hidden bg-surface",
             expanded
               ? "h-dvh rounded-none"
               : clsx(
                   "rounded-[20px]",
                   // What has a page of its own can be read there, so it is kept lower.
                   expandHref
-                    ? "max-h-[min(100dvh-6rem,60rem)] sm:min-h-[min(100dvh-6rem,20rem)]"
-                    : "max-h-[calc(100dvh-6rem)]",
-                  tall && "sm:h-[min(100dvh-6rem,60rem)]",
+                    ? "max-h-[min(100dvh-var(--room),60rem)] min-h-[min(100dvh-var(--room),20rem)]"
+                    : "max-h-[calc(100dvh-var(--room))]",
+                  tall && "h-[min(100dvh-var(--room),60rem)]",
                 ),
           )}
         >
@@ -171,7 +172,7 @@ export function CenterPeek({
             ref={scroller}
             className={clsx(
               "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit]",
-              className ?? "p-12 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
+              className ?? "p-12 max-lg:p-8 max-sm:p-5",
             )}
           >
             <div ref={top} aria-hidden="true" />
@@ -206,11 +207,11 @@ function PeekControls({
   onClose: () => void;
 }) {
   return (
-    // Beside the panel on wide screens, so they never cover the panel's own controls.
+    // Above the panel, so they never cover the panel's own controls.
     <div
       ref={box}
       className={clsx(
-        "z-10 flex gap-2 max-sm:fixed max-sm:top-2 max-sm:right-2",
+        "z-10 flex gap-2",
         expanded ? "fixed top-3 right-4" : "absolute -top-12 right-0",
       )}
     >
@@ -219,7 +220,7 @@ function PeekControls({
           href={expandHref}
           aria-label="페이지로 열기"
           title="페이지로 열기"
-          className={clsx(controlClassName, "max-sm:hidden")}
+          className={controlClassName}
         >
           <ExpandIcon className="size-4" />
         </Link>
@@ -229,7 +230,7 @@ function PeekControls({
           onClick={onExpand}
           aria-label={expanded ? "창 크기로 보기" : "전체 화면으로 보기"}
           aria-pressed={expanded}
-          className={clsx(controlClassName, "max-sm:hidden")}
+          className={controlClassName}
         >
           {expanded ? <CollapseIcon className="size-4" /> : <ExpandIcon className="size-4" />}
         </button>

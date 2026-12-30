@@ -82,7 +82,7 @@ export function TablePeek({
       // Widens when a row is open, so the editor gets its own room on the right
       // instead of squeezing the rows.
       width={current ? "max-w-[1440px]" : "max-w-[960px]"}
-      className="p-8 max-lg:p-6 max-sm:p-4 max-sm:pt-14"
+      className="p-8 max-lg:p-6 max-sm:p-4"
     >
       <div className="grid gap-5">
         <header className="flex flex-wrap items-end justify-between gap-4">

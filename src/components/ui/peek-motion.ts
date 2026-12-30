@@ -158,7 +158,7 @@ export class PeekMotion {
   /**
    * Shakes the panel side to side and rings it in red for a moment: an
    * attempt refused (a form saved with fields left empty). The ring is inset,
-   * so it shows on a phone's full-screen panel too; without motion, only the ring.
+   * so it shows on a panel that fills the window too; without motion, only the ring.
    */
   shake(): void {
     const { panel, shell } = this.parts;

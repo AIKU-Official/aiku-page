@@ -25,9 +25,8 @@ import { SessionEditor } from "./edit/SessionEditor";
 import { EventPill } from "./EventPill";
 import { SeasonTicker } from "./SeasonTicker";
 import { TimelineDays } from "./TimelineDays";
-import { DAY_WIDTH, useTimelineView } from "./use-timeline-view";
+import { useTimelineView } from "./use-timeline-view";
 
-const ROW_HEIGHT = 56;
 /** What the days pass under beside the lane names. */
 const FADE =
   "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-10 after:bg-linear-to-r after:from-surface after:to-transparent";
@@ -61,7 +60,7 @@ export function StudioTimeline({
   const lanes = useMemo(() => lanesFor(programs, events), [programs, events]);
   // One array, so the season ticker's scroll listener is not re-attached on every hover.
   const days = useMemo(() => calendarDays(events, today), [events, today]);
-  const { scroller, labelWidth, showToday, scrollWeeks } = useTimelineView(dayIndex(days, today));
+  const { scroller, size, showToday, scrollWeeks } = useTimelineView(dayIndex(days, today));
 
   const { point, follow, hide } = useCursorPoint();
   const [hovered, setHovered] = useState<StudioEvent | null>(null);
@@ -101,8 +100,8 @@ export function StudioTimeline({
         <div
           className="relative grid w-max"
           style={{
-            gridTemplateColumns: `minmax(${labelWidth}px, max-content) repeat(${days.length}, ${DAY_WIDTH}px)`,
-            gridTemplateRows: `auto repeat(${lanes.length}, ${ROW_HEIGHT}px)`,
+            gridTemplateColumns: `minmax(${size.label}px, max-content) repeat(${days.length}, ${size.day}px)`,
+            gridTemplateRows: `auto repeat(${lanes.length}, ${size.row}px)`,
           }}
         >
           <TimelineDays days={days} events={events} today={today} lanes={lanes.length} />
@@ -116,7 +115,7 @@ export function StudioTimeline({
             )}
             style={{ gridRow: 1, gridColumn: 1 }}
           >
-            <SeasonTicker scroller={scroller} days={days} dayWidth={DAY_WIDTH} />
+            <SeasonTicker scroller={scroller} days={days} dayWidth={size.day} />
           </div>
           {lanes.map((lane, row) => (
             <div

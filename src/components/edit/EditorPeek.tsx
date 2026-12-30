@@ -123,7 +123,7 @@ export function EditorPeek({
         if (touched) setLeaving(true);
         return touched;
       }}
-      className="p-8 max-sm:p-5 max-sm:pt-14"
+      className="p-8 max-sm:p-5"
     >
       <form
         noValidate

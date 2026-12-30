@@ -2,7 +2,6 @@
 
 import clsx from "clsx";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
@@ -10,7 +9,6 @@ import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 import { useMemberAccount } from "@/lib/auth/member";
 import type { NamedPerson } from "@/lib/members/types";
 import { storageFileUrl } from "@/lib/storage/file-url";
-import { isPhone } from "@/lib/ui/viewport";
 
 import { MemberNameLine } from "./MemberNameLine";
 import { MemberTags } from "./MemberTags";
@@ -30,7 +28,6 @@ export function PersonName({ person }: { person: Pick<NamedPerson, "name" | "mem
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const member = person.member;
-  const router = useRouter();
   const admin = Boolean(useMemberAccount()?.admin);
 
   if (!member) return <span>{person.name}</span>;
@@ -54,11 +51,6 @@ export function PersonName({ person }: { person: Pick<NamedPerson, "name" | "mem
           onClick={(event) => {
             event.stopPropagation();
             hide();
-            // Phones open the profile's page, as member cards do.
-            if (isPhone()) {
-              router.push(`/members/${member.id}`);
-              return;
-            }
             setOpen(true);
           }}
           {...hover}

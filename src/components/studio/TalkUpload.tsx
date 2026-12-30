@@ -122,7 +122,7 @@ function TalkUpload({
       width="max-w-[640px]"
       alarm={alarm}
       closing={closing}
-      className="p-8 max-sm:p-5 max-sm:pt-14"
+      className="p-8 max-sm:p-5"
     >
       <form
         noValidate

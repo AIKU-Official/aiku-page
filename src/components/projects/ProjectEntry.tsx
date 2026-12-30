@@ -120,7 +120,7 @@ export function ProjectEntry({
 }) {
   const { id, title, awardRank } = project;
   // `size` is the card's when it was opened: the tint in the panel covers exactly that.
-  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>(`/projects/${id}`);
+  const { card, open, size, origin, openCard, close } = useCardPeek<HTMLElement>();
 
   return (
     <>
