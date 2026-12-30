@@ -15,6 +15,7 @@ import Link from "next/link";
 
 import { CloseIcon, CollapseIcon, ExpandIcon } from "@/components/ui/icons";
 import { type PeekBlend, PeekMotion, type PeekOrigin } from "@/components/ui/peek-motion";
+import { useSmoothHeight } from "@/components/ui/use-smooth-height";
 
 const subscribeNothing = () => () => {};
 
@@ -35,10 +36,10 @@ const controlClassName =
  * a wrong password. `closing` folds it away, as its close button does (a form
  * that saved).
  *
- * A `tall` panel (each that shows a thing with a page of its own: a profile, a
- * project, a session) has one size, set by the window and not by what is in
- * it: it opens at that size, stays so when its content arrives, and scrolls
- * inside. Any other panel is as tall as its content, up to that same height.
+ * A panel is as tall as its content, up to a limit set by the window, past which
+ * it scrolls inside; it eases to its new height when its content arrives. Only a
+ * `tall` one (a table or a schedule being worked on) keeps that limit as its height
+ * whatever is in it.
  *
  * Rendered at the end of <body>, so a transformed ancestor cannot trap it.
  */
@@ -51,7 +52,7 @@ export function CenterPeek({
   blend = "morph",
   expandable = true,
   width = "max-w-[1120px]",
-  tall = Boolean(expandHref),
+  tall = false,
   alarm = 0,
   closing: closeNow = false,
   hold,
@@ -77,7 +78,7 @@ export function CenterPeek({
   expandable?: boolean;
   /** Largest width of the floating panel, as a class; it stays centred. */
   width?: string;
-  /** One height set by the window, whatever is inside: for much content, or content still to load. */
+  /** Always at the largest height, whatever is inside: for a table that is worked on. */
   tall?: boolean;
   /** Raised by one at each refused attempt; the panel shakes in red. */
   alarm?: number;
@@ -107,6 +108,8 @@ export function CenterPeek({
     () => true,
     () => false,
   );
+
+  useSmoothHeight(panel, !mounted || expanded);
 
   const motion = () =>
     shell.current && panel.current && scroller.current
@@ -257,7 +260,11 @@ export function CenterPeek({
             expanded
               ? "h-dvh rounded-none"
               : clsx(
-                  "max-h-[calc(100dvh-6rem)] rounded-[20px]",
+                  "rounded-[20px]",
+                  // What has a page of its own can be read there, so it is kept lower.
+                  expandHref
+                    ? "max-h-[min(100dvh-6rem,60rem)] sm:min-h-[min(100dvh-6rem,20rem)]"
+                    : "max-h-[calc(100dvh-6rem)]",
                   tall && "sm:h-[min(100dvh-6rem,60rem)]",
                 ),
           )}

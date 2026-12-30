@@ -1,12 +1,12 @@
 "use client";
 
 import clsx from "clsx";
+import dynamic from "next/dynamic";
 import { Fragment, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { MemberNameLine } from "@/components/members/MemberNameLine";
 import { MemberTags } from "@/components/members/MemberTags";
-import { ProfileModal } from "@/components/profile/ProfileModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { storageFileUrl } from "@/lib/storage/file-url";
 import type { ProjectPerson } from "@/lib/types";
@@ -14,12 +14,17 @@ import { isPhone } from "@/lib/ui/viewport";
 import { useMemberAccount } from "@/lib/auth/member";
 import { CursorTip, useCursorPoint } from "@/components/ui/CursorTip";
 
+// Downloaded when a profile is opened: names are at the foot of every page.
+const ProfileModal = dynamic(() =>
+  import("@/components/profile/ProfileModal").then((module) => module.ProfileModal),
+);
+
 /**
  * A participant's name. For roster members, hovering shows their name card
  * beside the cursor and, when their profile is public (or the viewer is an
  * admin), a click opens it.
  */
-export function PersonName({ person }: { person: ProjectPerson }) {
+export function PersonName({ person }: { person: Pick<ProjectPerson, "name" | "member"> }) {
   const { point, follow, hide } = useCursorPoint();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);

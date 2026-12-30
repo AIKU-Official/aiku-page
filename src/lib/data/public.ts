@@ -1,15 +1,19 @@
 import "server-only";
 
-import { PERSON_MEMBER_SELECT, POSITION_SELECT } from "@/lib/members/positions";
+import { unstable_cache } from "next/cache";
+
+import { SITE_DEVELOPERS_TAG } from "@/lib/cache/content-paths";
+import { PERSON_MEMBER_COLUMNS, PERSON_MEMBER_SELECT, POSITION_SELECT } from "@/lib/members/positions";
 import { rootMemberIds } from "@/lib/members/root";
 import type { NewsKind } from "@/lib/news/kinds";
 import type { RecruitmentNotice } from "@/lib/recruitment/phase";
 import { RECRUITMENT_SELECT, toRecruitment } from "@/lib/recruitment/row";
+import { siteDevelopers } from "@/lib/site";
 import { todayInKorea } from "@/lib/studio/timeline";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import type { Aikuthon, Generation, NewsItem } from "@/lib/types";
+import type { Aikuthon, Generation, NewsItem, ProjectPersonMember } from "@/lib/types";
 
-import { mapAikuthon, mapMember, mapNews } from "./mappers";
+import { mapAikuthon, mapMember, mapNews, mapPersonMember } from "./mappers";
 
 // Loaders for the public pages. They throw on failure: at build time that
 // fails the deploy, and during ISR revalidation Next.js keeps serving the last
@@ -109,3 +113,35 @@ export async function getAikuthons(): Promise<Aikuthon[]> {
   if (error) fail("AIKUTHON", error.message);
   return (data ?? []).map((row) => mapAikuthon(row, roots));
 }
+
+/**
+ * The members who built the site, by GitHub account, for their name cards at the foot
+ * of every page. Read once an hour for all pages together, and again as soon as a
+ * member changes (revalidateContent).
+ */
+export const getSiteDevelopers = unstable_cache(
+  async (): Promise<Record<string, ProjectPersonMember | null>> => {
+    const [{ data, error }, roots] = await Promise.all([
+      createPublicClient()
+        .from("members")
+        .select(PERSON_MEMBER_COLUMNS)
+        .in(
+          "name",
+          siteDevelopers.map(({ name }) => name),
+        ),
+      rootMemberIds(),
+    ]);
+    if (error) fail("개발자 정보", error.message);
+    return Object.fromEntries(
+      siteDevelopers.map(({ name, generation, github }) => [
+        github,
+        mapPersonMember(
+          data?.find((row) => row.name === name && row.generations.name === generation) ?? null,
+          roots,
+        ),
+      ]),
+    );
+  },
+  ["site-developers"],
+  { revalidate: 3600, tags: [SITE_DEVELOPERS_TAG] },
+);

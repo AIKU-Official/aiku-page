@@ -1,6 +1,6 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 // Public pages are built ahead and refreshed hourly (ISR). When content
 // changes, these are the pages to rebuild at once. One table for every writer:
@@ -67,7 +67,11 @@ export function contentKindsOfTables(tables: readonly string[]): ContentKind[] {
 export const isContentKind = (value: unknown): value is ContentKind =>
   typeof value === "string" && (CONTENT_KINDS as readonly string[]).includes(value);
 
+/** The name cards at the foot of every page (getSiteDevelopers). */
+export const SITE_DEVELOPERS_TAG = "site-developers";
+
 /** Marks the public pages that show these kinds of content for rebuilding. */
 export function revalidateContent(kinds: readonly ContentKind[]): void {
   for (const path of new Set(kinds.flatMap((kind) => AFFECTED[kind]))) revalidatePath(path);
+  if (kinds.includes("members")) revalidateTag(SITE_DEVELOPERS_TAG, { expire: 0 });
 }

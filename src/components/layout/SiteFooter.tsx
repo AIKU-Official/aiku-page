@@ -4,6 +4,8 @@ import Image from "next/image";
 
 import { FooterPages, footerLinkClassName } from "@/components/layout/FooterPages";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
+import { PersonName } from "@/components/projects/PersonName";
+import { getSiteDevelopers } from "@/lib/data/public";
 import { contactChannels, siteDevelopers } from "@/lib/site";
 
 const footerChannels = contactChannels.filter((channel) =>
@@ -38,7 +40,9 @@ const affiliations = [
   },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  // Without the roster they are named all the same: the footer must not fail a page.
+  const developers = await getSiteDevelopers().catch(() => null);
   return (
     <footer className="border-t border-soft-line">
       <div className="site-container grid gap-10 py-14 max-sm:gap-6 max-sm:py-8">
@@ -105,20 +109,22 @@ export function SiteFooter() {
             </span>
           </p>
         </div>
-        <p className="-mt-6 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted max-sm:-mt-3">
+        <div className="-mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted max-sm:-mt-3">
           <span>Developed by</span>
           {siteDevelopers.map(({ name, github }) => (
-            <a
-              key={github}
-              href={`https://github.com/${github}`}
-              target="_blank"
-              rel="noreferrer"
-              className="transition-colors hover:text-ink"
-            >
-              {name} @{github}
-            </a>
+            <span key={github} className="flex items-baseline gap-1.5">
+              <PersonName person={{ name, member: developers?.[github] ?? null }} />
+              <a
+                href={`https://github.com/${github}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline-offset-4 transition-colors hover:text-ink hover:underline"
+              >
+                @{github}
+              </a>
+            </span>
           ))}
-        </p>
+        </div>
       </div>
     </footer>
   );
