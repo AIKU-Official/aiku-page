@@ -1,7 +1,9 @@
 "use client";
 
 import clsx from "clsx";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+
+import { useOutOfSight } from "./use-out-of-sight";
 
 /**
  * The bar of buttons under something long, which stays in sight at the bottom of
@@ -19,17 +21,12 @@ export function StickyFooter({
   endClassName?: string;
   children: ReactNode;
 }) {
-  const end = useRef<HTMLSpanElement>(null);
-  const [floating, setFloating] = useState(false);
-  useEffect(() => {
-    if (!end.current) return;
-    const seen = new IntersectionObserver(([entry]) => setFloating(!entry.isIntersecting));
-    seen.observe(end.current);
-    return () => seen.disconnect();
-  }, []);
+  const [end, floating] = useOutOfSight();
   return (
     <>
       <div
+        // A panel leaves the blur at its bottom to this bar.
+        data-sticky-footer
         className={clsx(
           "sticky bg-surface before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-16 before:bg-linear-to-t before:from-surface before:to-transparent before:mask-t-from-30% before:backdrop-blur-[3px] before:transition-opacity before:duration-200",
           !floating && "before:opacity-0",

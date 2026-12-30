@@ -15,12 +15,17 @@ import Link from "next/link";
 
 import { CloseIcon, CollapseIcon, ExpandIcon } from "@/components/ui/icons";
 import { type PeekBlend, PeekMotion, type PeekOrigin } from "@/components/ui/peek-motion";
+import { useOutOfSight } from "@/components/ui/use-out-of-sight";
 import { useSmoothHeight } from "@/components/ui/use-smooth-height";
 
 const subscribeNothing = () => () => {};
 
 const controlClassName =
   "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-body shadow-(--shadow-floating) transition-colors hover:text-ink";
+
+// Where the content is cut while there is more that way: it blurs and fades out there.
+const edgeClassName =
+  "pointer-events-none absolute inset-x-0 z-5 h-10 from-surface to-transparent backdrop-blur-[3px] transition-opacity duration-200";
 
 /**
  * A panel opened over the page, centred with the page blurred behind it; on
@@ -37,7 +42,7 @@ const controlClassName =
  * that saved).
  *
  * A panel is as tall as its content, up to a limit set by the window, past which
- * it scrolls inside; it eases to its new height when its content arrives. Only a
+ * it scrolls inside, blurred at the edge it is cut by; it eases to its new height when its content arrives. Only a
  * `tall` one (a table or a schedule being worked on) keeps that limit as its height
  * whatever is in it.
  *
@@ -109,6 +114,8 @@ export function CenterPeek({
     () => false,
   );
 
+  const [top, moreAbove] = useOutOfSight();
+  const [bottom, moreBelow] = useOutOfSight();
   useSmoothHeight(panel, !mounted || expanded);
 
   const motion = () =>
@@ -256,7 +263,7 @@ export function CenterPeek({
           aria-modal="true"
           aria-label={label}
           className={clsx(
-            "flex flex-col overflow-hidden bg-surface max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none",
+            "group/peek relative flex flex-col overflow-hidden bg-surface max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none",
             expanded
               ? "h-dvh rounded-none"
               : clsx(
@@ -276,8 +283,26 @@ export function CenterPeek({
               className ?? "p-12 max-lg:p-8 max-sm:p-5 max-sm:pt-14",
             )}
           >
+            <div ref={top} aria-hidden="true" />
             {children}
+            <div ref={bottom} aria-hidden="true" />
           </div>
+          <div
+            aria-hidden="true"
+            className={clsx(
+              edgeClassName,
+              "top-0 bg-linear-to-b mask-b-from-30%",
+              !moreAbove && "opacity-0",
+            )}
+          />
+          <div
+            aria-hidden="true"
+            className={clsx(
+              edgeClassName,
+              "bottom-0 bg-linear-to-t mask-t-from-30% group-has-data-sticky-footer/peek:hidden",
+              !moreBelow && "opacity-0",
+            )}
+          />
         </div>
       </div>
     </div>,
