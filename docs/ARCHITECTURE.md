@@ -34,6 +34,9 @@ supabase           tables, Row Level Security, and the operations of the `ops` s
 work)`: the caller is made sure of, the work runs, an `ActionError` is the answer in its own
   words and anything else is logged. `parseInput(schema, input)` checks what was sent. An action
   holds no query and no rule; `adminAction` adds the pages to refresh.
+  In the browser an action is called through `answerOf` (`src/lib/result.ts`), or through
+  `useSignedInData` for what a page loads: a connection that drops is then an answer (`OFFLINE`)
+  like any refusal, and no button waits for ever.
 - **Operation** (`tools/aiku-cli`, `supabase` schema `ops`, `src/lib/ops`). Every change of the
   society's records, from the site, the `aiku` command or an agent alike. The database checks the
   right, warns of what is out of the ordinary, and keeps the history.
@@ -54,6 +57,14 @@ fills it. The bases, from the ground up:
 In a large component the state is apart from what is drawn: a hook (`use-….ts`) holds the state
 and what can be done, a plain module in `src/lib` holds the rules so that they can be tested, and
 the component draws. A file past about 300 lines usually holds more than one of the three.
+
+An editor whose parts are kept under its own id (an AIKUTHON's winners, a project's files) saves
+with `useSaveInParts`: it is given what it opened with, the form, how to make a new one and the
+steps from one state to the other, and what was saved before a refusal is not saved again.
+
+A surface over the page is a `CenterPeek` (over `useTopDialog`) or a `ConfirmDialog` (a native
+`<dialog>`), never one of a feature's own: the page behind stays put, the focus stays inside and
+goes back to what opened it, and Escape closes the one on top.
 
 A panel or an editor that is opened from a page is loaded with `next/dynamic`; such an import may go
 to an area above, as a link to its page would.
