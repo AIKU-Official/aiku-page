@@ -21,6 +21,7 @@ import { awardSteps, type AwardsDraft, type AwardTeam } from "@/lib/aikuthons/aw
 import { peopleArgs, samePeople, storedPerson, type Person } from "@/lib/members/people";
 import { runOp } from "@/lib/ops/client";
 import { useToday } from "@/lib/studio/use-today";
+import { objectParticle } from "@/lib/ui/korean";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 
 const LIMITS = { max: 20, length: 80 };
@@ -145,12 +146,24 @@ const fieldsOf = (form: Form) => ({
   ...Object.fromEntries(LIST_NAMES.map((name) => [name, draftKeywords(form.lists[name], LIMITS)])),
 });
 
+/** What a deleted AIKUTHON takes with it, in a sentence. */
+function goesWith({ awards, organizers }: StoredAikuthon) {
+  const records = [
+    awards.length ? `수상 ${awards.length}팀` : null,
+    organizers.length ? `운영진 ${organizers.length}명` : null,
+  ].filter(Boolean);
+  return records.length
+    ? `${records.join(", ")}의 기록도 함께 삭제되고, 회원 프로필에서도 사라집니다.`
+    : "수상팀과 운영진 기록이 없는 대회입니다.";
+}
+
 const noKeywords = keywordDraft([]);
 
 /**
  * An AIKUTHON as those who keep the page edit it, new or not: what it was, its
  * lists, who ran it and who won. Saves through aikuthons.add or update,
- * organizers_set and awards_set, only what changed.
+ * organizers_set and awards_set, only what changed, and deletes with
+ * aikuthons.remove.
  */
 export function AikuthonEditor({
   event,
@@ -271,6 +284,26 @@ export function AikuthonEditor({
       about={event?.name}
       width="max-w-[760px]"
       onSave={save}
+      remove={
+        event
+          ? {
+              question: `${event.name}${objectParticle(event.name)} 삭제할까요?`,
+              consequence: async () => {
+                const plan = await runOp<{ removed: StoredAikuthon }>("aikuthons.remove", {
+                  aikuthon: event.id,
+                  dry_run: true,
+                });
+                return plan.ok ? { text: goesWith(plan.data.removed) } : { refused: plan.message };
+              },
+              run: async () => {
+                const result = await runOp("aikuthons.remove", { aikuthon: event.id });
+                if (!result.ok) return result.message;
+                onSaved();
+                return null;
+              },
+            }
+          : undefined
+      }
       onClose={onClose}
     >
       <EditFields form={form} problem={problem}>

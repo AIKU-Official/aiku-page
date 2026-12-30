@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(124);
+select plan(132);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -465,6 +465,29 @@ select is(ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
 select throws_ok($$ select ops.aikuthons_organizers_set('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'organizers_set without a list is refused, so nothing is cleared by accident');
+
+-- Removing one, with everything it owns, and taking that back.
+select throws_ok($$ select ops.aikuthons_remove('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not remove an AIKUTHON');
+select throws_ok($$ select ops.aikuthons_remove('00000000-0000-4000-8000-0000000000b1', '{}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'aikuthons.remove without an event is refused');
+select throws_ok($$ select ops.aikuthons_remove('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","dry_run":true}') $$,
+  'AK001', 'OPS_DRY_RUN', 'a dry run of aikuthons.remove answers with its plan');
+select ok(set_config('test.event', (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99"}') -> 'aikuthons' -> 0)::text, true) is not null,
+  'after the dry run the event is still there');
+select ok(set_config('test.batch', ops.aikuthons_remove('00000000-0000-4000-8000-0000000000b1',
+            '{"aikuthon":"99"}') ->> 'batch', true) is not null,
+  'aikuthons.remove deletes the event in one batch');
+select throws_ok($$ select ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}') $$,
+  'P0002', 'OPS_NOT_FOUND', 'the event is gone');
+select ok(ops.history_undo('00000000-0000-4000-8000-0000000000b1',
+            jsonb_build_object('batch', current_setting('test.batch'))) is not null,
+  'history.undo takes the deletion back');
+select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+            -> 'aikuthons' -> 0, current_setting('test.event')::jsonb,
+  'the event is back whole, prizes, people and partners included');
 
 -- ---------------------------------------------------------------------------
 -- As the database owner: what the writes left behind.
