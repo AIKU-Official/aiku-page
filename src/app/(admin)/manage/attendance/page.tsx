@@ -53,6 +53,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/manag
           <SheetPicker
             sessions={sessions}
             chosen={chosen}
+            today={today}
             upcoming={upcoming?.id === chosen.id ? undefined : upcoming}
           />
         }

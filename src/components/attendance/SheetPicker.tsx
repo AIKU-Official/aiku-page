@@ -8,6 +8,12 @@ import { RoundButton } from "@/components/ui/RoundButton";
 import { formatDay } from "@/lib/activity/calendar";
 import { latestIn, programsIn, type SheetSession } from "@/lib/attendance/sheet";
 
+const stateOf = (session: SheetSession, today: string) => {
+  if (session.taken) return "저장됨";
+  if (session.ahead) return "예정";
+  return session.date === today ? "오늘" : "미기록";
+};
+
 /**
  * Which session's roll: the season, the program, then the session, newest first.
  * Another season keeps the program where it has one; 다가오는 일정 goes to the next
@@ -16,10 +22,12 @@ import { latestIn, programsIn, type SheetSession } from "@/lib/attendance/sheet"
 export function SheetPicker({
   sessions,
   chosen,
+  today,
   upcoming,
 }: {
   sessions: SheetSession[];
   chosen: SheetSession;
+  today: string;
   /** The next sheet to fill, when it is not the one open. */
   upcoming?: SheetSession;
 }) {
@@ -84,7 +92,7 @@ export function SheetPicker({
         >
           {listed.map((session) => (
             <option key={session.id} value={session.id}>
-              {`${session.name} · ${formatDay(session.date)}${session.taken ? " · 저장됨" : session.ahead ? " · 예정" : ""}`}
+              {`${session.name} · ${formatDay(session.date)} · ${stateOf(session, today)}`}
             </option>
           ))}
         </SelectField>

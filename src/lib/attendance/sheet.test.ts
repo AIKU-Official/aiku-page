@@ -4,6 +4,7 @@ import {
   byGeneration,
   countOf,
   latestIn,
+  listedSessions,
   openingMarks,
   programsIn,
   type Sheet,
@@ -112,6 +113,27 @@ describe("sessionToOpen", () => {
       "today",
     );
     expect(upcomingOf(sessions, "2027-03-12")).toBeUndefined();
+  });
+});
+
+describe("listedSessions", () => {
+  const session = (id: string, date: string, taken: boolean, counts: boolean) =>
+    ({ id, date, taken, counts }) as SheetSession;
+
+  it("leaves out what is over without a roll, unless its season counts points", () => {
+    const sessions = [
+      session("next", "2027-01-12", false, false),
+      session("today", "2026-12-31", false, false),
+      session("missed", "2026-12-30", false, true),
+      session("saved", "2026-11-26", true, false),
+      session("empty", "2026-11-19", false, false),
+    ];
+    expect(listedSessions(sessions, "2026-12-31").map(({ id }) => id)).toEqual([
+      "next",
+      "today",
+      "missed",
+      "saved",
+    ]);
   });
 });
 

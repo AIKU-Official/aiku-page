@@ -9,11 +9,11 @@ import { createAdminClient } from "@/lib/supabase/admin-client";
 import { allRows } from "@/lib/supabase/all-rows";
 import { todayInKorea } from "@/lib/studio/timeline";
 
-import { sheetNames, STATUSES, type Sheet, type SheetSession } from "./sheet";
+import { listedSessions, sheetNames, STATUSES, type Sheet, type SheetSession } from "./sheet";
 
 /**
- * Every session so far that has a sheet, and those of the next day that has one,
- * newest first. 뒤풀이 belong to no program and have none here, by the owner's choice.
+ * The sessions so far whose sheet is taken or still to fill (listedSessions), and
+ * those of the next day that has one, newest first. 뒤풀이 belong to no program and have none here, by the owner's choice.
  */
 export async function loadSheetSessions(): Promise<SheetSession[]> {
   const today = todayInKorea();
@@ -21,7 +21,7 @@ export async function loadSheetSessions(): Promise<SheetSession[]> {
     createAdminClient()
       .from("activity_sessions")
       .select(
-        "id, title, number, kind, held_on, seasons(name), program_runs(seasons(name)), session_kinds!inner(label, takes_attendance, sort_order, activity_programs!inner(name)), attendance(count)",
+        "id, title, number, kind, held_on, seasons(name, counts_points), program_runs(seasons(name)), session_kinds!inner(label, takes_attendance, sort_order, activity_programs!inner(name)), attendance(count)",
       )
       .eq("session_kinds.takes_attendance", true)
       .eq("attendance.status", "present")
@@ -46,9 +46,12 @@ export async function loadSheetSessions(): Promise<SheetSession[]> {
       season: row.program_runs?.seasons.name ?? row.seasons.name,
       taken: (row.attendance[0]?.count ?? 0) > 0,
       ahead: row.held_on > today,
+      counts: row.seasons.counts_points,
     }));
   const next = sessions.findLast((session) => session.ahead)?.date;
-  return sessions.filter((session) => !session.ahead || session.date === next);
+  return listedSessions(sessions, today).filter(
+    (session) => !session.ahead || session.date === next,
+  );
 }
 
 const person = z.object({ id: z.string(), name: z.string(), generation_number: z.number() });

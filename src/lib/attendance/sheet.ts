@@ -55,7 +55,17 @@ export type SheetSession = {
   taken: boolean;
   /** Its day is still to come: only the excused can be entered. */
   ahead: boolean;
+  /** Whether its season counts activity points, so that a sheet missed still has to be filled. */
+  counts: boolean;
 };
+
+/**
+ * The sessions the picker lists. One that is over without a roll is left out, or it
+ * would open with everyone checked as if they had come; in a season that counts
+ * points it stays, marked 미기록, so that a sheet missed on its day can be filled.
+ */
+export const listedSessions = (sessions: SheetSession[], today: string) =>
+  sessions.filter((session) => session.taken || session.counts || session.date >= today);
 
 /**
  * What a session is called on the page: a program's by its number ("Seminar 12회"),
