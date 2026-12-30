@@ -10,9 +10,13 @@ import { UploadIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { formatDay } from "@/lib/activity/calendar";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import type { StudioEvent } from "@/lib/studio/load-events";
 import type { ProgramSession } from "@/lib/studio/load-sessions";
 import {
   dashboardLabel,
+  isNetworking,
+  NETWORKING_TONE,
+  OTHERS_TONE,
   programOfKind,
   PROGRAMS,
   sessionHref,
@@ -30,10 +34,13 @@ const todoKey = (todo: Todo) => `${todo.type}-${todo.type === "slides" ? todo.ta
  */
 export function TodoList({
   initial,
+  events,
   programs,
   today,
 }: {
   initial: Todo[];
+  /** The calendar below, which a thing to do has its colour from. */
+  events: StudioEvent[];
   programs: readonly ProgramSlug[];
   today: string;
 }) {
@@ -94,7 +101,9 @@ export function TodoList({
                       tone={
                         program
                           ? PROGRAMS[program].tone.chip
-                          : "border-violet-800/20 bg-violet-100 text-violet-800"
+                          : events.some((event) => event.id === todo.session && isNetworking(event))
+                            ? NETWORKING_TONE.chip
+                            : OTHERS_TONE.chip
                       }
                     >
                       {program ? dashboardLabel(program, programs) : todo.kind_label}

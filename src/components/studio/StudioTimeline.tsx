@@ -23,6 +23,9 @@ import { formatDay } from "@/lib/activity/calendar";
 import { useCan } from "@/lib/ops/client";
 import {
   dashboardLabel,
+  isNetworking,
+  NETWORKING_TONE,
+  OTHERS_TONE,
   programHref,
   programOfKind,
   PROGRAMS,
@@ -45,11 +48,6 @@ type Lane = {
   accent: string;
 };
 
-const EVENT_TONE = {
-  tone: "bg-violet-100 text-violet-800 border-violet-800/20",
-  accent: "bg-violet-800/60",
-};
-
 // One lane per program the member's Dashboard shows, in the order a week runs,
 // then Networking Day, Others for whatever has no lane of its own (AIKUTHON,
 // Conference), and the university's dates and notices. Networking Day and
@@ -62,9 +60,10 @@ const lanesFor = (programs: readonly ProgramSlug[], events: StudioEvent[]): Lane
     accent: PROGRAMS[slug].tone.accent,
   }));
   const networking: Lane = {
-    holds: (event) => event.program === "networkingday",
+    holds: isNetworking,
     label: "Networking Day",
-    ...EVENT_TONE,
+    tone: NETWORKING_TONE.chip,
+    accent: NETWORKING_TONE.accent,
   };
   const calendarLanes: Lane[] = [
     {
@@ -84,7 +83,8 @@ const lanesFor = (programs: readonly ProgramSlug[], events: StudioEvent[]): Lane
   const others: Lane = {
     holds: (event) => !named.some((lane) => lane.holds(event)),
     label: "Others",
-    ...EVENT_TONE,
+    tone: OTHERS_TONE.chip,
+    accent: OTHERS_TONE.accent,
   };
   return [
     ...programLanes,

@@ -68,6 +68,7 @@ function Dashboard({ data, reload }: { data: StudioHomeData; reload: () => Promi
       <TodoList
         key={JSON.stringify(data.todos)}
         initial={data.todos}
+        events={events}
         programs={programs}
         today={today}
       />

@@ -21,6 +21,19 @@ export type ProgramTone = {
   text: string;
 };
 
+/** What is no program's own on the calendar and in TODO: Networking Day, and in plain grey everything else (Others). */
+export const NETWORKING_TONE = {
+  chip: "bg-violet-100 text-violet-800 border-violet-800/20",
+  accent: "bg-violet-800/60",
+};
+export const OTHERS_TONE = {
+  chip: "bg-surface text-body border-line-strong",
+  accent: "bg-gray-800/30",
+};
+/** An entry of the calendar that belongs to Networking Day. */
+export const isNetworking = (event: { program: string | null }) =>
+  event.program === "networkingday";
+
 /** Both Momentums wear Momentum's sky. */
 const MOMENTUM_TONE: ProgramTone = {
   accent: "bg-sky-400",
