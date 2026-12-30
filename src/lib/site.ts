@@ -122,6 +122,12 @@ export const studioFooterItems: NavItem[] = [
 
 export const instagramUrl = "https://www.instagram.com/aiku__official/";
 
+/** Who built this site, named with their GitHub accounts at the foot of every page. */
+export const siteDevelopers = [
+  { name: "이찬", github: "ChanLumerico" },
+  { name: "장서현", github: "rrrref" },
+];
+
 export const contactChannels = [
   {
     label: "GitHub",

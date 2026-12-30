@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { FooterPages, footerLinkClassName } from "@/components/layout/FooterPages";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
-import { contactChannels } from "@/lib/site";
+import { contactChannels, siteDevelopers } from "@/lib/site";
 
 const footerChannels = contactChannels.filter((channel) =>
   ["GitHub", "Instagram"].includes(channel.label),
@@ -105,6 +105,20 @@ export function SiteFooter() {
             </span>
           </p>
         </div>
+        <p className="-mt-6 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted max-sm:-mt-3">
+          <span>Developed by</span>
+          {siteDevelopers.map(({ name, github }) => (
+            <a
+              key={github}
+              href={`https://github.com/${github}`}
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              {name} @{github}
+            </a>
+          ))}
+        </p>
       </div>
     </footer>
   );
