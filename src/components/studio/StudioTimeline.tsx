@@ -230,7 +230,7 @@ export function StudioTimeline({
       {/* Its own stacking layer: the sticky lane names (z-20) stay under the site header and its phone menu. */}
       <div
         ref={scroller}
-        className="isolate overflow-x-auto overscroll-x-contain rounded-card border border-line bg-surface"
+        className="isolate [scrollbar-width:none] overflow-x-auto overscroll-x-contain rounded-card border border-line bg-surface"
       >
         <div
           className="relative grid w-max"
