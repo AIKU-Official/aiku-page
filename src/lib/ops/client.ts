@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getMyRights, runSiteOperation, runSiteOperations } from "@/actions/ops";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
-import type { ActionResult } from "@/lib/result";
+import { type ActionResult, answerOf } from "@/lib/result";
 import { putUpload } from "@/lib/storage/keys";
 
 import type { Capability, OperationName } from "./names";
@@ -33,20 +33,16 @@ function noteChanges(answers: readonly unknown[]) {
   if (about) void refreshMemberAccount();
 }
 
-const OFFLINE = "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
-
 /** Runs one operation as the signed-in member: what `aiku <area> <action>` does. */
 export async function runOp<T = Record<string, unknown>>(
   name: OperationName,
   args: Record<string, unknown>,
 ): Promise<ActionResult<T>> {
-  try {
-    const result = await runSiteOperation(await currentAccessToken(), name, args);
-    if (result.ok) noteChanges([result.data]);
-    return result as ActionResult<T>;
-  } catch {
-    return { ok: false, message: OFFLINE };
-  }
+  const result = await answerOf(
+    currentAccessToken().then((token) => runSiteOperation(token, name, args)),
+  );
+  if (result.ok) noteChanges([result.data]);
+  return result as ActionResult<T>;
 }
 
 /** Runs several as one change, held back while the database warns of something not in `accepted`. */
@@ -54,13 +50,11 @@ export async function runOps(
   steps: readonly Step[],
   accepted: readonly string[],
 ): Promise<ActionResult<StepsAnswer>> {
-  try {
-    const result = await runSiteOperations(await currentAccessToken(), steps, accepted);
-    if (result.ok) noteChanges(result.data.results);
-    return result;
-  } catch {
-    return { ok: false, message: OFFLINE };
-  }
+  const result = await answerOf(
+    currentAccessToken().then((token) => runSiteOperations(token, steps, accepted)),
+  );
+  if (result.ok) noteChanges(result.data.results);
+  return result;
 }
 
 type PlannedFile = { index: number; path: string; url: string; content_type: string };
@@ -108,8 +102,10 @@ const rightsOf = (memberId: string, readAt: number) => {
   if (asked?.of === memberId && asked.at + FRESH_MS > readAt) return asked.answer;
   const answer = currentAccessToken()
     .then(getMyRights)
-    .then((list) => {
-      const rights = new Set(list);
+    .then((result) => {
+      // Rights that could not be read are not rights lost: those known are kept.
+      if (!result.ok) throw new Error(result.message);
+      const rights = new Set(result.data);
       known.set(memberId, rights);
       return rights;
     });

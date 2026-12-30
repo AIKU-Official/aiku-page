@@ -14,6 +14,7 @@ import { Notice } from "@/components/ui/Notice";
 import { type Status, StatusMessage } from "@/components/ui/StatusMessage";
 import { loginIdToEmail, MIN_PASSWORD_LENGTH } from "@/lib/auth/login-id";
 import { useMemberAccount, watchMemberAccount } from "@/lib/auth/member";
+import { answerOf } from "@/lib/result";
 import { getAuthClient } from "@/lib/supabase/auth-client";
 
 /** Sign-up with an AIKU ID and password; identity is checked against the roster in the same step. */
@@ -68,13 +69,15 @@ export function SignupForm({ generations }: { generations: string[] }) {
 
     setPending(true);
     setStatus(null);
-    const result = await signUpWithPassword({
-      loginId,
-      password,
-      name: form.get("name"),
-      generation: form.get("generation"),
-      studentId: form.get("studentId"),
-    });
+    const result = await answerOf(
+      signUpWithPassword({
+        loginId,
+        password,
+        name: form.get("name"),
+        generation: form.get("generation"),
+        studentId: form.get("studentId"),
+      }),
+    );
     if (!result.ok) {
       setPending(false);
       setStatus({ tone: "error", message: result.message });

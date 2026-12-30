@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { ClientConsent } from "@/components/auth/ClientConsent";
 import { PageHero } from "@/components/layout/PageHero";
+import { buttonClassName } from "@/components/ui/Button";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Section } from "@/components/ui/Section";
 import { checkAuthorizeRequest } from "@/lib/oauth/authorize";
@@ -17,8 +17,9 @@ export const metadata: Metadata = {
 
 /**
  * The authorization endpoint (code grant with PKCE): MCP clients such as Claude
- * open it in the browser. A request the page cannot trust is shown as an error
- * and sends nobody away; other faults go back to the app (RFC 6749 §4.1.2.1).
+ * open it in the browser. A request the page cannot trust is shown as an error; any
+ * other fault may be told to the app (RFC 6749 §4.1.2.1), but only when the visitor
+ * goes there: anyone may register an app, so a link here must not send people on by itself.
  */
 export default async function AuthorizePage({ searchParams }: PageProps<"/oauth/authorize">) {
   const params = await searchParams;
@@ -27,8 +28,6 @@ export default async function AuthorizePage({ searchParams }: PageProps<"/oauth/
     origin: await currentOrigin(),
     mcpResource: mcpResource(),
   });
-  if (checked.kind === "redirect") redirect(checked.to);
-
   const flat = Object.fromEntries(
     Object.entries(params).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",
@@ -48,6 +47,15 @@ export default async function AuthorizePage({ searchParams }: PageProps<"/oauth/
           {checked.kind === "error" ? (
             <div className="mx-auto w-full max-w-[520px]">
               <ErrorNotice>{checked.message}</ErrorNotice>
+            </div>
+          ) : checked.kind === "redirect" ? (
+            <div className="mx-auto grid w-full max-w-[520px] gap-4">
+              <ErrorNotice>
+                앱의 요청이 올바르지 않아 연결하지 못했습니다. 앱에서 연결을 다시 시작해 주세요.
+              </ErrorNotice>
+              <a href={checked.to} rel="noreferrer" className={buttonClassName()}>
+                앱으로 돌아가기 ({new URL(checked.to).host || new URL(checked.to).protocol})
+              </a>
             </div>
           ) : (
             <ClientConsent

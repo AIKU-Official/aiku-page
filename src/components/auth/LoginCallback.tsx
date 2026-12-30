@@ -5,8 +5,9 @@ import { useEffect, useRef } from "react";
 
 import { linkAccount } from "@/actions/membership";
 import { Loading } from "@/components/ui/Loading";
-import { loadMembership, watchMemberAccount } from "@/lib/auth/member";
+import { afterSignIn, watchMemberAccount } from "@/lib/auth/member";
 import { returnTo, takeReturnPath } from "@/lib/auth/return-to";
+import { answerOf } from "@/lib/result";
 import { getAuthClient, takeLinkToken } from "@/lib/supabase/auth-client";
 
 /**
@@ -45,18 +46,16 @@ export function LoginCallback() {
         // who started it, instead of asking for their details again.
         const memberToken = takeLinkToken();
         if (memberToken) {
-          const result = await linkAccount({ memberToken, accountToken: session.access_token });
-          const { member } = result.ok ? { member: true } : await loadMembership();
-          // A full navigation, so the profile editor reads the outcome from the address.
-          window.location.replace(
-            member ? `/profile/edit?linked=${result.ok ? 1 : 0}#logins` : "/login/register",
+          const result = await answerOf(
+            linkAccount({ memberToken, accountToken: session.access_token }),
           );
+          const editor = `/profile/edit?linked=${result.ok ? 1 : 0}#logins`;
+          // A full navigation, so the profile editor reads the outcome from the address.
+          window.location.replace(result.ok ? editor : await afterSignIn(editor));
           return;
         }
 
-        const { member } = await loadMembership();
-        // Accounts not yet linked to a roster member go through sign-up first.
-        returnTo(router, member ? (back ?? "/") : "/login/register");
+        returnTo(router, await afterSignIn(back ?? "/"));
       }, 0);
     });
     return () => data.subscription.unsubscribe();

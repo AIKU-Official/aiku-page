@@ -12,7 +12,8 @@ import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
 import { type Status, StatusMessage } from "@/components/ui/StatusMessage";
 import { refreshMemberAccount, useMemberAccount } from "@/lib/auth/member";
-import { getAuthClient } from "@/lib/supabase/auth-client";
+import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { answerOf } from "@/lib/result";
 
 /** First sign-in: the visitor proves which roster member they are. */
 export function RegisterForm({ generations }: { generations: string[] }) {
@@ -55,13 +56,14 @@ export function RegisterForm({ generations }: { generations: string[] }) {
     setPending(true);
     setStatus(null);
 
-    const { data } = await getAuthClient().auth.getSession();
-    const result = await registerMember({
-      accessToken: data.session?.access_token ?? "",
+    const identity = {
       name: form.get("name"),
       generation: form.get("generation"),
       studentId: form.get("studentId"),
-    });
+    };
+    const result = await answerOf(
+      currentAccessToken().then((accessToken) => registerMember({ accessToken, ...identity })),
+    );
     setPending(false);
 
     if (!result.ok) {

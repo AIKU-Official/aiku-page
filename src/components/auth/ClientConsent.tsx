@@ -6,6 +6,7 @@ import { approveAuthorization } from "@/actions/oauth";
 import { ApprovalCard, ApproverGate } from "@/components/auth/ApprovalCard";
 import { Button } from "@/components/ui/Button";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
+import { answerOf } from "@/lib/result";
 import { subjectParticle } from "@/lib/ui/korean";
 
 /**
@@ -34,7 +35,9 @@ export function ClientConsent({
   const allow = async () => {
     setBusy("allow");
     setError(null);
-    const result = await approveAuthorization(await currentAccessToken(), params);
+    const result = await answerOf(
+      currentAccessToken().then((token) => approveAuthorization(token, params)),
+    );
     if (!result.ok) {
       setBusy(null);
       setError(result.message);

@@ -31,10 +31,10 @@ const controlClassName =
  * a wrong password. `closing` folds it away, as its close button does (a form
  * that saved).
  *
- * A panel is as tall as its content, up to a limit set by the window, past which
- * it scrolls inside, blurred at the edge it is cut by; it eases to its new height when its content arrives. Only a
- * `tall` one (a table or a schedule being worked on) keeps that limit as its height
- * whatever is in it.
+ * A panel is as tall as its content, up to a limit set by the window, past which it
+ * scrolls inside, blurred at the edge it is cut by; it eases to its new height when its
+ * content arrives. Only a `tall` one (a table or a schedule being worked on) keeps that
+ * limit as its height whatever is in it.
  *
  * Rendered at the end of <body>, so a transformed ancestor cannot trap it.
  */
@@ -109,7 +109,7 @@ export function CenterPeek({
   const leave = () => {
     if (!hold?.()) close();
   };
-  useTopDialog(panel, closeButton, leave);
+  useTopDialog(shell, closeButton, leave);
 
   if (!mounted) return null;
 
@@ -130,9 +130,13 @@ export function CenterPeek({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-scrim backdrop-blur-md"
       />
-      {/* Moves; the shadow is a filter so that it follows the panel's clipped outline. */}
+      {/* The dialog, its buttons included. Moves; the shadow is a filter so that it follows
+          the panel's clipped outline. */}
       <div
         ref={shell}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
         className={clsx(
           // A panel whose width changes while open (e.g. a side editor opening) eases to it.
           "relative w-full will-change-transform motion-safe:transition-[max-width] motion-safe:duration-300 motion-safe:ease-out",
@@ -151,9 +155,6 @@ export function CenterPeek({
         {/* Clips, so that the scrollbar inside follows the round corners too. */}
         <div
           ref={panel}
-          role="dialog"
-          aria-modal="true"
-          aria-label={label}
           className={clsx(
             "group/peek relative flex flex-col overflow-hidden bg-surface",
             expanded

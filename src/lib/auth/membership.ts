@@ -2,13 +2,15 @@ import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 
+import { AccessRepository } from "@/lib/access/repository";
+import { mayRecruit } from "@/lib/access/rights";
 import { serverEnv } from "@/lib/env.server";
 import { studentIdDigest } from "@/lib/members/student-id";
 import { ActionError } from "@/lib/result";
 
 import { type Account, AccountRepository } from "./accounts";
 import type { Identity, PasswordSignup } from "./schemas";
-import { SignupRepository } from "./signup-repository";
+import { type Claim, SignupRepository } from "./signup-repository";
 
 /** Sign-up is closed for an account after this many failed verifications. */
 const MAX_SIGNUP_ATTEMPTS = 5;
@@ -16,9 +18,15 @@ const MAX_SIGNUP_ATTEMPTS = 5;
 /** With this many other accounts already failing for one person, even a match waits for an admin. */
 const MAX_FAILED_ACCOUNTS_PER_PERSON = 3;
 
+/** The same with this many accounts failing in a day, whomever they claim to be. */
+const MAX_FAILED_ACCOUNTS_PER_DAY = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Whether the account now belongs to a roster member, or waits for an admin. */
 export type SignupOutcome = "linked" | "pending";
 export type SignupAnswer = { outcome: SignupOutcome; message: string };
+
+const samePerson = (a: Claim, b: Claim) => a.name === b.name && a.generationId === b.generationId;
 
 const sameDigest = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -40,12 +48,13 @@ export class Membership {
   constructor(
     private readonly accounts: Pick<
       AccountRepository,
-      "memberOfAccount" | "create" | "withPassword" | "link"
+      "memberOfAccount" | "hasAccount" | "create" | "withPassword" | "link"
     > = new AccountRepository(),
     private readonly requests: Pick<
       SignupRepository,
-      "attempts" | "candidates" | "generationId" | "failedElsewhere" | "keep"
+      "of" | "candidates" | "generationId" | "claimedElsewhere" | "openedSince" | "count"
     > = new SignupRepository(),
+    private readonly access: Pick<AccessRepository, "levelOf"> = new AccessRepository(),
   ) {}
 
   /** Checks who a signed-in visitor says they are, and links their account on a full match. */
@@ -115,36 +124,58 @@ export class Membership {
     if (await this.accounts.memberOfAccount(account.id)) {
       return { outcome: "linked", message: "이미 회원으로 등록된 계정입니다." };
     }
-    const attempts = await this.requests.attempts(account.id);
+    const before = await this.requests.of(account.id);
+    const attempts = before?.attempts ?? 0;
     if (attempts >= MAX_SIGNUP_ATTEMPTS) {
       throw new ActionError("확인 시도 횟수를 초과했습니다. 운영진의 승인을 기다려 주세요.");
     }
 
+    // The first member an account has claimed to be stays on its request, as does that it
+    // tried them, however it goes on; a name that is nobody's was only a slip.
+    const claim: Claim = { name, generationId: await this.requests.generationId(generation) };
+    const changed =
+      before !== null &&
+      !samePerson(before, claim) &&
+      (await this.requests.candidates(before)).length > 0;
+
+    // Counted before anything is compared, so checks sent at once cannot outrun the limit.
+    if (!(await this.requests.count(account, changed ? before : claim, attempts))) {
+      throw new ActionError("이미 확인이 진행 중입니다. 잠시 후 다시 시도해 주세요.");
+    }
+
     const digest = studentIdDigest(studentId, secret);
-    const match = (await this.requests.candidates(name, generation)).find((member) =>
+    const match = (await this.requests.candidates(claim)).find((member) =>
       Boolean(digest && member.digest && sameDigest(member.digest, digest)),
     );
-
-    // Accounts are free to create, so the per-account attempt limit alone would
-    // let someone guess a student ID across many accounts. Once several other
-    // accounts have failed for the same person, a match is held for review too.
-    // The generation as typed, by key when it is one AIKU has (else none).
-    const generationId = await this.requests.generationId(generation);
-    const suspicious =
-      (await this.requests.failedElsewhere(account.id, name, generationId)) >=
-      MAX_FAILED_ACCOUNTS_PER_PERSON;
-
-    if (match && !suspicious) {
+    if (match && !changed && !(await this.needsReview(account, claim, match.id))) {
       await this.accounts.link(account.id, match.id);
       return { outcome: "linked", message: `${generation} ${name} 학회원으로 확인되었습니다.` };
     }
-
-    await this.requests.keep(account, { name, generationId }, attempts + 1);
     return {
       outcome: "pending",
       // The same reply whether the details were wrong or held for review.
       message:
-        "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나 운영진에게 문의해 주세요.",
+        "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나, 이미 가입한 경우 기존 방법으로 로그인해 주세요. 계속되면 운영진에게 문의해 주세요.",
     };
+  }
+
+  /**
+   * Whether a match waits for an admin all the same. Accounts are free to create, so the
+   * limit on each alone would let someone guess a student ID across many of them. And
+   * whoever has a right of a generation's term or the root's, and a way to sign in already,
+   * is not given another for a student ID alone; they add one from their profile (`add`).
+   */
+  private async needsReview(account: Account, claim: Claim, memberId: string): Promise<boolean> {
+    const [elsewhere, today, hasAccount, level] = await Promise.all([
+      this.requests.claimedElsewhere(account.id, claim),
+      this.requests.openedSince(account.id, new Date(Date.now() - DAY_MS)),
+      this.accounts.hasAccount(memberId),
+      this.access.levelOf(memberId),
+    ]);
+    return (
+      elsewhere >= MAX_FAILED_ACCOUNTS_PER_PERSON ||
+      today >= MAX_FAILED_ACCOUNTS_PER_DAY ||
+      (hasAccount && mayRecruit(level))
+    );
   }
 }

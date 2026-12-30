@@ -46,10 +46,9 @@ export async function runSiteOperations(
   );
 }
 
-/** What the signed-in member may do, for showing them the site's editors; none when signed out. */
-export async function getMyRights(accessToken: unknown): Promise<string[]> {
-  const rights = await runAction({ by: new SignedInMember(accessToken), log: "rights" }, (member) =>
+/** What the signed-in member may do, for showing them the site's editors. */
+export async function getMyRights(accessToken: unknown): Promise<ActionResult<string[]>> {
+  return runAction({ by: new SignedInMember(accessToken), log: "rights" }, (member) =>
     memberRights(member.id),
   );
-  return rights.ok ? rights.data : [];
 }

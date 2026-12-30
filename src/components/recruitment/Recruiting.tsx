@@ -25,7 +25,8 @@ async function loadRecruiting(accessToken: string): Promise<ActionResult<Page>> 
     getMyRights(accessToken),
     runOp<{ rounds: Parameters<typeof toRecruitment>[0][] }>("recruitments.list", {}),
   ]);
-  if (!rights.includes("recruiting:read"))
+  if (!rights.ok) return rights;
+  if (!rights.data.includes("recruiting:read"))
     return { ok: false, message: "리크루팅 권한이 있는 학회원만 이용할 수 있습니다." };
   if (!list.ok) return list;
   return {

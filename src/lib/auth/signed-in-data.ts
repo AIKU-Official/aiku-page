@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { ActionResult } from "@/lib/result";
+import { type ActionResult, answerOf } from "@/lib/result";
 import { getAuthClient } from "@/lib/supabase/auth-client";
 
 /** The signed-in user's access token, or "" when signed out. */
@@ -55,7 +55,7 @@ export function useSignedInData<T>(
     if (!memberId) return;
     let cancelled = false;
     void (async () => {
-      const result = await load(await currentAccessToken());
+      const result = await answerOf(currentAccessToken().then(load));
       if (key && result.ok) kept.set(key, result.data);
       if (cancelled) return;
       setState(
@@ -73,7 +73,7 @@ export function useSignedInData<T>(
 
   const reload = useCallback(async () => {
     if (!memberId) return;
-    const result = await load(await currentAccessToken());
+    const result = await answerOf(currentAccessToken().then(load));
     if (!result.ok) return;
     if (key) kept.set(key, result.data);
     setState({ status: "ready", data: result.data });

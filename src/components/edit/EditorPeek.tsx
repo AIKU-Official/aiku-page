@@ -7,6 +7,7 @@ import { CenterPeek } from "@/components/ui/CenterPeek";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { StickyFooter } from "@/components/ui/StickyFooter";
+import { OFFLINE } from "@/lib/result";
 
 import { UnsavedDialog } from "./UnsavedDialog";
 
@@ -34,9 +35,10 @@ export type Removal = Question & { run: () => Promise<EditOutcome> };
  * The panel every editor of the site opens in: a title, its fields, 저장, and for
  * something that exists 삭제 at the right, asked once more with what goes with it
  * (as a save with `confirm` is).
- * A refused save, and one that is warned about, shakes the panel and says why; one that went through folds it
- * away. Closing it with something touched and not saved asks first. The fields
- * are disabled by a <fieldset> while something runs.
+ * A refused save, and one that is warned about, shakes the panel and says why; one that
+ * went through folds it away. Closing it with something touched and not saved asks first.
+ * While something runs and while the panel folds away, the fields are disabled by a
+ * <fieldset> and nothing else can be started.
  */
 export function EditorPeek({
   title,
@@ -77,6 +79,7 @@ export function EditorPeek({
   // Something was typed, chosen or pressed in the fields.
   const [touched, setTouched] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const busy = task !== null || closing;
 
   const refuse = (problem: string | { warning: string }) => {
     setWarned(typeof problem !== "string");
@@ -92,7 +95,8 @@ export function EditorPeek({
   const run = async (name: "save" | "remove", act: () => Promise<EditOutcome>) => {
     setTask(name);
     setError(null);
-    const problem = await act();
+    // Whatever goes wrong, the panel must not be left waiting: it cannot be closed then.
+    const problem = await act().catch((): EditOutcome => OFFLINE);
     setTask(null);
     if (problem) refuse(problem);
     else setClosing(true);
@@ -100,7 +104,7 @@ export function EditorPeek({
   const ask = async (what: "save" | "remove", { consequence }: Question) => {
     setTask("ask");
     setError(null);
-    const answer = await consequence();
+    const answer = await consequence().catch(() => ({ refused: OFFLINE }));
     setTask(null);
     if ("refused" in answer) refuse(answer.refused);
     else if ("warning" in answer) refuse(answer);
@@ -132,7 +136,7 @@ export function EditorPeek({
           event.preventDefault();
           // A form in a panel opened from another form's panel is its own.
           event.stopPropagation();
-          if (task) return;
+          if (busy) return;
           void (confirm ? ask("save", confirm) : run("save", onSave));
         }}
         className="relative grid gap-5"
@@ -144,8 +148,11 @@ export function EditorPeek({
           ) : null}
         </div>
         <fieldset
-          disabled={task !== null}
+          disabled={busy}
           onInput={touch}
+          onDrop={touch}
+          // What takes the last pill away without anything typed.
+          onKeyDown={(event) => event.key === "Backspace" && touch()}
           onClick={(event) => {
             if ((event.target as Element).closest("button")) touch();
           }}
@@ -161,7 +168,7 @@ export function EditorPeek({
         >
           {error ? <ErrorNotice className="whitespace-pre-line">{error}</ErrorNotice> : null}
           <div className="flex flex-wrap justify-between gap-2">
-            <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={task !== null}>
+            <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={busy}>
               {task === "save" ? `${saveWord} 중…` : warned ? `그래도 ${saveWord}` : saveWord}
             </Button>
             {remove ? (
@@ -170,7 +177,7 @@ export function EditorPeek({
                 size="sm"
                 fullWidthOnMobile={false}
                 className="!text-danger"
-                disabled={task !== null}
+                disabled={busy}
                 onClick={() => void ask("remove", remove)}
               >
                 {task === "remove" ? `${removeWord} 중…` : removeWord}

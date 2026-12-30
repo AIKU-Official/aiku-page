@@ -8,10 +8,22 @@ import { isFileAddress } from "@/lib/storage/file-url";
 
 const KEY = "aiku-login-return";
 
-/** The path when it is one on this site ("/cli?code=…"), else null. */
+/** Any origin will do: it only shows whether an address leaves the one it is read from. */
+const HERE = "https://here.invalid";
+
+/**
+ * The path when it is one on this site ("/cli?code=…"), else null. Read as a browser reads
+ * it, which drops tabs and line breaks and takes "\" for "/": "/\t/other.site" leaves too.
+ */
 export function safeReturnPath(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 2000) return null;
-  return /^\/(?![/\\])/.test(value) ? value : null;
+  if (typeof value !== "string" || value.length > 2000 || !value.startsWith("/")) return null;
+  try {
+    const url = new URL(value, HERE);
+    if (url.origin !== HERE || url.pathname.startsWith("//")) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null; // "//[" and the like
+  }
 }
 
 /** Pages for the site's admins only (proxy.ts), so signing in alone does not open them. */

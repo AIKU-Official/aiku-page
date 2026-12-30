@@ -1,7 +1,8 @@
 import "server-only";
 
-import type { User } from "@supabase/supabase-js";
+import type { AuthError, User } from "@supabase/supabase-js";
 
+import { ActionError } from "@/lib/result";
 import { createPublicClient } from "@/lib/supabase/public-client";
 import { Repository } from "@/lib/supabase/repository";
 import { unwrap } from "@/lib/supabase/unwrap";
@@ -11,13 +12,22 @@ import { loginIdToEmail } from "./login-id";
 /** An account someone signs in with, linked to a roster member or not yet. */
 export type Account = { id: string; email: string | null };
 
+/** Said of the token itself (expired, revoked, not one), not a server that could not tell. */
+const isRefusal = ({ status = 0 }: AuthError) =>
+  status >= 400 && status < 500 && status !== 408 && status !== 429;
+
 const toAccount = (user: User): Account => ({ id: user.id, email: user.email ?? null });
 
 /** The accounts people sign in with, and the roster members they belong to. */
 export class AccountRepository extends Repository {
-  /** The account behind an access token, which Supabase Auth checks, so it cannot be forged. */
+  /**
+   * The account behind an access token, which Supabase Auth checks, so it cannot be forged;
+   * null for a token that is not good (any more). Throws when that cannot be told, since
+   * nobody is to be signed out by an answer that never came.
+   */
   async ofToken(accessToken: string): Promise<Account | null> {
-    const { data } = await this.db.auth.getUser(accessToken);
+    const { data, error } = await this.db.auth.getUser(accessToken);
+    if (error && !isRefusal(error)) throw error;
     return data.user && toAccount(data.user);
   }
 
@@ -39,6 +49,14 @@ export class AccountRepository extends Repository {
     return link?.member_id ?? null;
   }
 
+  /** Whether a member can sign in already, by whatever method. */
+  async hasAccount(memberId: string): Promise<boolean> {
+    const accounts = this.rows(
+      await this.db.from("member_accounts").select("user_id").eq("member_id", memberId).limit(1),
+    );
+    return accounts.length > 0;
+  }
+
   /** A roster member's name and grade. */
   async rosterEntry(id: string): Promise<{ id: string; name: string; grade: string } | null> {
     return unwrap(
@@ -56,7 +74,10 @@ export class AccountRepository extends Repository {
       user_metadata: { login_id: loginId, full_name: fullName },
     });
     if (data.user) return toAccount(data.user);
-    if (error?.code === "email_exists" || error?.status === 422) return null;
+    if (error?.code === "email_exists") return null;
+    if (error?.code === "weak_password") {
+      throw new ActionError("비밀번호가 안전하지 않습니다. 다른 비밀번호를 입력해 주세요.");
+    }
     throw error ?? new Error("createUser returned no user");
   }
 

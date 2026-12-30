@@ -5,31 +5,43 @@ import { unwrap } from "@/lib/supabase/unwrap";
 
 import type { Account } from "./accounts";
 
+/** Whom a sign-up says it is: a name and a generation, null for one AIKU does not have. */
+export type Claim = { name: string; generationId: string | null };
+/** The claim kept of an account that is not linked yet, and how often it was checked. */
+export type SignupRequest = Claim & { attempts: number };
+
 /** What a sign-up is checked against, and the requests kept of those that did not match. */
 export class SignupRepository extends Repository {
-  /** How many checks of this account have failed. */
-  async attempts(accountId: string): Promise<number> {
+  /** The request kept of an account; null when it has made none. */
+  async of(accountId: string): Promise<SignupRequest | null> {
     const request = unwrap(
       await this.db
         .from("member_signup_requests")
-        .select("attempts")
+        .select("name, generation_id, attempts")
         .eq("user_id", accountId)
         .maybeSingle(),
     );
-    return request?.attempts ?? 0;
+    return (
+      request && {
+        name: request.name,
+        generationId: request.generation_id,
+        attempts: request.attempts,
+      }
+    );
   }
 
-  /** The roster members of this name and generation, with the digest of their student ID. */
-  async candidates(
-    name: string,
-    generation: string,
-  ): Promise<{ id: string; digest: string | null }[]> {
+  /** The roster members of a claim, with the digest of their student ID. */
+  async candidates({
+    name,
+    generationId,
+  }: Claim): Promise<{ id: string; digest: string | null }[]> {
+    if (!generationId) return [];
     const members = this.rows(
       await this.db
         .from("members")
-        .select("id, generations!inner(name), member_student_ids(digest)")
+        .select("id, member_student_ids(digest)")
         .eq("name", name)
-        .eq("generations.name", generation),
+        .eq("generation_id", generationId),
     );
     return members.map((member) => ({
       id: member.id,
@@ -45,12 +57,8 @@ export class SignupRepository extends Repository {
     return generation?.id ?? null;
   }
 
-  /** How many other accounts have failed for the person of this name and generation. */
-  async failedElsewhere(
-    accountId: string,
-    name: string,
-    generationId: string | null,
-  ): Promise<number> {
+  /** How many other accounts have a request open for the person of this claim. */
+  async claimedElsewhere(accountId: string, { name, generationId }: Claim): Promise<number> {
     return this.rows(
       await this.db
         .from("member_signup_requests")
@@ -61,20 +69,40 @@ export class SignupRepository extends Repository {
     ).length;
   }
 
-  /** Keeps what an account claimed, for an admin to review. */
-  async keep(
-    account: Account,
-    claimed: { name: string; generationId: string | null },
-    attempts: number,
-  ): Promise<void> {
-    unwrap(
-      await this.db.from("member_signup_requests").upsert({
-        user_id: account.id,
-        email: account.email,
-        name: claimed.name,
-        generation_id: claimed.generationId,
-        attempts,
-      }),
+  /** How many other accounts have a request open that they first made since then. */
+  async openedSince(accountId: string, since: Date): Promise<number> {
+    return this.rows(
+      await this.db
+        .from("member_signup_requests")
+        .select("user_id")
+        .gte("created_at", since.toISOString())
+        .neq("user_id", accountId),
+    ).length;
+  }
+
+  /**
+   * Counts one more check of an account and keeps its claim, for an admin to review.
+   * False when another check of the account was counted meanwhile: `attempts` is what the
+   * caller has read, so of several checks at once only one goes on.
+   */
+  async count(account: Account, { name, generationId }: Claim, attempts: number): Promise<boolean> {
+    const claimed = { email: account.email, name, generation_id: generationId };
+    if (attempts === 0) {
+      const { error } = await this.db
+        .from("member_signup_requests")
+        .insert({ user_id: account.id, ...claimed, attempts: 1 });
+      if (error?.code === "23505") return false;
+      unwrap({ data: null, error });
+      return true;
+    }
+    const counted = this.rows(
+      await this.db
+        .from("member_signup_requests")
+        .update({ ...claimed, attempts: attempts + 1 })
+        .eq("user_id", account.id)
+        .eq("attempts", attempts)
+        .select("user_id"),
     );
+    return counted.length > 0;
   }
 }

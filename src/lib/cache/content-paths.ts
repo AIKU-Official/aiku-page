@@ -47,6 +47,9 @@ const TABLE_KINDS: Record<string, ContentKind> = {
   generations: "members",
   member_positions: "members",
   member_profiles: "members",
+  // Which generation is in office, whose 회장 and 부회장 are named on them.
+  generation_handovers: "members",
+  seasons: "members",
   recruitments: "recruitments",
 };
 

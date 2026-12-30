@@ -63,18 +63,34 @@ export class AccountWatcher {
 
   /** Re-reads the member and their rights after either changed, e.g. right after sign-up links the account. */
   async refresh(): Promise<void> {
-    if (!this.state) return;
-    const { getAuthClient } = await import("@/lib/supabase/auth-client");
-    const { data } = await getAuthClient().auth.getSession();
-    if (this.state && data.session) await this.read(this.state, data.session.access_token);
+    if (this.state) await this.readAgain(this.state);
   }
 
   /**
    * Reads who the account belongs to, then their rights. Until those are there the same
-   * member keeps the ones they had, so a page open in the tab does not lose them meanwhile.
+   * member keeps the ones they had, so a page open in the tab does not lose them meanwhile;
+   * nor does it when they cannot be read (a phone waking without its network), which is
+   * tried again after `wait`.
    */
-  private async read(base: MemberAccount, accessToken: string): Promise<void> {
+  private async read(base: MemberAccount, accessToken: string, wait = 1000): Promise<void> {
     const turn = ++this.latest;
+    try {
+      await this.readTurn(turn, base, accessToken);
+    } catch {
+      setTimeout(() => {
+        if (turn === this.latest) void this.readAgain(base, Math.min(wait * 2, 30_000));
+      }, wait);
+    }
+  }
+
+  /** With the token as it is by now: it may have been renewed since. */
+  private async readAgain(base: MemberAccount, wait?: number): Promise<void> {
+    const { getAuthClient } = await import("@/lib/supabase/auth-client");
+    const { data } = await getAuthClient().auth.getSession();
+    if (data.session) await this.read(base, data.session.access_token, wait);
+  }
+
+  private async readTurn(turn: number, base: MemberAccount, accessToken: string): Promise<void> {
     const standing = await this.readStanding();
     if (turn !== this.latest) return;
     const known = this.state;

@@ -132,7 +132,11 @@ export function EventPill({
     "aria-label": description,
     className:
       "absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-    onFocus: (event: FocusEvent) => show(centreOf(event.currentTarget)),
+    // By the keyboard only: a tap focuses too, just before its click, which would then
+    // take the card for open already and go on at once.
+    onFocus: (event: FocusEvent) => {
+      if (event.currentTarget.matches(":focus-visible")) show(centreOf(event.currentTarget));
+    },
     onBlur: hide,
   };
 

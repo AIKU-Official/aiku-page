@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/fields";
 import { currentAccessToken } from "@/lib/auth/signed-in-data";
 import type { DeviceRequest } from "@/lib/oauth/approvals";
+import { answerOf } from "@/lib/result";
 
 type Step =
   | { kind: "enter" }
@@ -49,7 +50,9 @@ function DeviceSteps({
   const show = async (typed: string) => {
     setBusy("show");
     setError(null);
-    const result = await showDeviceCode(await currentAccessToken(), typed);
+    const result = await answerOf(
+      currentAccessToken().then((token) => showDeviceCode(token, typed)),
+    );
     setBusy(null);
     if (result.ok) setStep({ kind: "confirm", request: result.data });
     else setError(result.message);
@@ -66,7 +69,9 @@ function DeviceSteps({
   const decide = async (request: DeviceRequest, approve: boolean) => {
     setBusy(approve ? "approve" : "deny");
     setError(null);
-    const result = await decideDeviceCode(await currentAccessToken(), request.userCode, approve);
+    const result = await answerOf(
+      currentAccessToken().then((token) => decideDeviceCode(token, request.userCode, approve)),
+    );
     setBusy(null);
     if (result.ok) setStep({ kind: "done", approved: approve });
     else setError(result.message);

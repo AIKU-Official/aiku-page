@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { Status } from "@/components/ui/StatusMessage";
 import { loginIdToEmail } from "@/lib/auth/login-id";
-import { loadMembership } from "@/lib/auth/member";
+import { afterSignIn } from "@/lib/auth/member";
 import { rememberReturnPath, returnTo } from "@/lib/auth/return-to";
 import { getAuthClient, type MemberAuthProvider } from "@/lib/supabase/auth-client";
 
@@ -48,12 +48,16 @@ export function useSignIn({ next, failed }: { next?: string; failed: boolean }) 
     });
     if (error) {
       setBusy(null);
-      setStatus({ tone: "error", message: "아이디 또는 비밀번호가 올바르지 않습니다." });
+      setStatus({
+        tone: "error",
+        message:
+          error.code === "invalid_credentials"
+            ? "아이디 또는 비밀번호가 올바르지 않습니다."
+            : "로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      });
       return;
     }
-    // Accounts not yet linked to a roster member go through sign-up first.
-    const { member } = await loadMembership();
-    returnTo(router, member ? (next ?? "/") : "/login/register");
+    returnTo(router, await afterSignIn(next ?? "/"));
   };
 
   const signOut = async () => {

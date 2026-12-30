@@ -10,7 +10,10 @@ import { hasStoredMemberSession } from "@/lib/supabase/auth-client";
 import { type AccountState, AccountWatcher } from "./account-watcher";
 import type { AccountStanding } from "./member-account";
 
-/** Reads the signed-in user's own link and request rows (Row Level Security allows only those). */
+/**
+ * Reads the signed-in user's own link and request rows (Row Level Security allows only
+ * those). Throws when they cannot be read: that is not an account that is no member's.
+ */
 export async function loadMembership(): Promise<AccountStanding> {
   const { getAuthClient } = await import("@/lib/supabase/auth-client");
   const db = getAuthClient();
@@ -24,6 +27,8 @@ export async function loadMembership(): Promise<AccountStanding> {
     db.from("member_signup_requests").select("user_id").maybeSingle(),
     db.rpc("own_access_level"),
   ]);
+  const failed = link.error ?? request.error ?? level.error;
+  if (failed) throw failed;
   const member = link.data?.members;
   return {
     member: member
@@ -40,6 +45,18 @@ export async function loadMembership(): Promise<AccountStanding> {
       : null,
     pending: Boolean(request.data),
   };
+}
+
+/**
+ * Where someone who has just signed in goes: to `next`, or first to sign-up with an account
+ * that is no member's yet. When that cannot be told, `next` itself says what is missing.
+ */
+export async function afterSignIn(next: string): Promise<string> {
+  try {
+    return (await loadMembership()).member ? next : "/login/register";
+  } catch {
+    return next;
+  }
 }
 
 /** The one watcher of the tab. */
