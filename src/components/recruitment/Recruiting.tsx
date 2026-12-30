@@ -49,21 +49,11 @@ export function Recruiting() {
         text: "학회원으로 확인된 계정만 이용할 수 있습니다.",
         action: { href: "/login", label: "학회원 확인" },
       }}
-      frame={(inPlace) => (
-        <>
-          <Head />
-          {inPlace}
-        </>
-      )}
     >
       {(page, _member, reload) => <Rounds {...page} reload={() => void reload()} />}
     </MemberGate>
   );
 }
-
-const Head = ({ beside }: { beside?: ReactNode }) => (
-  <ManageHead eyebrow="Recruiting" title="리크루팅" beside={beside} />
-);
 
 function Rounds({ rounds, checkedAt, reload }: Page & { reload: () => void }) {
   const can = useCan();
@@ -73,7 +63,8 @@ function Rounds({ rounds, checkedAt, reload }: Page & { reload: () => void }) {
 
   return (
     <>
-      <Head
+      <ManageHead
+        title="일정"
         beside={
           mayEdit ? (
             <ManageButton kind="add" label="리크루팅 추가" onClick={() => setOpen("new")} />
@@ -87,7 +78,7 @@ function Rounds({ rounds, checkedAt, reload }: Page & { reload: () => void }) {
             return (
               <li key={round.generation} className="py-5">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-heading text-ink">{round.generation}기</h2>
+                  <h3 className="text-subheading font-bold text-ink">{round.generation}기</h3>
                   <Pill tone={phase === "open" ? "bg-green-100 text-green-800" : undefined}>
                     {PHASE_LABELS[phase]}
                   </Pill>

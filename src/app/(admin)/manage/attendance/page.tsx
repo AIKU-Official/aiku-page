@@ -42,7 +42,6 @@ export default async function AttendancePage({ searchParams }: PageProps<"/manag
   return (
     <div className="pb-24 max-sm:pb-14">
       <ManageHead
-        eyebrow="출석부"
         title={chosen.label}
         beside={
           <span className="self-end pb-1 text-small text-muted tabular-nums">

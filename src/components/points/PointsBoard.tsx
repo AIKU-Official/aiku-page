@@ -77,7 +77,6 @@ export function PointsBoard({
   return (
     <>
       <ManageHead
-        eyebrow="활동 점수"
         title={period.label}
         beside={
           manage && countsFrom ? (

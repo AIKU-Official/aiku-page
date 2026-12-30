@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { ManageHead } from "@/components/manage/ManageHead";
 import { Overview } from "@/components/manage/Overview";
 import { OverviewCharts } from "@/components/manage/OverviewCharts";
 import { OrgChart } from "@/components/members/OrgChart";
@@ -45,7 +44,6 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
 
   return (
     <div className="pb-24 max-sm:pb-14">
-      <ManageHead title="개요" />
       <Overview
         today={today}
         next={upcomingOf(sessions, today) ?? null}
