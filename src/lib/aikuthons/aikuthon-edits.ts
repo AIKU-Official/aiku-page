@@ -35,6 +35,14 @@ export type AikuthonForm = {
   description: string;
   metric: string;
   url: string;
+  /** Whether the task (title, description, metric, competition page, tags) is shown to everyone. */
+  revealed: boolean;
+  /** The schedule around the day, by which the contest is announced (each may stay empty). */
+  applyOpens: string;
+  applyCloses: string;
+  applyUrl: string;
+  announcedFrom: string;
+  announcedUntil: string;
   lists: Record<ListName, KeywordDraft>;
   organizers: Person[];
   awards: AwardsDraft;
@@ -62,6 +70,14 @@ export type StoredAikuthon = {
   task_description: string;
   metric: string;
   competition_url: string | null;
+  /** Absent while the database does not keep it yet: then revealed, as every contest was. */
+  task_revealed?: boolean;
+  // Absent while the database does not have the schedule yet.
+  announced_from?: string | null;
+  apply_opens_on?: string | null;
+  apply_closes_on?: string | null;
+  apply_url?: string | null;
+  announced_until?: string | null;
   organizers: Named[];
   awards: { rank: Rank; prize: string; team_name: string; members: Named[] }[];
 } & Record<ListName, string[]>;
@@ -87,6 +103,12 @@ export const newAikuthon = (today: string): AikuthonForm => ({
   description: "",
   metric: "",
   url: "",
+  revealed: false,
+  applyOpens: "",
+  applyCloses: "",
+  applyUrl: "",
+  announcedFrom: "",
+  announcedUntil: "",
   lists: eachList(() => keywordDraft([])),
   organizers: [],
   awards: { teams: [], prizes: { 1: "", 2: "", 3: "" } },
@@ -112,6 +134,12 @@ export const aikuthonForm = (stored: StoredAikuthon): AikuthonForm => ({
   description: stored.task_description,
   metric: stored.metric,
   url: stored.competition_url ?? "",
+  revealed: stored.task_revealed ?? true,
+  applyOpens: stored.apply_opens_on ?? "",
+  applyCloses: stored.apply_closes_on ?? "",
+  applyUrl: stored.apply_url ?? "",
+  announcedFrom: stored.announced_from ?? "",
+  announcedUntil: stored.announced_until ?? "",
   lists: eachList((name) => keywordDraft(stored[name])),
   organizers: stored.organizers.map(storedPerson),
   awards: {
@@ -148,6 +176,12 @@ const fieldsOf = (form: AikuthonForm) => ({
   task_description: form.description.trim(),
   metric: form.metric.trim(),
   competition_url: form.url.trim(),
+  // A contest known only by its month has no schedule.
+  apply_opens_on: form.monthOnly ? "" : form.applyOpens,
+  apply_closes_on: form.monthOnly ? "" : form.applyCloses,
+  apply_url: form.monthOnly ? "" : form.applyUrl.trim(),
+  announced_from: form.monthOnly ? "" : form.announcedFrom,
+  announced_until: form.monthOnly ? "" : form.announcedUntil,
   ...eachList((name) => draftKeywords(form.lists[name], LIST_LIMITS)),
 });
 
@@ -156,6 +190,10 @@ export function aikuthonProblem(form: AikuthonForm): string | null {
   if (form.kind === "edition" && !form.edition) return "회차를 입력해 주세요.";
   if (form.kind !== "edition" && !form.name.trim()) return "이름을 입력해 주세요.";
   if (!form.starts) return "시작일을 선택해 주세요.";
+  if (!form.monthOnly && !form.applyOpens !== !form.applyCloses)
+    return "참가 신청 시작일과 마감일을 함께 선택해 주세요.";
+  if (!form.monthOnly && form.applyUrl.trim() && !form.applyOpens)
+    return "참가 신청 링크는 신청 기간과 함께 입력해 주세요.";
   const empty = form.awards.teams.find((team) => !team.people.length);
   return empty ? `${empty.rank}등 ${empty.name || "팀"}의 팀원을 입력해 주세요.` : null;
 }
@@ -165,15 +203,31 @@ export const addAikuthon = (form: AikuthonForm): Step => ({
   args: filledArgs(fieldsOf(form)),
 });
 
-/** What of a form aikuthons.add keeps: all but who ran it and who won, as `before` has them. */
+/**
+ * What of a form aikuthons.add keeps: all but whether its task is revealed, who ran it and
+ * who won, as `before` has them.
+ */
 export const addedAikuthon = (before: AikuthonForm, form: AikuthonForm): AikuthonForm => ({
   ...form,
+  // A new one starts hidden (unless dated in the past, which the database reveals itself).
+  revealed: before.revealed,
   organizers: before.organizers,
   awards: before.awards,
 });
 
 export const updateAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>
   changeSteps("aikuthons.update", { aikuthon: id }, changedArgs(fieldsOf(before), fieldsOf(form)));
+
+/** Its task revealed, or hidden again, when the box was changed. */
+export const revealAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>
+  form.revealed === before.revealed
+    ? []
+    : [
+        {
+          name: "aikuthons.reveal",
+          args: form.revealed ? { aikuthon: id } : { aikuthon: id, hide: true },
+        },
+      ];
 
 /** Who ran it and who won, which are kept under its id. */
 export const setAikuthonPeople = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] => [

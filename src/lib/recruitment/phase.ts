@@ -1,4 +1,4 @@
-import { DAY_MS, daysBetween, formatDay, todayInKorea } from "@/lib/time/days";
+import { DAY_MS, daysUntil, formatDay, koreanMidnight } from "@/lib/time/days";
 
 /** A recruiting round as the public pages show it (a row of `recruitments`). */
 export type Recruitment = {
@@ -26,7 +26,6 @@ export type RecruitmentPhase = "none" | "upcoming" | "open" | "closed";
 
 // A round's days are Korean days: each runs from 00:00 to the end of 23:59
 // (the midnight that follows).
-const koreanMidnight = (iso: string) => Date.parse(`${iso}T00:00:00+09:00`);
 
 /** The moments the phase changes, in order: announced, opens, closes, no longer announced. */
 const boundaries = (round: Recruitment) => [
@@ -48,9 +47,6 @@ export function recruitmentPhase(round: Recruitment | null, now: number): Recrui
 export function nextPhaseChange(round: Recruitment, now: number): number | null {
   return boundaries(round).find((moment) => moment > now) ?? null;
 }
-
-/** Whole days from today to `day`, counted by Korean dates: 0 on the day itself. */
-export const daysUntil = (day: string, now: number) => daysBetween(todayInKorea(now), day);
 
 /**
  * Whole days to the round's next step: to opening while upcoming, to the

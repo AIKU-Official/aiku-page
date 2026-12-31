@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AikuthonNoticeCard } from "@/components/aikuthon/AikuthonNoticeCard";
 import { HomeHero } from "@/components/home/HomeHero";
 import { LinkPanel } from "@/components/home/LinkPanel";
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
@@ -9,6 +10,7 @@ import { StudioRedirect } from "@/components/studio/StudioRedirect";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Section, SectionHead } from "@/components/ui/Section";
+import { AikuthonRepository } from "@/lib/aikuthons/repository";
 import { NewsRepository } from "@/lib/news/repository";
 import { RecruitmentRepository } from "@/lib/recruitment/repository";
 import {
@@ -71,9 +73,10 @@ const homeLinks = [
 ];
 
 export default async function HomePage() {
-  const [news, recruitment] = await Promise.all([
+  const [news, recruitment, aikuthon] = await Promise.all([
     new NewsRepository().list(),
     new RecruitmentRepository().announced(),
+    new AikuthonRepository().notice(),
   ]);
 
   return (
@@ -86,14 +89,15 @@ export default async function HomePage() {
       <HomeHero />
 
       <Section>
-        {/* While a recruiting round is announced, its card first, across the row.
-            Then four panels, two by two, one below another on phones. */}
+        {/* While a recruiting round or an AIKUTHON is announced, its card first,
+            across the row. Then four panels, two by two, one below another on phones. */}
         <div className="site-container grid grid-cols-2 gap-5 max-sm:grid-cols-1 max-sm:gap-3">
           <RecruitmentCard
             notice={recruitment}
             announcedOnly
             className="col-span-2 reveal max-sm:col-span-1"
           />
+          <AikuthonNoticeCard notice={aikuthon} className="col-span-2 reveal max-sm:col-span-1" />
           {homeLinks.map((link) => (
             <LinkPanel key={link.href} {...link} />
           ))}

@@ -32,9 +32,28 @@ export type Aikuthon = {
   /** Fields of the task, in the project tag vocabulary. */
   tags: string[];
   competitionUrl: string | null;
+  /**
+   * Whether its task (title, description, metric, competition page, tags) is revealed; until
+   * then those are empty for everyone, and only those who keep the page see them, in its editor.
+   */
+  taskRevealed: boolean;
   awards: AikuthonAward[];
   /** The people who ran it, in their stored order; empty when not recorded. */
   organizers: NamedPerson[];
+  /** Its schedule around the day, for announcing it; all empty for the contests of the past. */
+  schedule: AikuthonSchedule;
+};
+
+/**
+ * ISO Korean dates (and the link) around a contest, each null when not set:
+ * see schedule.ts for what an empty one reads as.
+ */
+export type AikuthonSchedule = {
+  announcedFrom: string | null;
+  applyOpensOn: string | null;
+  applyClosesOn: string | null;
+  applyUrl: string | null;
+  announcedUntil: string | null;
 };
 
 export type AikuthonPartner = {

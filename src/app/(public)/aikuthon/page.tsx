@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AikuthonPage() {
-  const events = await new AikuthonRepository().all();
+  const { events, checkedAt } = await new AikuthonRepository().archive();
 
   return (
     <>
@@ -50,7 +50,7 @@ export default async function AikuthonPage() {
                       {index === 0 ? <ManageAikuthon /> : null}
                     </div>
                   ) : null}
-                  <AikuthonCard event={event} />
+                  <AikuthonCard event={event} checkedAt={checkedAt} />
                 </Fragment>
               );
             })}
