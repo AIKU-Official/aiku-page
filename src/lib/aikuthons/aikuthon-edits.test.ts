@@ -69,13 +69,12 @@ describe("an AIKUTHON being edited", () => {
     ]);
   });
 
-  it("sends the schedule as it was entered, and empties it for a contest known by its month", () => {
+  it("sends the applications as entered, and empties them for a contest known by its month", () => {
     const form = {
       ...before,
       applyOpens: "2026-04-20",
       applyCloses: "2026-04-28",
       applyUrl: " https://forms.gle/x ",
-      results: "2026-05-06",
     };
     expect(updateAikuthon("a", before, form)).toEqual([
       {
@@ -85,7 +84,6 @@ describe("an AIKUTHON being edited", () => {
           apply_opens_on: "2026-04-20",
           apply_closes_on: "2026-04-28",
           apply_url: "https://forms.gle/x",
-          results_on: "2026-05-06",
         },
       },
     ]);

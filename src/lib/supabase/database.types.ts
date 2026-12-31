@@ -404,7 +404,6 @@ export type Database = {
           name: string;
           overnight: boolean | null;
           platform: string;
-          results_on: string | null
           season_id: string;
           source_key: string | null;
           starts_on: string;
@@ -434,7 +433,6 @@ export type Database = {
           name: string;
           overnight?: boolean | null;
           platform?: string;
-          results_on?: string | null
           season_id: string;
           source_key?: string | null;
           starts_on: string;
@@ -464,7 +462,6 @@ export type Database = {
           name?: string;
           overnight?: boolean | null;
           platform?: string;
-          results_on?: string | null
           season_id?: string;
           source_key?: string | null;
           starts_on?: string;

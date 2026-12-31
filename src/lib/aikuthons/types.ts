@@ -48,7 +48,6 @@ export type AikuthonSchedule = {
   applyOpensOn: string | null;
   applyClosesOn: string | null;
   applyUrl: string | null;
-  resultsOn: string | null;
   announcedUntil: string | null;
 };
 

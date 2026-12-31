@@ -54,7 +54,7 @@ export default async function AikuthonPage() {
                       {index === 0 ? <ManageAikuthon /> : null}
                     </div>
                   ) : null}
-                  <AikuthonCard event={event} linked />
+                  <AikuthonCard event={event} />
                 </Fragment>
               );
             })}

@@ -6,11 +6,10 @@ import type { Aikuthon } from "./types";
  * Where a contest stands, as its card says it:
  * announced (before applications open, or before the day when there are none),
  * applying, ready (applications closed, the day not yet), live (the days of
- * the contest), judging (over, the results day still ahead or today), done
- * (results out, still announced); none before and after it is announced.
+ * the contest), done (over: its results, announced at its end, are shown for a
+ * while); none before and after it is announced.
  */
-export type AikuthonPhase =
-  "none" | "announced" | "applying" | "ready" | "live" | "judging" | "done";
+export type AikuthonPhase = "none" | "announced" | "applying" | "ready" | "live" | "done";
 
 /** The contests a page may announce, and when the page looked them up (ms): the page as built shows that moment. */
 export type AikuthonNotice = { events: Aikuthon[]; checkedAt: number };
@@ -20,11 +19,13 @@ type Scheduled = Pick<Aikuthon, "startsOn" | "endsOn" | "datePrecision" | "sched
 /** How long before and after a contest the site announces it, unless its days say otherwise. */
 export const ANNOUNCED_DAYS = 7;
 
+/** The last day of the contest itself. */
+const lastDay = (event: Scheduled) => event.endsOn ?? event.startsOn;
+
 /**
  * The first and last day the contest is announced: as stored, or a week
  * before applications open (before the day without them) and a week after
- * the results (after the day without a results day). None for a contest
- * known only by its month.
+ * the contest. None for a contest known only by its month.
  */
 export function announcementDays(event: Scheduled): { from: string; until: string } | null {
   if (event.datePrecision !== "day") return null;
@@ -32,14 +33,9 @@ export function announcementDays(event: Scheduled): { from: string; until: strin
   return {
     from:
       schedule.announcedFrom ?? addDays(schedule.applyOpensOn ?? event.startsOn, -ANNOUNCED_DAYS),
-    until:
-      schedule.announcedUntil ??
-      addDays(schedule.resultsOn ?? event.endsOn ?? event.startsOn, ANNOUNCED_DAYS),
+    until: schedule.announcedUntil ?? addDays(lastDay(event), ANNOUNCED_DAYS),
   };
 }
-
-/** The last day of the contest itself. */
-const lastDay = (event: Scheduled) => event.endsOn ?? event.startsOn;
 
 /**
  * The moments the phase changes, each a Korean midnight, with the phase that
@@ -61,14 +57,7 @@ function steps(event: Scheduled): { at: number; phase: AikuthonPhase }[] {
     if (closed < starts) list.push({ at: closed, phase: "ready" });
   }
   list.push({ at: starts, phase: "live" });
-  const over = koreanMidnight(lastDay(event)) + DAY_MS;
-  // The results day is counted down to and named on the day; the winners come after it.
-  if (schedule.resultsOn && schedule.resultsOn > lastDay(event)) {
-    list.push({ at: over, phase: "judging" });
-    list.push({ at: koreanMidnight(schedule.resultsOn) + DAY_MS, phase: "done" });
-  } else {
-    list.push({ at: over, phase: "done" });
-  }
+  list.push({ at: koreanMidnight(lastDay(event)) + DAY_MS, phase: "done" });
   list.push({ at: koreanMidnight(days.until) + DAY_MS, phase: "none" });
   return list;
 }
@@ -88,8 +77,8 @@ export function nextAikuthonChange(event: Scheduled, now: number): number | null
 /**
  * The number the badge counts: days to applications (or the day) while
  * announced, to the close while applying, to the day while ready, which day
- * of the contest it is while live (1 on the first), to the results while
- * judging; null when done or not announced.
+ * of the contest it is while live (1 on the first); null when done or not
+ * announced.
  */
 export function aikuthonCountdown(
   event: Scheduled,
@@ -106,8 +95,6 @@ export function aikuthonCountdown(
       return daysUntil(event.startsOn, now);
     case "live":
       return 1 - daysUntil(event.startsOn, now);
-    case "judging":
-      return schedule.resultsOn ? daysUntil(schedule.resultsOn, now) : null;
     default:
       return null;
   }

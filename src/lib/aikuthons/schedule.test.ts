@@ -16,7 +16,6 @@ const empty = {
   applyOpensOn: null,
   applyClosesOn: null,
   applyUrl: null,
-  resultsOn: null,
   announcedUntil: null,
 };
 const contest = {
@@ -29,7 +28,6 @@ const contest = {
     applyOpensOn: "2027-02-02",
     applyClosesOn: "2027-02-15",
     applyUrl: "https://example.com/apply",
-    resultsOn: "2027-03-02",
   },
 };
 const at = (iso: string) => Date.parse(iso);
@@ -37,7 +35,7 @@ const kst = (day: string, time = "00:00:00") => at(`${day}T${time}+09:00`);
 
 describe("announcementDays", () => {
   it("reads empty days as a week around the contest", () => {
-    expect(announcementDays(contest)).toEqual({ from: "2027-01-26", until: "2027-03-09" });
+    expect(announcementDays(contest)).toEqual({ from: "2027-01-26", until: "2027-03-06" });
     expect(announcementDays({ ...contest, schedule: empty })).toEqual({
       from: "2027-02-19",
       until: "2027-03-06",
@@ -68,14 +66,12 @@ describe("aikuthonPhase", () => {
     expect(aikuthonPhase(contest, kst("2027-02-16"))).toBe("ready");
     expect(aikuthonPhase(contest, kst("2027-02-26"))).toBe("live");
     expect(aikuthonPhase(contest, kst("2027-02-27", "23:59:59"))).toBe("live");
-    expect(aikuthonPhase(contest, kst("2027-02-28"))).toBe("judging");
-    expect(aikuthonPhase(contest, kst("2027-03-02", "12:00:00"))).toBe("judging");
-    expect(aikuthonPhase(contest, kst("2027-03-03"))).toBe("done");
-    expect(aikuthonPhase(contest, kst("2027-03-09", "23:59:59"))).toBe("done");
-    expect(aikuthonPhase(contest, kst("2027-03-10"))).toBe("none");
+    expect(aikuthonPhase(contest, kst("2027-02-28"))).toBe("done");
+    expect(aikuthonPhase(contest, kst("2027-03-06", "23:59:59"))).toBe("done");
+    expect(aikuthonPhase(contest, kst("2027-03-07"))).toBe("none");
   });
 
-  it("goes straight from announced to the day without applications, and to done without a results day", () => {
+  it("goes straight from announced to the day without applications", () => {
     const plain = { ...contest, schedule: empty };
     expect(aikuthonPhase(plain, kst("2027-02-20"))).toBe("announced");
     expect(aikuthonPhase(plain, kst("2027-02-26"))).toBe("live");
@@ -100,8 +96,8 @@ describe("aikuthonPhase", () => {
 describe("nextAikuthonChange", () => {
   it("names the next midnight the phase changes, then nothing", () => {
     expect(nextAikuthonChange(contest, kst("2027-02-03"))).toBe(kst("2027-02-16"));
-    expect(nextAikuthonChange(contest, kst("2027-03-05"))).toBe(kst("2027-03-10"));
-    expect(nextAikuthonChange(contest, kst("2027-03-10"))).toBeNull();
+    expect(nextAikuthonChange(contest, kst("2027-03-05"))).toBe(kst("2027-03-07"));
+    expect(nextAikuthonChange(contest, kst("2027-03-07"))).toBeNull();
   });
 });
 
@@ -116,8 +112,7 @@ describe("aikuthonCountdown", () => {
     expect(count("2027-02-24")).toBe(2); // to the day
     expect(count("2027-02-26")).toBe(1); // first day
     expect(count("2027-02-27")).toBe(2); // second day
-    expect(count("2027-03-01")).toBe(1); // to the results
-    expect(count("2027-03-04")).toBeNull();
+    expect(count("2027-03-01")).toBeNull(); // over: the results are shown
   });
 });
 
@@ -133,7 +128,7 @@ describe("announcedAikuthon", () => {
     expect(announcedAikuthon([later, contest], kst("2027-03-05"))?.id).toBe("14");
     expect(announcedAikuthon([later, contest], kst("2027-03-12"))?.id).toBe("15");
     expect(announcedAikuthon([later, contest], kst("2026-12-28"))).toBeNull();
-    expect(nextAnnouncementChange([later, contest], kst("2027-03-05"))).toBe(kst("2027-03-08"));
+    expect(nextAnnouncementChange([later, contest], kst("2027-03-05"))).toBe(kst("2027-03-07"));
   });
 });
 

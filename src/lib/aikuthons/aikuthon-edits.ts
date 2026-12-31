@@ -39,7 +39,6 @@ export type AikuthonForm = {
   applyOpens: string;
   applyCloses: string;
   applyUrl: string;
-  results: string;
   announcedFrom: string;
   announcedUntil: string;
   lists: Record<ListName, KeywordDraft>;
@@ -74,7 +73,6 @@ export type StoredAikuthon = {
   apply_opens_on?: string | null;
   apply_closes_on?: string | null;
   apply_url?: string | null;
-  results_on?: string | null;
   announced_until?: string | null;
   organizers: Named[];
   awards: { rank: Rank; prize: string; team_name: string; members: Named[] }[];
@@ -104,7 +102,6 @@ export const newAikuthon = (today: string): AikuthonForm => ({
   applyOpens: "",
   applyCloses: "",
   applyUrl: "",
-  results: "",
   announcedFrom: "",
   announcedUntil: "",
   lists: eachList(() => keywordDraft([])),
@@ -135,7 +132,6 @@ export const aikuthonForm = (stored: StoredAikuthon): AikuthonForm => ({
   applyOpens: stored.apply_opens_on ?? "",
   applyCloses: stored.apply_closes_on ?? "",
   applyUrl: stored.apply_url ?? "",
-  results: stored.results_on ?? "",
   announcedFrom: stored.announced_from ?? "",
   announcedUntil: stored.announced_until ?? "",
   lists: eachList((name) => keywordDraft(stored[name])),
@@ -178,7 +174,6 @@ const fieldsOf = (form: AikuthonForm) => ({
   apply_opens_on: form.monthOnly ? "" : form.applyOpens,
   apply_closes_on: form.monthOnly ? "" : form.applyCloses,
   apply_url: form.monthOnly ? "" : form.applyUrl.trim(),
-  results_on: form.monthOnly ? "" : form.results,
   announced_from: form.monthOnly ? "" : form.announcedFrom,
   announced_until: form.monthOnly ? "" : form.announcedUntil,
   ...eachList((name) => draftKeywords(form.lists[name], LIST_LIMITS)),

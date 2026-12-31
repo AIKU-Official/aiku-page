@@ -71,7 +71,6 @@ export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
     applyOpensOn: row.apply_opens_on ?? null,
     applyClosesOn: row.apply_closes_on ?? null,
     applyUrl: row.apply_url ?? null,
-    resultsOn: row.results_on ?? null,
     announcedUntil: row.announced_until ?? null,
   },
 });

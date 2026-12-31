@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import Link from "next/link";
 import { Fragment } from "react";
 
 import { PersonNames } from "@/components/people/PersonName";
@@ -8,11 +7,10 @@ import { FieldTags } from "@/components/ui/FieldTags";
 import { ArrowUpRightIcon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
-import { aikuthonAnchor, aikuthonPath } from "@/lib/aikuthons/anchor";
+import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import { applyPeriodPhrase } from "@/lib/aikuthons/schedule";
 import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/aikuthons/types";
-import { formatDay } from "@/lib/time/days";
 
 import { ManageAikuthon } from "./ManageAikuthon";
 
@@ -59,20 +57,12 @@ function formatDates(
 /**
  * One AIKUTHON. Every card has the same parts in the same order: date (and,
  * for a joint event held in an edition's place, which edition it replaced),
- * name (after a sprout for a JUNIORTHON; on the list a link to its own page), task and its field
- * tags, the facts 진행 and 평가, 주최, 주관 and 후원 when the event had them, 신청 and 결과 발표 when
- * its schedule was kept, 운영 (the people who ran it), then the prizes by
+ * name (after a sprout for a JUNIORTHON), task and its field tags, the facts 진행 and 평가, 주최,
+ * 주관 and 후원 when the event had them, 신청 when its applications were kept, 운영 (the people who ran it), then the prizes by
  * rank, the teams sharing a rank separated by "|". A fact that was not
  * recorded shows a dash rather than disappearing.
  */
-export function AikuthonCard({
-  event,
-  linked = false,
-}: {
-  event: Aikuthon;
-  /** On the list: the name leads to the contest's own page. */
-  linked?: boolean;
-}) {
+export function AikuthonCard({ event }: { event: Aikuthon }) {
   const partners = (role: AikuthonPartnerRole) =>
     event.partners
       .filter((partner) => partner.role === role)
@@ -86,11 +76,8 @@ export function AikuthonCard({
     ...(partners("co_host") ? [{ label: "주최", value: `AIKU, ${partners("co_host")}` }] : []),
     ...(partners("supervisor") ? [{ label: "주관", value: partners("supervisor") }] : []),
     ...(partners("sponsor") ? [{ label: "후원", value: partners("sponsor") }] : []),
-    // The schedule only where it was kept (contests from 2027 on); the past ones never had it.
+    // Applications only where they were kept (contests from 2027 on); the past ones never had them.
     ...(applyPeriodPhrase(event) ? [{ label: "신청", value: applyPeriodPhrase(event)! }] : []),
-    ...(event.schedule.resultsOn
-      ? [{ label: "결과 발표", value: formatDay(event.schedule.resultsOn) }]
-      : []),
   ];
   const replaces = event.kind === "joint" && event.edition !== null;
 
@@ -115,16 +102,7 @@ export function AikuthonCard({
                 🌱{" "}
               </span>
             ) : null}
-            {linked ? (
-              <Link
-                href={aikuthonPath(event)}
-                className="underline-offset-4 hover:underline focus-visible:underline"
-              >
-                {event.name}
-              </Link>
-            ) : (
-              event.name
-            )}
+            {event.name}
           </h3>
         </div>
         {event.competitionUrl ? (

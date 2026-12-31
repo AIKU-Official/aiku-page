@@ -4,7 +4,7 @@ import { Fragment } from "react";
 
 import { NoticeCard, type NoticeAction } from "@/components/ui/NoticeCard";
 import { RankPill } from "@/components/ui/ranks";
-import { aikuthonPath } from "@/lib/aikuthons/anchor";
+import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import {
   aikuthonCountdown,
   aikuthonPhase,
@@ -16,7 +16,6 @@ import {
   type AikuthonPhase,
 } from "@/lib/aikuthons/schedule";
 import type { Aikuthon } from "@/lib/aikuthons/types";
-import { formatDay } from "@/lib/time/days";
 import { subjectParticle } from "@/lib/ui/korean";
 import { useTimedState } from "@/lib/ui/use-timed-state";
 
@@ -43,8 +42,6 @@ function countdownFor(event: Aikuthon, phase: AikuthonPhase, count: number | nul
       return count <= 1 ? "내일 시작" : `D-${count}`;
     case "live":
       return event.endsOn && event.endsOn !== event.startsOn ? `${count}일차` : "오늘";
-    case "judging":
-      return count === 0 ? "오늘 발표" : `발표 ${count}일 전`;
     default:
       return null;
   }
@@ -76,21 +73,19 @@ function Winners({ event }: { event: Aikuthon }) {
 }
 
 /**
- * A coming AIKUTHON, announced on the home page, the Dashboard, AIKUTHON and
- * the contest's own page from a week before applications open until a week
- * after its results, as the recruiting card announces a round (NoticeCard):
- * applications, the days left, which day of the contest it is, the results
- * day, then the winners. Nothing while no contest is announced. The schedule
- * comes from the contest's row; the moment from the browser's clock.
+ * A coming AIKUTHON, announced on the home page, the Dashboard and AIKUTHON from a
+ * week before applications open until a week after the contest, as the recruiting
+ * card announces a round (NoticeCard): applications, the days left, which day of the
+ * contest it is, then the winners, announced at its end. Its button leads to the
+ * contest's card on AIKUTHON (or to the application form, or the contest's page while
+ * it runs). Nothing while no contest is announced. The schedule comes from the
+ * contest's row; the moment from the browser's clock.
  */
 export function AikuthonNoticeCard({
   notice,
-  onOwnPage = false,
   className,
 }: {
   notice: AikuthonNotice;
-  /** On the contest's own page: no button that leads back to it. */
-  onOwnPage?: boolean;
   /** Grid placement only. */
   className?: string;
 }) {
@@ -105,9 +100,10 @@ export function AikuthonNoticeCard({
   const particle = subjectParticle(name);
   const days = contestDaysPhrase(event);
   const applyPeriod = applyPeriodPhrase(event);
-  const page: NoticeAction | null = onOwnPage
-    ? null
-    : { href: aikuthonPath(event), label: phase === "done" ? "결과 보기" : "자세히 보기" };
+  const page: NoticeAction = {
+    href: `/aikuthon#${aikuthonAnchor(event)}`,
+    label: phase === "done" ? "결과 보기" : "자세히 보기",
+  };
 
   const copy: { badge: string; title: string; body: React.ReactNode; action: NoticeAction | null } =
     (() => {
@@ -153,17 +149,6 @@ export function AikuthonNoticeCard({
             action: event.competitionUrl
               ? { href: event.competitionUrl, label: "대회 페이지" }
               : page,
-          };
-        case "judging":
-          return {
-            badge: "대회 종료",
-            title: `${name}${particle} 끝났습니다.`,
-            body: event.schedule.resultsOn
-              ? count === 0
-                ? "오늘 결과를 발표합니다. 참가해 주셔서 감사합니다."
-                : `결과는 ${formatDay(event.schedule.resultsOn)}에 발표합니다. 참가해 주셔서 감사합니다.`
-              : "참가해 주셔서 감사합니다.",
-            action: page,
           };
         default:
           return {

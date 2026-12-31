@@ -1,20 +1,20 @@
 -- An AIKUTHON's schedule around the day itself, so the site can announce a
 -- coming contest and follow it through: announced, applications open, closed,
--- the day, results, then the results shown for a while.
+-- the day, then its results (announced at its end) shown for a while.
 --
 --   aikuthons (… starts_on, ends_on,
 --              announced_from, apply_opens_on, apply_closes_on, apply_url,
---              results_on, announced_until)
+--              announced_until)
 --
 -- Every new column is a Korean date (or the link) and may be empty; the
 -- contests of the past keep them empty. In order:
 --   announced_from ≤ apply_opens_on ≤ apply_closes_on ≤ starts_on
---   ≤ ends_on ≤ results_on ≤ announced_until
+--   ≤ ends_on ≤ announced_until
 -- The two application days go together, and the link only with them. Left
 -- empty, announced_from reads as a week before applications open (or before
 -- the day, when there are none), and announced_until as a week after the
--- results (or after the day); the site and the operations work those out,
--- nothing is filled in here. A contest known only by its month has none.
+-- contest; the site and the operations work those out, nothing is filled in
+-- here. A contest known only by its month has none.
 --
 -- Who may read and write: as before. Anyone may read; writes go through
 -- ops.aikuthons_add / _update (aikuthons:write) and the admin canvas. The
@@ -25,19 +25,17 @@ alter table public.aikuthons
   add column apply_opens_on date,
   add column apply_closes_on date,
   add column apply_url text,
-  add column results_on date,
   add column announced_until date,
   add constraint aikuthons_schedule_ordered check (
     (apply_opens_on is null) = (apply_closes_on is null)
     and (apply_url is null or apply_opens_on is not null)
     and (apply_opens_on is null or (apply_opens_on <= apply_closes_on and apply_closes_on <= starts_on))
     and (announced_from is null or announced_from <= coalesce(apply_opens_on, starts_on))
-    and (results_on is null or results_on >= coalesce(ends_on, starts_on))
-    and (announced_until is null or announced_until >= coalesce(results_on, ends_on, starts_on))
+    and (announced_until is null or announced_until >= coalesce(ends_on, starts_on))
   ),
   add constraint aikuthons_schedule_by_day check (
     date_precision = 'day'
-    or num_nulls(announced_from, apply_opens_on, apply_closes_on, results_on, announced_until) = 5
+    or num_nulls(announced_from, apply_opens_on, apply_closes_on, announced_until) = 4
   );
 
 comment on column public.aikuthons.announced_from is
@@ -48,10 +46,8 @@ comment on column public.aikuthons.apply_closes_on is
   'Last day of applications, through 23:59; on or before starts_on.';
 comment on column public.aikuthons.apply_url is
   'Where to apply (http(s)://), only with the application days.';
-comment on column public.aikuthons.results_on is
-  'Day the results are announced, on or after the contest; null: at its end.';
 comment on column public.aikuthons.announced_until is
-  'Last day the site shows the contest; null: a week after results_on (or the contest).';
+  'Last day the site shows the contest and its results; null: a week after the contest.';
 
 create or replace function ops.aikuthon_keys()
 returns text[]
@@ -62,7 +58,7 @@ as $$ select array['edition', 'kind', 'format', 'name', 'starts_on', 'date_preci
                    'venue', 'mode', 'overnight', 'team_size_min', 'team_size_max', 'platform',
                    'task_title', 'task_description', 'metric', 'competition_url',
                    'announced_from', 'apply_opens_on', 'apply_closes_on', 'apply_url',
-                   'results_on', 'announced_until',
+                   'announced_until',
                    'tags', 'tracks', 'co_hosts', 'supervisors', 'sponsors'] $$;
 
 -- The fields the arguments give, checked, as column values. The schedule's
@@ -117,7 +113,7 @@ begin
     v := v || jsonb_build_object('starts_on', ops.arg_date(p_args, 'starts_on'));
   end if;
   foreach k in array array['ends_on', 'announced_from', 'apply_opens_on', 'apply_closes_on',
-                           'results_on', 'announced_until'] loop
+                           'announced_until'] loop
     if p_args ? k then
       v := v || jsonb_build_object(k, ops.arg_date(p_args, k));
     end if;
@@ -188,9 +184,9 @@ begin
       'date_precision이 month(달만 앎)이면 starts_on은 그달 1일로 지정해 주세요.');
   end if;
   if p_row.date_precision = 'month' and num_nulls(p_row.announced_from, p_row.apply_opens_on,
-       p_row.apply_closes_on, p_row.results_on, p_row.announced_until) < 5 then
+       p_row.apply_closes_on, p_row.announced_until) < 4 then
     perform ops.fail('OPS_INVALID_ARGS',
-      'date_precision이 month(달만 앎)인 대회에는 안내·신청·발표 날짜를 입력할 수 없습니다.');
+      'date_precision이 month(달만 앎)인 대회에는 안내·신청 날짜를 입력할 수 없습니다.');
   end if;
   if (p_row.apply_opens_on is null) <> (p_row.apply_closes_on is null) then
     perform ops.fail('OPS_INVALID_ARGS',
@@ -217,16 +213,10 @@ begin
       case when p_row.apply_opens_on is null then format('대회 시작일(starts_on %s)', p_row.starts_on)
            else format('신청 시작일(apply_opens_on %s)', p_row.apply_opens_on) end));
   end if;
-  if p_row.results_on < last_day then
+  if p_row.announced_until < last_day then
     perform ops.fail('OPS_INVALID_ARGS', format(
-      '결과 발표일(results_on %s)이 대회 종료일(%s)보다 이릅니다.', p_row.results_on, last_day));
-  end if;
-  if p_row.announced_until < coalesce(p_row.results_on, last_day) then
-    perform ops.fail('OPS_INVALID_ARGS', format(
-      '안내 종료일(announced_until %s)이 %s보다 이릅니다. 그 이후 날짜를 지정하거나 비워 주세요(비우면 그 7일 뒤로 간주합니다).',
-      p_row.announced_until,
-      case when p_row.results_on is null then format('대회 종료일(%s)', last_day)
-           else format('결과 발표일(results_on %s)', p_row.results_on) end));
+      '안내 종료일(announced_until %s)이 대회 종료일(%s)보다 이릅니다. 그 이후 날짜를 지정하거나 비워 주세요(비우면 그 7일 뒤로 간주합니다).',
+      p_row.announced_until, last_day));
   end if;
 end;
 $$;
@@ -247,7 +237,7 @@ as $$
     'competition_url', a.competition_url,
     'announced_from', a.announced_from, 'apply_opens_on', a.apply_opens_on,
     'apply_closes_on', a.apply_closes_on, 'apply_url', a.apply_url,
-    'results_on', a.results_on, 'announced_until', a.announced_until,
+    'announced_until', a.announced_until,
     'tags', (select coalesce(jsonb_agg(t.name order by x.sort_order), '[]')
              from public.aikuthon_tags x join public.tags t on t.id = x.tag_id
              where x.aikuthon_id = a.id),
