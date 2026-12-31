@@ -464,7 +464,7 @@ begin
           v_member := ops.resolve_member_ref(v_ref, null);
         exception when sqlstate 'P0002' then
           perform ops.fail('OPS_NOT_FOUND', format(
-            '명단에서 %s을(를) 찾지 못했습니다. 팀에는 명단에 있는 학회원만 넣을 수 있습니다.', v_ref));
+            '명단에서 %s을(를) 찾지 못했습니다. 팀에는 명단에 있는 학회원만 지정할 수 있습니다.', v_ref));
         end;
         if v_member = any (v_all) then
           perform ops.fail('OPS_INVALID_ARGS', format('%s이(가) 두 팀 이상에 들어 있습니다.',
