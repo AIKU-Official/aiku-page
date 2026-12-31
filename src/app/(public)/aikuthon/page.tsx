@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 
 import { AikuthonCard } from "@/components/aikuthon/AikuthonCard";
+import { AikuthonNoticeCard } from "@/components/aikuthon/AikuthonNoticeCard";
 import { ManageAikuthon } from "@/components/aikuthon/ManageAikuthon";
 import { PageHero } from "@/components/layout/PageHero";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AikuthonPage() {
-  const events = await new AikuthonRepository().all();
+  const repository = new AikuthonRepository();
+  const [events, notice] = await Promise.all([repository.all(), repository.notice()]);
 
   return (
     <>
@@ -39,6 +41,8 @@ export default async function AikuthonPage() {
             </div>
           )}
           <div className="grid gap-5 max-sm:gap-3">
+            {/* A coming contest first, while it is announced. */}
+            <AikuthonNoticeCard notice={notice} />
             {events.map((event, index) => {
               const year = event.startsOn.slice(0, 4);
               const startsYear = year !== events[index - 1]?.startsOn.slice(0, 4);
@@ -50,7 +54,7 @@ export default async function AikuthonPage() {
                       {index === 0 ? <ManageAikuthon /> : null}
                     </div>
                   ) : null}
-                  <AikuthonCard event={event} />
+                  <AikuthonCard event={event} linked />
                 </Fragment>
               );
             })}

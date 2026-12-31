@@ -29,6 +29,7 @@ import type { ActionResult } from "@/lib/result";
 import { useToday } from "@/lib/time/use-today";
 import { objectParticle } from "@/lib/ui/korean";
 
+import { ScheduleFields } from "./ScheduleFields";
 import { WinnersField } from "./WinnersField";
 
 const LISTS: Record<ListName, { label: string; placeholder?: string }> = {
@@ -184,6 +185,7 @@ export function AikuthonEditor({
                 {text("metric", "평가", { placeholder: "예: Macro F1" })}
                 {text("url", "대회 페이지 (선택)", { placeholder: "https://…" })}
               </FieldPair>
+              {now.monthOnly ? null : <ScheduleFields now={now} text={text} />}
               {LIST_NAMES.map((name) => (
                 <KeywordInput
                   key={name}

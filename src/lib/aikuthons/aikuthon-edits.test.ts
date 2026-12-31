@@ -69,6 +69,45 @@ describe("an AIKUTHON being edited", () => {
     ]);
   });
 
+  it("sends the schedule as it was entered, and empties it for a contest known by its month", () => {
+    const form = {
+      ...before,
+      applyOpens: "2026-04-20",
+      applyCloses: "2026-04-28",
+      applyUrl: " https://forms.gle/x ",
+      results: "2026-05-06",
+    };
+    expect(updateAikuthon("a", before, form)).toEqual([
+      {
+        name: "aikuthons.update",
+        args: {
+          aikuthon: "a",
+          apply_opens_on: "2026-04-20",
+          apply_closes_on: "2026-04-28",
+          apply_url: "https://forms.gle/x",
+          results_on: "2026-05-06",
+        },
+      },
+    ]);
+    const scheduled = aikuthonForm({
+      ...stored,
+      apply_opens_on: "2026-04-20",
+      apply_closes_on: "2026-04-28",
+    });
+    expect(updateAikuthon("a", scheduled, { ...scheduled, monthOnly: true })[0].args).toMatchObject(
+      { date_precision: "month", apply_opens_on: "", apply_closes_on: "" },
+    );
+  });
+
+  it("asks for both application days, and for them before a link", () => {
+    expect(aikuthonProblem({ ...before, applyOpens: "2026-04-20" })).toBe(
+      "참가 신청 시작일과 마감일을 함께 선택해 주세요.",
+    );
+    expect(aikuthonProblem({ ...before, applyUrl: "https://forms.gle/x" })).toBe(
+      "참가 신청 링크는 신청 기간과 함께 입력해 주세요.",
+    );
+  });
+
   it("puts a new one's people under it once it is made", () => {
     const empty = newAikuthon("2027-05-01");
     const form = { ...empty, edition: "6", organizers: before.organizers };

@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(132);
+select plan(141);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -318,7 +318,9 @@ select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
   '{"edition": 99, "kind": "edition", "format": "hackathon", "name": "제99회 AIKUTHON", "season": "98-1",
     "starts_on": "2098-05-16", "date_precision": "day", "ends_on": null, "venue": "", "mode": "online",
     "overnight": null, "team_size_min": null, "team_size_max": null, "platform": "", "task_title": "",
-    "metric": "", "competition_url": null, "tags": ["테스트태그A", "테스트태그B"],
+    "metric": "", "competition_url": null, "announced_from": null, "apply_opens_on": null,
+    "apply_closes_on": null, "apply_url": null, "results_on": null, "announced_until": null,
+    "tags": ["테스트태그A", "테스트태그B"],
     "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "supervisors": [],
     "sponsors": ["테스트후원"]}'::jsonb,
   'aikuthons.add stores the event, names the edition, finds its season and sets its lists');
@@ -357,6 +359,44 @@ select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000
   'P0002', 'OPS_NOT_FOUND', 'an AIKUTHON that does not exist is not found');
 select is(jsonb_array_length(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"season":"98-1"}')
           -> 'aikuthons'), 1, 'aikuthons.list narrows to a season');
+
+-- The schedule around the day (2098-05-16): announced, applications, results.
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","apply_opens_on":"2098-05-01"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an application start without its close is refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","apply_opens_on":"2098-05-01","apply_closes_on":"2098-05-20"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'applications closing after the contest starts are refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","apply_url":"https://example.com/apply"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an application link without application days is refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","results_on":"2098-05-15"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'results before the contest ends are refused');
+select is((select jsonb_build_object('announced_from', a -> 'announced_from',
+             'apply_opens_on', a -> 'apply_opens_on', 'apply_closes_on', a -> 'apply_closes_on',
+             'apply_url', a -> 'apply_url', 'results_on', a -> 'results_on',
+             'announced_until', a -> 'announced_until')
+           from (select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+             '{"aikuthon":"99","apply_opens_on":"2098-05-01","apply_closes_on":"2098-05-10",
+               "apply_url":"https://example.com/apply","results_on":"2098-05-20"}') -> 'aikuthon' a) x),
+  '{"announced_from": null, "apply_opens_on": "2098-05-01", "apply_closes_on": "2098-05-10",
+    "apply_url": "https://example.com/apply", "results_on": "2098-05-20", "announced_until": null}'::jsonb,
+  'aikuthons.update sets the schedule, leaving the announcement days to their defaults');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","announced_until":"2098-05-18"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an announcement ending before the results is refused');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","announced_from":"2098-05-05"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'an announcement starting after applications open is refused');
+select is((select jsonb_build_array(a -> 'apply_opens_on', a -> 'apply_closes_on', a -> 'apply_url')
+           from (select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+             '{"aikuthon":"99","apply_opens_on":"","apply_closes_on":"","apply_url":""}') -> 'aikuthon' a) x),
+  '[null, null, null]'::jsonb,
+  'the application days and link are emptied together');
+select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","date_precision":"month","starts_on":"2098-05-01"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a contest known by its month cannot keep a results day');
 
 -- Awards.
 select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b2',

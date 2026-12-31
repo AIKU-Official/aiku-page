@@ -24,10 +24,12 @@ const AFFECTED: Record<ContentKind, string[]> = {
     "/news",
     "/publications",
     "/aikuthon",
+    "/aikuthon/[slug]",
     "/login/signup",
     "/login/register",
   ],
-  aikuthons: ["/aikuthon"],
+  // A coming AIKUTHON is announced on the home page, the Dashboard and its own page.
+  aikuthons: ["/aikuthon", "/aikuthon/[slug]", "/", "/dashboard"],
   // The open recruiting round is announced on the home page and on Contact.
   recruitments: ["/", "/contact"],
 };
@@ -75,6 +77,10 @@ export const SITE_DEVELOPERS_TAG = "site-developers";
 
 /** Marks the public pages that show these kinds of content for rebuilding. */
 export function revalidateContent(kinds: readonly ContentKind[]): void {
-  for (const path of new Set(kinds.flatMap((kind) => AFFECTED[kind]))) revalidatePath(path);
+  for (const path of new Set(kinds.flatMap((kind) => AFFECTED[kind]))) {
+    // A route pattern ("/aikuthon/[slug]") refreshes every page it matches, and needs its type.
+    if (path.includes("[")) revalidatePath(path, "page");
+    else revalidatePath(path);
+  }
   if (kinds.includes("members")) revalidateTag(SITE_DEVELOPERS_TAG, { expire: 0 });
 }

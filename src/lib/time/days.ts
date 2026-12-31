@@ -3,6 +3,9 @@
 /** A day, in milliseconds. */
 export const DAY_MS = 86_400_000;
 
+/** The moment a Korean day begins (00:00 in Seoul), in milliseconds. */
+export const koreanMidnight = (iso: string) => Date.parse(`${iso}T00:00:00+09:00`);
+
 /** Days from one date to another (YYYY-MM-DD): 0 on the same day, negative when `to` is earlier. */
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
@@ -25,6 +28,9 @@ export function weekStart(iso: string): string {
 /** Today in Korea as "2026-11-13", the same on every device; or the Korean date at `now`. */
 export const todayInKorea = (now: number | Date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
+
+/** Whole days from today to `day`, counted by Korean dates: 0 on the day itself, negative after it. */
+export const daysUntil = (day: string, now: number) => daysBetween(todayInKorea(now), day);
 
 /** How near a day is: "지난 일정", "오늘", "6일 남음". `until` is the last day of an entry over several. */
 export function dayDistance(date: string, today: string, until: string | null = null): string {

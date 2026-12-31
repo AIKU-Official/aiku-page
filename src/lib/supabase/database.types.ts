@@ -386,6 +386,11 @@ export type Database = {
       };
       aikuthons: {
         Row: {
+          announced_from: string | null
+          announced_until: string | null
+          apply_closes_on: string | null
+          apply_opens_on: string | null
+          apply_url: string | null
           competition_url: string | null;
           created_at: string;
           date_precision: string;
@@ -399,6 +404,7 @@ export type Database = {
           name: string;
           overnight: boolean | null;
           platform: string;
+          results_on: string | null
           season_id: string;
           source_key: string | null;
           starts_on: string;
@@ -410,6 +416,11 @@ export type Database = {
           venue: string;
         };
         Insert: {
+          announced_from?: string | null
+          announced_until?: string | null
+          apply_closes_on?: string | null
+          apply_opens_on?: string | null
+          apply_url?: string | null
           competition_url?: string | null;
           created_at?: string;
           date_precision?: string;
@@ -423,6 +434,7 @@ export type Database = {
           name: string;
           overnight?: boolean | null;
           platform?: string;
+          results_on?: string | null
           season_id: string;
           source_key?: string | null;
           starts_on: string;
@@ -434,6 +446,11 @@ export type Database = {
           venue?: string;
         };
         Update: {
+          announced_from?: string | null
+          announced_until?: string | null
+          apply_closes_on?: string | null
+          apply_opens_on?: string | null
+          apply_url?: string | null
           competition_url?: string | null;
           created_at?: string;
           date_precision?: string;
@@ -447,6 +464,7 @@ export type Database = {
           name?: string;
           overnight?: boolean | null;
           platform?: string;
+          results_on?: string | null
           season_id?: string;
           source_key?: string | null;
           starts_on?: string;

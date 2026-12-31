@@ -65,4 +65,13 @@ export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
     // A team none of whose members is on the roster is not shown.
     .filter((award) => award.people.length > 0),
   organizers: eventPeople(row.aikuthon_organizers, roots),
+  // "?? null": a build against a database without these columns yet reads them as unset.
+  schedule: {
+    announcedFrom: row.announced_from ?? null,
+    applyOpensOn: row.apply_opens_on ?? null,
+    applyClosesOn: row.apply_closes_on ?? null,
+    applyUrl: row.apply_url ?? null,
+    resultsOn: row.results_on ?? null,
+    announcedUntil: row.announced_until ?? null,
+  },
 });

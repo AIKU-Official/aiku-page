@@ -35,6 +35,21 @@ export type Aikuthon = {
   awards: AikuthonAward[];
   /** The people who ran it, in their stored order; empty when not recorded. */
   organizers: NamedPerson[];
+  /** Its schedule around the day, for announcing it; all empty for the contests of the past. */
+  schedule: AikuthonSchedule;
+};
+
+/**
+ * ISO Korean dates (and the link) around a contest, each null when not set:
+ * see schedule.ts for what an empty one reads as.
+ */
+export type AikuthonSchedule = {
+  announcedFrom: string | null;
+  applyOpensOn: string | null;
+  applyClosesOn: string | null;
+  applyUrl: string | null;
+  resultsOn: string | null;
+  announcedUntil: string | null;
 };
 
 export type AikuthonPartner = {
