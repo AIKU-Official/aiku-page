@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(52);
+select plan(57);
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
@@ -134,6 +134,7 @@ create temporary table passed as
   select ops.generations_handover(pg_temp.who('e1'), jsonb_build_object('day', ops.today())) as answer;
 select is((select answer #>> '{your_access,after}' from passed), 'recruiting', 'on the day the rights pass, and the answer says so');
 select is(pg_temp.level('e3'), 'presidency', 'to the next president');
+select is((select answer -> 'warnings' from passed), null, 'with nothing to warn about, someone being there to have them');
 do $$ begin
   perform ops.history_undo(pg_temp.who('e3'), jsonb_build_object('batch', (select answer ->> 'batch' from passed)));
   perform ops.generations_handover(pg_temp.who('e1'), '{"day":""}');
@@ -141,6 +142,23 @@ end $$;
 select is((select count(*)::int from public.generation_handovers where generation_number = 100), 0,
   'undone and emptied, the season''s first day counts again');
 select is(pg_temp.level('e1'), 'presidency', 'and the present president has their rights');
+
+-- A day set for a generation nobody is named for.
+create function pg_temp.handing_over(p_day date) returns text language plpgsql as $$
+declare said text;
+begin
+  delete from public.recruitment_officers where true;
+  delete from public.member_access where generation_number = 100;
+  perform ops.generations_handover(pg_temp.who('e1'), jsonb_build_object('day', p_day, 'dry_run', true));
+exception when sqlstate 'AK001' then
+  get stacked diagnostics said = pg_exception_detail;
+  return said::jsonb ->> 'warnings';
+end;
+$$;
+select ok(pg_temp.handing_over(ops.today() + 3) like '["100기에 회장단 권한을 가진 학회원이 없습니다. 권한 전환일(%) 전에 positions_set으로 임원을 지정해 주세요. 공석인 직책: 회장, 부회장, %"]',
+  'a handover to nobody is warned about, with the positions nobody holds');
+select ok(pg_temp.handing_over(ops.today()) like '%이 변경으로 회장단의 권한은 루트만 행사할 수 있게 됩니다.%', 'the more so when it is today');
+select is(pg_temp.level('e3'), 'recruiting', 'which a dry run only says');
 
 -- The season has begun while the recruiting still runs.
 select pg_temp.joined(12);
@@ -157,6 +175,8 @@ select is(ops.positions_set(pg_temp.who('e3'), '{"member":"테스트기학","tit
 select is(pg_temp.level('e2'), 'tech', 'who have their rights at once');
 do $$ begin perform ops.access_set(pg_temp.who('e3'), '{"members":"테스트위임","level":"tech"}'); end $$;
 select is(pg_temp.level('e4'), 'tech', 'and gives rights for the new generation');
+select throws_ok($$ select ops.recruitments_remove(pg_temp.who('e3'), '{"generation":100}') $$, '22023', 'OPS_INVALID_ARGS',
+  'its round, by which alone it is known, cannot be removed');
 
 -- And once its members have joined.
 do $$ begin perform ops.generations_add(pg_temp.who('e3'), '{"number":100}'); end $$;

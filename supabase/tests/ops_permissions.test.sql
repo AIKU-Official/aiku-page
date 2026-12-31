@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(46);
+select plan(47);
 
 -- ---------------------------------------------------------------------------
 -- The role itself.
@@ -241,6 +241,14 @@ select is(
   jsonb_array_length(ops.attendance_get('00000000-0000-4000-8000-0000000000a1',
     '{"season":"98-2","kind":"seminar","number":3}') -> 'marks'),
   2, 'a session is found by season, kind and number');
+
+-- The visitors' roles write nothing by themselves: whatever changes goes through ops or the server.
+reset role;
+select is_empty($$
+  select r.rolname || ' ' || c.relname from pg_class c cross join (values ('anon'), ('authenticated')) as r (rolname)
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+    and has_table_privilege(r.rolname, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+$$, 'anon and authenticated are granted no table of public for writing');
 
 select * from finish();
 rollback;

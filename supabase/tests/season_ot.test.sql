@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(33);
+select plan(34);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -67,9 +67,12 @@ insert into answers select 'move', pg_temp.op('sessions_update',
   jsonb_build_object('session', (select id from public.activity_sessions where title = '테스트 OT'), 'date', '2098-01-05'));
 select is(pg_temp.days('98-겨울'), '2098-01-05 2098-02-28', 'the season moves with its OT');
 select is(pg_temp.filed('테스트 발표'), '98-겨울', 'and what is filed by its day with it');
-update public.activity_sessions set held_on = '2097-12-28' where title = '테스트 OT';
+insert into answers select 'december', pg_temp.op('sessions_update',
+  jsonb_build_object('session', (select id from public.activity_sessions where title = '테스트 OT'), 'date', '2097-12-28'));
 select is(pg_temp.days('97-2') || ' ' || pg_temp.days('98-겨울'), '2097-09-01 2097-12-27 2097-12-28 2098-02-28', 'an OT in December opens the winter after it');
 select is(pg_temp.filed('테스트 OT'), '98-겨울', 'whose first day it is');
+select is((select answer #> '{sessions,0,changes}' from answers where step = 'december'),
+  '{"held_on": {"from": "2098-01-05", "to": "2097-12-28"}}'::jsonb, 'and the answer does not say it changed its season');
 insert into public.activity_sessions (kind, title, held_on) values ('ot', '테스트 추가 OT', '2098-01-15');
 select is(pg_temp.days('98-겨울'), '2097-12-28 2098-02-28', 'of two the first counts');
 update public.activity_sessions set kind = 'networkingday' where title = '테스트 OT';

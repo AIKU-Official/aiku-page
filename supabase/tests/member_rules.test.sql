@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(37);
+select plan(39);
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
@@ -149,7 +149,7 @@ select is((select department from public.members where id = pg_temp.who('d5')), 
 select throws_ok($$ select ops.run_steps(pg_temp.who('d5'), '{"steps":[{"function":"members_update","args":{"members":"테스트나","set_name":"테스트"}}]}') $$,
   '42501', null, 'each step asks for its own right');
 select throws_ok(format($$ select ops.run_steps(pg_temp.who('d1'), '{"steps":[{"function":"%s","args":{}}]}') $$, name), '22023', 'OPS_INVALID_ARGS',
-  'only the operations are steps: not ' || name) from unnest(array['warn']) as name;
+  'only the operations are steps: not ' || name) from unnest(array['warn', 'history_undo', 'history_clear']) as name;
 
 select * from finish();
 rollback;

@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(19);
+select plan(30);
 
 delete from public.member_signup_requests where true;
 insert into public.generations (name) values ('99기');
@@ -73,6 +73,73 @@ select lives_ok($$ select ops.history_undo(pg_temp.f1(),
 select ok(exists (select 1 from public.member_signup_requests where name = '테스트회원')
   and not exists (select 1 from public.member_accounts where user_id = '00000000-0000-4000-8000-0000000000a1'),
   'then the request waits again');
+
+-- Whoever may approve is not to come by more rights, or another's login, that way.
+insert into public.members (id, generation_id, name, grade)
+select '00000000-0000-4000-8000-0000000000f4', id, '테스트루트', 'junior' from public.generations where name = '99기';
+delete from access.roots where true;
+insert into access.roots (member_id) values ('00000000-0000-4000-8000-0000000000f4');
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000a4', 'fourth@example.com'), ('00000000-0000-4000-8000-0000000000a5', 'fifth@example.com');
+insert into public.member_signup_requests (user_id, email, name, generation_id)
+select x.id::uuid, x.email, x.name, g.id
+from (values ('00000000-0000-4000-8000-0000000000a4', 'fourth@example.com', '테스트별명'),
+             ('00000000-0000-4000-8000-0000000000a5', 'fifth@example.com', '테스트루트')) as x (id, email, name)
+left join public.generations g on g.name = '99기' and x.name = '테스트루트';
+
+select throws_ok($$ select ops.signups_approve(pg_temp.f1(), '{"request":"테스트별명","member":"테스트루트"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a login is not linked to the root by anyone else');
+select throws_ok($$ select ops.signups_approve(pg_temp.f1(), '{"request":"테스트루트"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'whatever name it asks under');
+select is(ops.signups_approve('00000000-0000-4000-8000-0000000000f4', '{"request":"테스트루트"}') -> 'warnings', null,
+  'the root links their own, and a request that fits is not warned about');
+insert into public.member_accounts (user_id, member_id)
+values ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000f2');
+create temp table other as
+  select ops.signups_approve(pg_temp.f1(), '{"request":"테스트별명","member":"테스트회원"}') as answer;
+select is((select answer -> 'warnings' from other),
+  '["테스트회원: 가입 요청(존재하지 않는 기수 테스트별명)과 명단(99기 테스트회원)의 이름이나 기수가 다릅니다.",
+    "테스트회원: 연결된 로그인 계정이 이미 있습니다. 본인의 요청인지 확인해 주세요."]'::jsonb,
+  'one that does not, or a second login, is');
+
+-- Undone, the login ends with what it had opened.
+insert into access.oauth_grants (id, client_id, member_id) values
+  ('00000000-0000-4000-8000-0000000000b1', 'aiku-cli', '00000000-0000-4000-8000-0000000000f2');
+do $$ begin perform ops.history_undo(pg_temp.f1(), jsonb_build_object('batch', (select answer ->> 'batch' from other))); end $$;
+select is_empty($$ select 1 from public.member_accounts where user_id = '00000000-0000-4000-8000-0000000000a4' $$,
+  'undoing it takes the login from the member');
+select ok((select revoked_at is not null from access.oauth_grants where id = '00000000-0000-4000-8000-0000000000b1'),
+  'and ends the member''s sign-ins of the command');
+select ok(exists (select 1 from public.member_signup_requests where name = '테스트별명'), 'the request waits again');
+
+-- A login that is gone by then.
+create temp table gone as
+  select ops.signups_approve(pg_temp.f1(), '{"request":"테스트별명","member":"테스트회원"}') as answer;
+delete from auth.users where id = '00000000-0000-4000-8000-0000000000a4';
+create function pg_temp.undo_approval() returns text language plpgsql as $$
+declare detail text;
+begin
+  perform ops.history_undo(pg_temp.f1(), jsonb_build_object('batch', (select answer ->> 'batch' from gone)));
+  return null;
+exception when others then
+  get stacked diagnostics detail = pg_exception_detail;
+  return sqlstate || ' ' || detail;
+end;
+$$;
+select is(pg_temp.undo_approval(), '22023 가입 요청의 로그인 계정이 이후 삭제되어 되돌릴 수 없습니다.',
+  'an approval whose login was deleted since is not undone, and says why');
+
+-- An AIKU ID a member signs in with by now is not deleted with a request left of it.
+insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000a6', 'linked@id.aiku-page.vercel.app');
+insert into public.member_signup_requests (user_id, email, name)
+values ('00000000-0000-4000-8000-0000000000a6', 'linked@id.aiku-page.vercel.app', '테스트연결');
+insert into public.member_accounts (user_id, member_id)
+values ('00000000-0000-4000-8000-0000000000a6', '00000000-0000-4000-8000-0000000000f2');
+create temp table refused as select ops.signups_reject(pg_temp.f1(), '{"request":"테스트연결"}') as answer;
+select is((select answer ->> 'login_removed' from refused), 'false', 'rejecting a request of a login in use says the login stays');
+select ok(exists (select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a6'), 'and it does');
+select lives_ok($$ select ops.history_undo(pg_temp.f1(), jsonb_build_object('batch',
+    (select id from public.admin_change_batches where summary = 'signups.reject: 테스트연결'))) $$, 'so that can be undone');
 
 select throws_ok($$ select ops.signups_reject(pg_temp.f1(),
     '{"request":"00000000-0000-4000-8000-0000000000a2","dry_run":true}') $$,

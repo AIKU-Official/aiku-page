@@ -43,7 +43,7 @@ export function GradeFields({
       </SelectField>
       {pinned || needsPin(grade, generation, newest) ? (
         <CheckboxField
-          label="등급 고정 (OB로 자동 전환하지 않음)"
+          label="등급 고정 (자동 전환하지 않음)"
           checked={pinned}
           onChange={(event) => onChange({ grade, pinned: event.target.checked })}
         />

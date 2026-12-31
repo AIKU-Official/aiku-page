@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(66);
+select plan(73);
 
 -- What the site's server would send: lower-case hex SHA-256 of a random string.
 create function pg_temp.h(p text) returns text language sql immutable
@@ -258,6 +258,35 @@ select public.oauth_revoke(pg_temp.h('a-15'));
 select is_empty($$ select * from public.oauth_token_actor(pg_temp.h('a-15')) $$, 'a revoked access token acts for nobody');
 select is_empty($$ select * from public.oauth_refresh(pg_temp.h('r-15'), 'aiku-cli', null, pg_temp.h('a-16'), pg_temp.h('r-16')) $$,
   'and revoking it ended its refresh token too');
+
+-- ---------------------------------------------------------------------------
+-- A login taken from a member ends what was opened with it (20261231000180_audit_fixes.sql).
+
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000d1', 'one@example.com'), ('00000000-0000-4000-8000-0000000000d2', 'two@example.com'),
+  ('00000000-0000-4000-8000-0000000000d3', 'three@example.com');
+insert into public.member_accounts (user_id, member_id) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000c2');
+-- What each member has open: a sign-in with its tokens, and a code not exchanged yet.
+create function pg_temp.sign_in(p_member uuid, p_token text) returns void language sql as $$
+  select access.oauth_issue('aiku-cli', p_member, null, null, pg_temp.h(p_token), pg_temp.h(p_token || '-refresh'));
+  insert into access.oauth_codes (code_hash, client_id, member_id, redirect_uri, code_challenge, expires_at)
+  values (pg_temp.h(p_token || '-code'), 'aiku-cli', p_member, 'http://127.0.0.1/cb', repeat('x', 43), now() + interval '5 minutes');
+$$;
+select pg_temp.sign_in('00000000-0000-4000-8000-0000000000c1', 'one'), pg_temp.sign_in('00000000-0000-4000-8000-0000000000c2', 'other');
+select isnt_empty($$ select * from public.oauth_token_actor(pg_temp.h('one')) $$, 'a member with two logins is signed in');
+delete from public.member_accounts where user_id = '00000000-0000-4000-8000-0000000000d2';
+select is_empty($$ select * from public.oauth_token_actor(pg_temp.h('one')) $$, 'losing one of them ends the sign-in');
+select is_empty($$ select * from public.oauth_refresh(pg_temp.h('one-refresh'), 'aiku-cli', null, pg_temp.h('a-20'), pg_temp.h('r-20')) $$,
+  'which cannot be renewed');
+select is_empty($$ select 1 from access.oauth_codes where member_id = '00000000-0000-4000-8000-0000000000c1' $$, 'nor a code used');
+select isnt_empty($$ select * from public.oauth_token_actor(pg_temp.h('other')) $$, 'nobody else is signed out');
+update public.member_accounts set member_id = '00000000-0000-4000-8000-0000000000c1' where user_id = '00000000-0000-4000-8000-0000000000d3';
+select is_empty($$ select * from public.oauth_token_actor(pg_temp.h('other')) $$, 'a login given to another member ends its former one''s');
+select is_empty($$ select r.rolname from (values ('anon'), ('authenticated'), ('service_role'), ('aiku_agent')) as r (rolname)
+  where has_function_privilege(r.rolname, 'access.end_sign_ins()', 'EXECUTE') $$, 'and nobody calls that by themselves');
 
 select * from finish();
 rollback;

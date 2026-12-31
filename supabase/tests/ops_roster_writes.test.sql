@@ -149,9 +149,9 @@ select is((select x from jsonb_array_elements(ops.members_update('00000000-0000-
              '{"generation":99,"set_grade":"senior"}') -> 'changed') as x
            where x ->> 'id' = '00000000-0000-4000-8000-0000000000b1'),
   jsonb_build_object('id', '00000000-0000-4000-8000-0000000000b1', 'name', '테스트회장',
-    'before', jsonb_build_object('grade', 'junior', 'grade_pinned', false),
-    'after', jsonb_build_object('grade', 'senior', 'grade_pinned', true)),
-  'members.update answers each member''s changed fields before and after, and pins the grade');
+    'before', jsonb_build_object('grade', 'junior'),
+    'after', jsonb_build_object('grade', 'senior')),
+  'members.update answers each member''s changed fields before and after, and pins no grade that stays by itself');
 select is(jsonb_array_length(ops.members_update('00000000-0000-4000-8000-0000000000b1',
     '{"generation":99,"set_grade":"senior"}') -> 'unchanged'),
   6, 'running it again changes nobody');

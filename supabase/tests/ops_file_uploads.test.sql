@@ -272,7 +272,7 @@ select is(ops.projects_files_set('00000000-0000-4000-8000-0000000000a1',
   'null'::jsonb, 'projects.files_set: null takes the slides away');
 select is((ops.history_undo('00000000-0000-4000-8000-0000000000a1', jsonb_build_object('batch',
     (select b ->> 'id' from jsonb_array_elements(ops.history_list('00000000-0000-4000-8000-0000000000a1',
-      '{"limit":100}') -> 'batches') b where b ->> 'summary' like 'projects.files_set:%발표자료 지움' limit 1))) ->> 'undone')::int, 1,
+      '{"limit":100}') -> 'batches') b where b ->> 'summary' like 'projects.files_set:%발표자료 삭제' limit 1))) ->> 'undone')::int, 1,
   'history.undo: brings the slides back');
 select is(ops.projects_get('00000000-0000-4000-8000-0000000000a1',
     '{"project":"00000000-0000-4000-8000-0000000000c1"}') ->> 'presentation_name', '새 발표.pdf',

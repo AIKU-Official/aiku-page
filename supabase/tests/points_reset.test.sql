@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(19);
+select plan(21);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -23,6 +23,8 @@ from public.member_positions p join public.generations g on g.id = p.generation_
 where g.number >= 90 and ops.title_level(p.title) is not null
 order by p.member_id, g.number, ops.title_level(p.title);
 
+-- A season stored before one that was reset does not count: here none is yet.
+update public.seasons set counts_points = true where true;
 insert into public.seasons (name) values ('2001-S'), ('2001-2'), ('2002-W');
 insert into public.activity_sessions (id, kind, title, number, held_on) values
   ('00000000-0000-4000-8000-0000000000d1', 'seminar', '1회', 1, '2001-09-06'),
@@ -75,6 +77,10 @@ select throws_ok($$ select ops.points_add('00000000-0000-4000-8000-0000000000c1'
   '22023', 'OPS_INVALID_ARGS', 'points cannot be given in a season that does not count');
 select lives_ok($$ select ops.points_reset('00000000-0000-4000-8000-0000000000c1', '{"through":"01-2"}') $$,
   'resetting again is harmless');
+do $$ begin perform ops.seasons_add('00000000-0000-4000-8000-0000000000c1', '{"seasons":"2001-1, 2002-1"}'); end $$;
+select is((select counts_points from public.seasons where name = '01-1'), false,
+  'a season stored only afterwards but lying before the reset is set aside with it');
+select is((select counts_points from public.seasons where name = '02-1'), true, 'one after it counts');
 
 select lives_ok($$ select ops.history_undo('00000000-0000-4000-8000-0000000000c1',
   jsonb_build_object('batch', (select result ->> 'batch' from results where step = 'reset'))) $$,

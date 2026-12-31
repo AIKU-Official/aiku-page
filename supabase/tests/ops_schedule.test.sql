@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(48);
+select plan(51);
 
 select set_eq($$
   select p.proname::text from pg_proc p
@@ -188,6 +188,25 @@ select lives_ok($$ select pg_temp.set_rows('98-여름', 'momentum', '"1회 | TCV
 select is(pg_temp.line('98-여름', 'momentum', 1), '2098-07-10 TCV ["테스트발표"] / 2098-07-10 TNLP ["테스트임원"]',
   'schedule.set: the other track stays');
 select lives_ok($$ select pg_temp.set_rows('98-여름', 'momentum', '"1회 |"') $$, 'schedule.set: an empty cell empties the session');
+
+-- Two talks of one speaker in one session: only the id tells them apart.
+create function pg_temp.move_refused(p_args jsonb) returns text language plpgsql as $$
+declare said text;
+begin
+  perform pg_temp.move(p_args);
+  return null;
+exception when others then
+  get stacked diagnostics said = pg_exception_detail;
+  return regexp_replace(said, '.*\)\. ', '');
+end;
+$$;
+do $$ begin perform pg_temp.set_rows('98-여름', 'momentum', '"1회 | TCV: 테스트발표 | TNLP: 테스트발표\n2회 2098-07-17 | TCV: 테스트기술"'); end $$;
+select is(pg_temp.move_refused('{"season":"98-여름","kind":"momentum","speaker":"테스트발표","number":1,"to":2}'),
+  'season, kind, number, speaker 대신 talk에 발표의 id를 지정해 주세요.', 'talks.move: two talks in one session are told apart by id');
+select is(pg_temp.move_refused('{"season":"98-여름","kind":"momentum","speaker":"테스트기술","swap_with":"테스트발표","to":1}'),
+  'talk에 그중 한 발표의 id를, swap_with에 맞바꿀 발표자를 지정해 주세요.', 'talks.move: as is the one to swap with');
+select lives_ok($$ select pg_temp.move(jsonb_build_object('talk', (ops.talks_list('00000000-0000-4000-8000-0000000000a1',
+    '{"season":"98-여름","kind":"momentum","number":1}') #>> '{sessions,0,talks,0,id}'), 'to', 2)) $$, 'talks.move: and moved by it');
 
 -- What a commit does, still as aiku_agent: the checks left for the end (a run's tracks) must read the tables.
 select lives_ok('set constraints all immediate', 'every write above holds at commit, as aiku_agent');
