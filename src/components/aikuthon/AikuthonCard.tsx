@@ -10,7 +10,6 @@ import { RankPill } from "@/components/ui/ranks";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { formatRun } from "@/lib/aikuthons/facts";
 import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
-import { applyPeriodPhrase } from "@/lib/aikuthons/schedule";
 import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/aikuthons/types";
 import { todayInKorea } from "@/lib/time/days";
 
@@ -53,8 +52,8 @@ function formatDates(
  * for a joint event held in an edition's place, which edition it replaced; while
  * it is announced, where it stands), name (after a sprout for a JUNIORTHON), task
  * and its field tags (for a coming contest, that they are revealed on the day),
- * the facts 진행 and 평가, 주최, 주관 and 후원 when the event had them, 신청 when its
- * applications were kept, 운영 (the people who ran it), then the prizes by rank,
+ * the facts 진행 and 평가, 주최, 주관 and 후원 when the event had them, 운영 (the
+ * people who ran it), then the prizes by rank,
  * the teams sharing a rank separated by "|". A fact that was not recorded shows a
  * dash rather than disappearing.
  */
@@ -73,8 +72,6 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
     ...(partners("co_host") ? [{ label: "주최", value: `AIKU, ${partners("co_host")}` }] : []),
     ...(partners("supervisor") ? [{ label: "주관", value: partners("supervisor") }] : []),
     ...(partners("sponsor") ? [{ label: "후원", value: partners("sponsor") }] : []),
-    // Applications only where they were kept (contests from 2027 on); the past ones never had them.
-    ...(applyPeriodPhrase(event) ? [{ label: "신청", value: applyPeriodPhrase(event)! }] : []),
   ];
   const replaces = event.kind === "joint" && event.edition !== null;
 
