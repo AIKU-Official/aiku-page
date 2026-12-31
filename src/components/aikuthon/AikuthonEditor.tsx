@@ -24,6 +24,7 @@ import {
   type StoredAikuthon,
   updateAikuthon,
 } from "@/lib/aikuthons/aikuthon-edits";
+import { type TeamsAnswer, teamSteps } from "@/lib/aikuthons/juniorthon";
 import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import { runOp } from "@/lib/ops/client";
 import type { ActionResult } from "@/lib/result";
@@ -31,6 +32,7 @@ import { useToday } from "@/lib/time/use-today";
 import { objectParticle } from "@/lib/ui/korean";
 
 import { ScheduleFields } from "./ScheduleFields";
+import { TeamsField } from "./TeamsField";
 import { WinnersField } from "./WinnersField";
 
 const LISTS: Record<ListName, { label: string; placeholder?: string }> = {
@@ -41,16 +43,21 @@ const LISTS: Record<ListName, { label: string; placeholder?: string }> = {
   sponsors: { label: "후원 (선택)" },
 };
 
+/** The contest, and a JUNIORTHON's applications and teams with it. */
 async function readAikuthon(id: string): Promise<ActionResult<AikuthonForm>> {
   const result = await runOp<{ aikuthons: StoredAikuthon[] }>("aikuthons.list", { aikuthon: id });
-  return result.ok ? { ...result, data: aikuthonForm(result.data.aikuthons[0]) } : result;
+  if (!result.ok) return result;
+  const stored = result.data.aikuthons[0];
+  if (stored.kind !== "juniorthon") return { ...result, data: aikuthonForm(stored) };
+  const teams = await runOp<TeamsAnswer>("aikuthons.teams", { aikuthon: id });
+  return teams.ok ? { ...teams, data: aikuthonForm(stored, teams.data) } : teams;
 }
 
 /**
  * An AIKUTHON as those who keep the page edit it, new or not: what it was, its
- * lists, who ran it and who won. Saves through aikuthons.add or update,
- * organizers_set and awards_set, only what changed, and deletes with
- * aikuthons.remove.
+ * lists, who ran it, a JUNIORTHON's applicants and teams, and who won. Saves through
+ * aikuthons.add or update, organizers_set, teams_set and awards_set, only what changed,
+ * and deletes with aikuthons.remove.
  */
 export function AikuthonEditor({
   event,
@@ -87,6 +94,7 @@ export function AikuthonEditor({
         ...updateAikuthon(id, saved, form),
         ...revealAikuthon(id, saved, form),
         ...setAikuthonPeople(id, saved, form),
+        ...teamSteps(id, saved.juniorthon, form.juniorthon),
       ],
     });
   };
@@ -209,6 +217,13 @@ export function AikuthonEditor({
                 value={now.organizers}
                 onChange={(organizers) => set({ organizers })}
               />
+              {event && now.juniorthon ? (
+                <TeamsField
+                  aikuthon={event.id}
+                  draft={now.juniorthon}
+                  onChange={(juniorthon) => set({ juniorthon })}
+                />
+              ) : null}
               <WinnersField awards={now.awards} onChange={(awards) => set({ awards })} />
             </>
           );

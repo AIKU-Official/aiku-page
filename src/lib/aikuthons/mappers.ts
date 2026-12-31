@@ -16,6 +16,7 @@ type AikuthonRow = Omit<
   | "task_description"
   | "metric"
   | "competition_url"
+  | "teams_revealed_at"
 > & {
   aikuthon_tags: TagLinkRow[];
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
@@ -27,6 +28,10 @@ type AikuthonRow = Omit<
     aikuthon_award_members: EventPersonRow[];
   })[];
   aikuthon_organizers: EventPersonRow[];
+  /** Absent from a build against a database without teams yet; empty until they are revealed. */
+  aikuthon_teams?: (Pick<Tables<"aikuthon_teams">, "number"> & {
+    aikuthon_team_members: EventPersonRow[];
+  })[];
 };
 
 const partnerRole = (role: string): AikuthonPartnerRole =>
@@ -89,6 +94,12 @@ export const mapAikuthon = (
     // A team none of whose members is on the roster is not shown.
     .filter((award) => award.people.length > 0),
   organizers: eventPeople(row.aikuthon_organizers, roots),
+  teams: [...(row.aikuthon_teams ?? [])]
+    .sort((a, b) => a.number - b.number)
+    .map((team) => ({
+      number: team.number,
+      people: eventPeople(team.aikuthon_team_members, roots),
+    })),
   // "?? null": a build against a database without these columns yet reads them as unset.
   schedule: {
     announcedFrom: row.announced_from ?? null,

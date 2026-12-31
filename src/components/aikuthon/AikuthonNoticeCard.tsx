@@ -101,9 +101,12 @@ export function AikuthonNoticeCard({
               {`${applyPeriod} 신청할 수 있습니다. 대회는 ${days} 열립니다.`}
             </>
           ),
+          // A JUNIORTHON without a form of its own takes applications on its card.
           action: event.schedule.applyUrl
             ? { href: event.schedule.applyUrl, label: "참가 신청" }
-            : page,
+            : event.kind === "juniorthon"
+              ? { ...page, label: "참가 신청" }
+              : page,
         };
       case "ready":
         return {
