@@ -53,7 +53,7 @@ function formatDates(
  * it is announced, where it stands), name (after a sprout for a JUNIORTHON), task
  * and its field tags (for a coming contest, that they are revealed on the day),
  * the facts 진행 and 평가, 주최, 주관 and 후원 when the event had them, 운영 (the
- * people who ran it), then the prizes by rank,
+ * people who ran it), a JUNIORTHON's teams once revealed, then the prizes by rank,
  * the teams sharing a rank separated by "|". A fact that was not recorded shows a
  * dash rather than disappearing.
  */
@@ -145,6 +145,24 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
           {event.organizers.length ? <PersonNames people={event.organizers} /> : "—"}
         </dd>
       </dl>
+
+      {/* A JUNIORTHON's teams, from when they are revealed on the day. */}
+      {event.teams.length ? (
+        <ol
+          aria-label="팀"
+          className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2 max-sm:mt-3"
+        >
+          {event.teams.map((team) => (
+            <li
+              key={team.number}
+              className="rounded-control border border-soft-line px-3 py-2 text-small text-body"
+            >
+              <span className="mr-2 font-semibold text-muted">{team.number}팀</span>
+              <PersonNames people={team.people} />
+            </li>
+          ))}
+        </ol>
+      ) : null}
 
       <div className="mt-6 border-t border-soft-line pt-5 max-sm:mt-4 max-sm:pt-4">
         {event.awards.length ? (

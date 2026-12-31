@@ -10,10 +10,11 @@ import type { Aikuthon } from "./types";
 
 /**
  * What anyone may read of an AIKUTHON: every column but its task, which comes apart, and
- * only once revealed (revealed_aikuthon_tasks); its tags likewise come only once revealed.
+ * only once revealed (revealed_aikuthon_tasks); its tags likewise come only once revealed,
+ * and a JUNIORTHON's teams once they are.
  */
 const AIKUTHON_SELECT =
-  `id, edition, kind, format, name, starts_on, date_precision, ends_on, venue, mode, overnight, team_size_min, team_size_max, platform, announced_from, apply_opens_on, apply_closes_on, apply_url, announced_until, task_revealed_at, aikuthon_tags(sort_order, tags(name)), aikuthon_partners(name, role, sort_order), aikuthon_tracks(name, sort_order), aikuthon_awards(rank, prize, team_name, sort_order, aikuthon_award_members(name, sort_order, ${PERSON_MEMBER_SELECT})), aikuthon_organizers(name, sort_order, ${PERSON_MEMBER_SELECT})` as const;
+  `id, edition, kind, format, name, starts_on, date_precision, ends_on, venue, mode, overnight, team_size_min, team_size_max, platform, announced_from, apply_opens_on, apply_closes_on, apply_url, announced_until, task_revealed_at, aikuthon_tags(sort_order, tags(name)), aikuthon_partners(name, role, sort_order), aikuthon_tracks(name, sort_order), aikuthon_awards(rank, prize, team_name, sort_order, aikuthon_award_members(name, sort_order, ${PERSON_MEMBER_SELECT})), aikuthon_organizers(name, sort_order, ${PERSON_MEMBER_SELECT}), aikuthon_teams(number, aikuthon_team_members(name, sort_order, ${PERSON_MEMBER_SELECT}))` as const;
 
 /** Every AIKUTHON, as anyone may read it. */
 export class AikuthonRepository extends PublicRepository {

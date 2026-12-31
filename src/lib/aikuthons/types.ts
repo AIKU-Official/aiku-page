@@ -40,6 +40,8 @@ export type Aikuthon = {
   awards: AikuthonAward[];
   /** The people who ran it, in their stored order; empty when not recorded. */
   organizers: NamedPerson[];
+  /** A JUNIORTHON's teams by number, once revealed; empty until then and for any other. */
+  teams: AikuthonTeam[];
   /** Its schedule around the day, for announcing it; all empty for the contests of the past. */
   schedule: AikuthonSchedule;
 };
@@ -55,6 +57,8 @@ export type AikuthonSchedule = {
   applyUrl: string | null;
   announcedUntil: string | null;
 };
+
+export type AikuthonTeam = { number: number; people: NamedPerson[] };
 
 export type AikuthonPartner = {
   name: string;

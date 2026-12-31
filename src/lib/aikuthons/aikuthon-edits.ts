@@ -5,6 +5,12 @@ import { type Rank, RANKS } from "@/lib/ranks";
 import { draftKeywords, keywordDraft, type KeywordDraft } from "@/lib/ui/keywords";
 
 import { type AwardsDraft, awardSteps } from "./award-edits";
+import {
+  type JuniorthonDraft,
+  juniorthonDraft,
+  type TeamsAnswer,
+  teamsProblem,
+} from "./juniorthon";
 
 // An AIKUTHON as its editor's form (AikuthonEditor): made from what aikuthons.list
 // answers, checked, and turned into the operations that save it.
@@ -46,6 +52,8 @@ export type AikuthonForm = {
   lists: Record<ListName, KeywordDraft>;
   organizers: Person[];
   awards: AwardsDraft;
+  /** A JUNIORTHON's applications and teams; null for any other, and for one not saved yet. */
+  juniorthon: JuniorthonDraft | null;
 };
 
 type Named = { name: string; member_id: string | null };
@@ -112,11 +120,16 @@ export const newAikuthon = (today: string): AikuthonForm => ({
   lists: eachList(() => keywordDraft([])),
   organizers: [],
   awards: { teams: [], prizes: { 1: "", 2: "", 3: "" } },
+  juniorthon: null,
 });
 
 const count = (value: number | null) => (value === null ? "" : String(value));
 
-export const aikuthonForm = (stored: StoredAikuthon): AikuthonForm => ({
+/** The form of a stored one; a JUNIORTHON's with what aikuthons.teams answered of it. */
+export const aikuthonForm = (
+  stored: StoredAikuthon,
+  teams: TeamsAnswer | null = null,
+): AikuthonForm => ({
   kind: stored.kind,
   edition: count(stored.edition),
   format: stored.format,
@@ -154,6 +167,7 @@ export const aikuthonForm = (stored: StoredAikuthon): AikuthonForm => ({
       RANKS.map((rank) => [rank, stored.awards.find((award) => award.rank === rank)?.prize ?? ""]),
     ) as AwardsDraft["prizes"],
   },
+  juniorthon: teams ? juniorthonDraft(teams) : null,
 });
 
 /** The fields that are one argument each. */
@@ -195,7 +209,8 @@ export function aikuthonProblem(form: AikuthonForm): string | null {
   if (!form.monthOnly && form.applyUrl.trim() && !form.applyOpens)
     return "참가 신청 링크는 신청 기간과 함께 입력해 주세요.";
   const empty = form.awards.teams.find((team) => !team.people.length);
-  return empty ? `${empty.rank}등 ${empty.name || "팀"}의 팀원을 입력해 주세요.` : null;
+  if (empty) return `${empty.rank}등 ${empty.name || "팀"}의 팀원을 입력해 주세요.`;
+  return teamsProblem(form.juniorthon);
 }
 
 export const addAikuthon = (form: AikuthonForm): Step => ({
@@ -213,6 +228,7 @@ export const addedAikuthon = (before: AikuthonForm, form: AikuthonForm): Aikutho
   revealed: before.revealed,
   organizers: before.organizers,
   awards: before.awards,
+  juniorthon: before.juniorthon,
 });
 
 export const updateAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>

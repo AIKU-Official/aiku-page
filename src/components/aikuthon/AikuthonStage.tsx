@@ -9,10 +9,12 @@ import { STAGE_LABELS, stageCountdown } from "@/lib/aikuthons/schedule";
 import type { Aikuthon } from "@/lib/aikuthons/types";
 import { useAnnounced } from "@/lib/aikuthons/use-announced";
 
+import { JuniorthonApply } from "./JuniorthonApply";
+
 /**
  * Where a coming contest stands, in its own card on AIKUTHON, as its announcement says it
  * on the home page (AikuthonNoticeCard): the badge beside its days, and while applications
- * are open the button to the form. Nothing for a contest that is not announced (every
+ * are open the button to the form, or for a JUNIORTHON without one, to apply here. Nothing for a contest that is not announced (every
  * contest of the past). It follows the browser's clock.
  */
 export function AikuthonStage({
@@ -37,7 +39,11 @@ export function AikuthonStage({
       </NoticeBadge>
     );
   }
-  if (phase !== "applying" || !event.schedule.applyUrl) return null;
+  if (phase !== "applying") return null;
+  // A JUNIORTHON without a form of its own takes applications here.
+  if (!event.schedule.applyUrl) {
+    return event.kind === "juniorthon" ? <JuniorthonApply event={event} /> : null;
+  }
   return (
     <ButtonLink
       href={event.schedule.applyUrl}
