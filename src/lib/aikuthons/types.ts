@@ -32,6 +32,11 @@ export type Aikuthon = {
   /** Fields of the task, in the project tag vocabulary. */
   tags: string[];
   competitionUrl: string | null;
+  /**
+   * Whether its task (title, description, metric, competition page, tags) is revealed; until
+   * then those are empty for everyone, and only those who keep the page see them, in its editor.
+   */
+  taskRevealed: boolean;
   awards: AikuthonAward[];
   /** The people who ran it, in their stored order; empty when not recorded. */
   organizers: NamedPerson[];

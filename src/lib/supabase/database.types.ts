@@ -408,6 +408,7 @@ export type Database = {
           source_key: string | null;
           starts_on: string;
           task_description: string;
+          task_revealed_at: string | null
           task_title: string;
           team_size_max: number | null;
           team_size_min: number | null;
@@ -437,6 +438,7 @@ export type Database = {
           source_key?: string | null;
           starts_on: string;
           task_description?: string;
+          task_revealed_at?: string | null
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
@@ -466,6 +468,7 @@ export type Database = {
           source_key?: string | null;
           starts_on?: string;
           task_description?: string;
+          task_revealed_at?: string | null
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
@@ -1857,6 +1860,16 @@ export type Database = {
       reorder_items: {
         Args: { p_ids: string[]; p_scope?: string; p_table: string };
         Returns: undefined;
+      };
+      revealed_aikuthon_tasks: {
+        Args: never;
+        Returns: {
+          aikuthon_id: string;
+          competition_url: string;
+          metric: string;
+          task_description: string;
+          task_title: string;
+        }[];
       };
       root_member_ids: { Args: never; Returns: string[] };
       season_days: {

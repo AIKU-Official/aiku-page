@@ -7,6 +7,7 @@ import {
   aikuthonProblem,
   goesWithAikuthon,
   newAikuthon,
+  revealAikuthon,
   setAikuthonPeople,
   type StoredAikuthon,
   updateAikuthon,
@@ -95,6 +96,18 @@ describe("an AIKUTHON being edited", () => {
     expect(updateAikuthon("a", scheduled, { ...scheduled, monthOnly: true })[0].args).toMatchObject(
       { date_precision: "month", apply_opens_on: "", apply_closes_on: "" },
     );
+  });
+
+  it("reveals or hides the task as its own step, and a new one starts hidden", () => {
+    expect(revealAikuthon("a", before, before)).toEqual([]);
+    expect(revealAikuthon("a", { ...before, revealed: false }, before)).toEqual([
+      { name: "aikuthons.reveal", args: { aikuthon: "a" } },
+    ]);
+    expect(revealAikuthon("a", before, { ...before, revealed: false })).toEqual([
+      { name: "aikuthons.reveal", args: { aikuthon: "a", hide: true } },
+    ]);
+    expect(newAikuthon("2027-05-01").revealed).toBe(false);
+    expect(aikuthonForm({ ...stored, task_revealed: false }).revealed).toBe(false);
   });
 
   it("asks for both application days, and for them before a link", () => {

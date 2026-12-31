@@ -141,3 +141,34 @@ export function applyPeriodPhrase(event: Scheduled): string | null {
   if (!applyOpensOn || !applyClosesOn) return null;
   return `${formatDay(applyOpensOn)}부터 ${formatDay(applyClosesOn)} 23:59까지`;
 }
+
+/** What the badge calls each phase. */
+export const STAGE_LABELS: Record<Exclude<AikuthonPhase, "none">, string> = {
+  announced: "개최 예정",
+  applying: "참가 신청 중",
+  ready: "신청 마감",
+  live: "진행 중",
+  done: "결과 발표",
+};
+
+/** What the badge counts (aikuthonCountdown), in words; null when it counts nothing. */
+export function stageCountdown(
+  event: Scheduled,
+  phase: AikuthonPhase,
+  count: number | null,
+): string | null {
+  if (count === null) return null;
+  switch (phase) {
+    case "announced":
+      if (event.schedule.applyOpensOn) return count <= 1 ? "내일 신청 시작" : `신청 ${count}일 전`;
+      return count <= 1 ? "내일 시작" : `D-${count}`;
+    case "applying":
+      return count === 0 ? "오늘 마감" : `마감 ${count}일 전`;
+    case "ready":
+      return count <= 1 ? "내일 시작" : `D-${count}`;
+    case "live":
+      return event.endsOn && event.endsOn !== event.startsOn ? `${count}일차` : "오늘";
+    default:
+      return null;
+  }
+}

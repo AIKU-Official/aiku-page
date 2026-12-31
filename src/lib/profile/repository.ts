@@ -36,9 +36,10 @@ export type ProfilePage = {
 
 type AikuthonRow = Pick<
   Tables<"aikuthons">,
-  "id" | "edition" | "name" | "task_title" | "starts_on"
+  "id" | "edition" | "name" | "task_title" | "starts_on" | "task_revealed_at"
 >;
-const AIKUTHON_COLUMNS = "aikuthons(id, edition, name, task_title, starts_on)" as const;
+const AIKUTHON_COLUMNS =
+  "aikuthons(id, edition, name, task_title, starts_on, task_revealed_at)" as const;
 
 /** A member's own profile, and what the records say of them beside it. */
 export class ProfileRepository extends Repository {
@@ -139,7 +140,8 @@ export class ProfileRepository extends Repository {
     const about = (event: AikuthonRow) => ({
       anchor: aikuthonAnchor(event),
       event: event.name,
-      task: event.task_title,
+      // A coming contest's task stays unsaid until it is revealed (its organizers' profiles too).
+      task: event.task_revealed_at ? event.task_title : "",
       month: event.starts_on.slice(0, 7).replace("-", "."),
       startsOn: event.starts_on,
     });

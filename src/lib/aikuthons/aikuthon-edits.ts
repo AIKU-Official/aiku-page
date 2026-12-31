@@ -35,6 +35,8 @@ export type AikuthonForm = {
   description: string;
   metric: string;
   url: string;
+  /** Whether the task (title, description, metric, competition page, tags) is shown to everyone. */
+  revealed: boolean;
   /** The schedule around the day, by which the contest is announced (each may stay empty). */
   applyOpens: string;
   applyCloses: string;
@@ -68,6 +70,8 @@ export type StoredAikuthon = {
   task_description: string;
   metric: string;
   competition_url: string | null;
+  /** Absent while the database does not keep it yet: then revealed, as every contest was. */
+  task_revealed?: boolean;
   // Absent while the database does not have the schedule yet.
   announced_from?: string | null;
   apply_opens_on?: string | null;
@@ -99,6 +103,7 @@ export const newAikuthon = (today: string): AikuthonForm => ({
   description: "",
   metric: "",
   url: "",
+  revealed: false,
   applyOpens: "",
   applyCloses: "",
   applyUrl: "",
@@ -129,6 +134,7 @@ export const aikuthonForm = (stored: StoredAikuthon): AikuthonForm => ({
   description: stored.task_description,
   metric: stored.metric,
   url: stored.competition_url ?? "",
+  revealed: stored.task_revealed ?? true,
   applyOpens: stored.apply_opens_on ?? "",
   applyCloses: stored.apply_closes_on ?? "",
   applyUrl: stored.apply_url ?? "",
@@ -197,15 +203,31 @@ export const addAikuthon = (form: AikuthonForm): Step => ({
   args: filledArgs(fieldsOf(form)),
 });
 
-/** What of a form aikuthons.add keeps: all but who ran it and who won, as `before` has them. */
+/**
+ * What of a form aikuthons.add keeps: all but whether its task is revealed, who ran it and
+ * who won, as `before` has them.
+ */
 export const addedAikuthon = (before: AikuthonForm, form: AikuthonForm): AikuthonForm => ({
   ...form,
+  // A new one starts hidden (unless dated in the past, which the database reveals itself).
+  revealed: before.revealed,
   organizers: before.organizers,
   awards: before.awards,
 });
 
 export const updateAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>
   changeSteps("aikuthons.update", { aikuthon: id }, changedArgs(fieldsOf(before), fieldsOf(form)));
+
+/** Its task revealed, or hidden again, when the box was changed. */
+export const revealAikuthon = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] =>
+  form.revealed === before.revealed
+    ? []
+    : [
+        {
+          name: "aikuthons.reveal",
+          args: form.revealed ? { aikuthon: id } : { aikuthon: id, hide: true },
+        },
+      ];
 
 /** Who ran it and who won, which are kept under its id. */
 export const setAikuthonPeople = (id: string, before: AikuthonForm, form: AikuthonForm): Step[] => [

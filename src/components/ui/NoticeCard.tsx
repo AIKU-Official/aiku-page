@@ -45,16 +45,7 @@ export function NoticeCard({
     >
       <div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="inline-flex h-8 items-center gap-2 rounded-full bg-surface px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
-            {badge}
-            {countdown ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold">{countdown}</span>
-              </>
-            ) : null}
-          </span>
+          <NoticeBadge countdown={countdown}>{badge}</NoticeBadge>
           {manage}
         </div>
         <h2 className="mt-4">{title}</h2>
@@ -71,5 +62,27 @@ export function NoticeCard({
         </ButtonLink>
       ) : null}
     </section>
+  );
+}
+
+/** Where something announced stands ("참가 신청 중 · 마감 12일 전"), as its card's badge. */
+export function NoticeBadge({
+  countdown,
+  children,
+}: {
+  countdown: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex h-8 items-center gap-2 rounded-full bg-surface px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
+      {children}
+      {countdown ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="font-semibold">{countdown}</span>
+        </>
+      ) : null}
+    </span>
   );
 }

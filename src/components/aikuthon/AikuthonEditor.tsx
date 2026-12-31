@@ -19,6 +19,7 @@ import {
   LIST_NAMES,
   type ListName,
   newAikuthon,
+  revealAikuthon,
   setAikuthonPeople,
   type StoredAikuthon,
   updateAikuthon,
@@ -84,6 +85,7 @@ export function AikuthonEditor({
       added: addedAikuthon(before, form),
       steps: (id, saved) => [
         ...updateAikuthon(id, saved, form),
+        ...revealAikuthon(id, saved, form),
         ...setAikuthonPeople(id, saved, form),
       ],
     });
@@ -185,6 +187,11 @@ export function AikuthonEditor({
                 {text("metric", "평가", { placeholder: "예: Macro F1" })}
                 {text("url", "대회 페이지 (선택)", { placeholder: "https://…" })}
               </FieldPair>
+              <CheckboxField
+                label="주제 공개 (해제하면 과제·설명·평가·대회 페이지·분야 태그를 관리 권한자만 봅니다)"
+                checked={now.revealed}
+                onChange={(change) => set({ revealed: change.target.checked })}
+              />
               {now.monthOnly ? null : <ScheduleFields now={now} text={text} />}
               {LIST_NAMES.map((name) => (
                 <KeywordInput

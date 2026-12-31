@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(140);
+select plan(150);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -319,7 +319,7 @@ select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
     "starts_on": "2098-05-16", "date_precision": "day", "ends_on": null, "venue": "", "mode": "online",
     "overnight": null, "team_size_min": null, "team_size_max": null, "platform": "", "task_title": "",
     "metric": "", "competition_url": null, "announced_from": null, "apply_opens_on": null,
-    "apply_closes_on": null, "apply_url": null, "announced_until": null,
+    "apply_closes_on": null, "apply_url": null, "announced_until": null, "task_revealed": false,
     "tags": ["테스트태그A", "테스트태그B"],
     "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "supervisors": [],
     "sponsors": ["테스트후원"]}'::jsonb,
@@ -341,9 +341,9 @@ select is(ops.aikuthons_update('00000000-0000-4000-8000-0000000000b3',
 select is(ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"제99회 AIKUTHON"}')
           -> 'aikuthons' -> 0 -> 'sponsors' || (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2',
           '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'co_hosts') || (ops.aikuthons_list(
-          '00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'tags'),
+          '00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}') -> 'aikuthons' -> 0 -> 'tags'),
   '["테스트후원2", "테스트학회", "테스트태그B"]'::jsonb,
-  'any member may list AIKUTHONs; sponsors were replaced, co-hosts kept, tags replaced');
+  'any member may list AIKUTHONs; sponsors were replaced, co-hosts kept, tags replaced (seen by those who keep the page while the task is hidden)');
 -- Clearing a list is tried in a savepoint, so the partners above stay for the tests below.
 savepoint cleared;
 select is(ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
@@ -394,6 +394,41 @@ select is((select jsonb_build_array(a -> 'apply_opens_on', a -> 'apply_closes_on
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99","date_precision":"month","starts_on":"2098-05-01"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a contest known by its month cannot keep an announcement day');
+
+-- The task of a coming contest stays hidden until it is revealed.
+select lives_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
+                    '{"aikuthon":"99","task_title":"테스트 과제","metric":"F1"}') $$,
+  'a coming contest''s task is entered ahead');
+select is((select (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}')
+                   -> 'aikuthons' -> 0) ->> 'task_title'),
+  '', 'a member without aikuthons:write does not see a hidden task');
+select is((select (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}')
+                   -> 'aikuthons' -> 0) -> 'tags'),
+  '[]'::jsonb, 'nor its field tags');
+select isnt((select (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+                     -> 'aikuthons' -> 0) ->> 'task_title'),
+  '', 'those who keep the page see it before it is revealed');
+select throws_ok($$ select ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}') $$,
+  '42501', 'OPS_FORBIDDEN', 'a plain member may not reveal a task');
+select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99"}')
+           -> 'aikuthon' ->> 'task_revealed')::boolean,
+  true, 'aikuthons.reveal shows the task');
+select isnt((select (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}')
+                     -> 'aikuthons' -> 0) ->> 'task_title'),
+  '', 'every member sees it once revealed');
+select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99","hide":true}')
+           -> 'aikuthon' ->> 'task_revealed')::boolean,
+  false, 'and hides it again when told to');
+select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
+             '{"edition":97,"starts_on":"2001-05-01","task_title":"지난 과제"}')
+           -> 'aikuthon' ->> 'task_revealed')::boolean,
+  true, 'a contest entered after its day is revealed as it is entered');
+reset role;
+set local role anon;
+select throws_ok($$ select task_title from public.aikuthons limit 1 $$,
+  '42501', 'permission denied for table aikuthons', 'a visitor cannot read a task from the table');
+reset role;
+set local role aiku_agent;
 
 -- Awards.
 select throws_ok($$ select ops.aikuthons_awards_set('00000000-0000-4000-8000-0000000000b2',
