@@ -25,7 +25,7 @@ import {
   updateAikuthon,
 } from "@/lib/aikuthons/aikuthon-edits";
 import { type TeamsAnswer, teamSteps } from "@/lib/aikuthons/juniorthon";
-import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
+import { AIKUTHON_FORMATS, AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import { runOp } from "@/lib/ops/client";
 import type { ActionResult } from "@/lib/result";
 import { useToday } from "@/lib/time/use-today";
@@ -110,7 +110,7 @@ export function AikuthonEditor({
           ? removal<{ removed: StoredAikuthon }>({
               question: `${event.name}${objectParticle(event.name)} 삭제하시겠습니까?`,
               step: { name: "aikuthons.remove", args: { aikuthon: event.id } },
-              consequence: ({ removed }) => goesWithAikuthon(removed),
+              consequence: ({ removed }) => goesWithAikuthon(removed, before?.juniorthon ?? null),
             })
           : undefined
       }
@@ -160,8 +160,11 @@ export function AikuthonEditor({
                   value={now.format}
                   onChange={(change) => set({ format: change.target.value })}
                 >
-                  <option value="datathon">데이터톤</option>
-                  <option value="hackathon">해커톤</option>
+                  {Object.entries(AIKUTHON_FORMATS).map(([format, label]) => (
+                    <option key={format} value={format}>
+                      {label}
+                    </option>
+                  ))}
                 </SelectField>
                 <SelectField
                   label="진행"
@@ -196,7 +199,7 @@ export function AikuthonEditor({
                 {text("url", "대회 페이지 (선택)", { placeholder: "https://…" })}
               </FieldPair>
               <CheckboxField
-                label="주제 공개 (해제하면 과제·설명·평가·대회 페이지·분야 태그를 관리 권한자만 봅니다)"
+                label="주제 공개 (해제 시 과제·설명·평가·대회 페이지·분야 태그는 관리 권한자에게만 표시)"
                 checked={now.revealed}
                 onChange={(change) => set({ revealed: change.target.checked })}
               />

@@ -11,6 +11,10 @@ export const AIKUTHON_KINDS = {
   joint: { session: "jointcontest", label: "협업 대회" },
 } as const satisfies Record<string, { session: SessionKind; label: string }>;
 
+/** What is done there (aikuthons.format). */
+export const AIKUTHON_FORMATS = { datathon: "데이터톤", hackathon: "해커톤" } as const;
+export type AikuthonFormat = keyof typeof AIKUTHON_FORMATS;
+
 export type AikuthonKind = keyof typeof AIKUTHON_KINDS;
 
 /** The column has a check constraint; the fallback only guards the type. */

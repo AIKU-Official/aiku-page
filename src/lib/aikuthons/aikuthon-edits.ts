@@ -78,14 +78,12 @@ export type StoredAikuthon = {
   task_description: string;
   metric: string;
   competition_url: string | null;
-  /** Absent while the database does not keep it yet: then revealed, as every contest was. */
-  task_revealed?: boolean;
-  // Absent while the database does not have the schedule yet.
-  announced_from?: string | null;
-  apply_opens_on?: string | null;
-  apply_closes_on?: string | null;
-  apply_url?: string | null;
-  announced_until?: string | null;
+  task_revealed: boolean;
+  announced_from: string | null;
+  apply_opens_on: string | null;
+  apply_closes_on: string | null;
+  apply_url: string | null;
+  announced_until: string | null;
   organizers: Named[];
   awards: { rank: Rank; prize: string; team_name: string; members: Named[] }[];
 } & Record<ListName, string[]>;
@@ -147,7 +145,7 @@ export const aikuthonForm = (
   description: stored.task_description,
   metric: stored.metric,
   url: stored.competition_url ?? "",
-  revealed: stored.task_revealed ?? true,
+  revealed: stored.task_revealed,
   applyOpens: stored.apply_opens_on ?? "",
   applyCloses: stored.apply_closes_on ?? "",
   applyUrl: stored.apply_url ?? "",
@@ -262,12 +260,21 @@ export const setAikuthonPeople = (id: string, before: AikuthonForm, form: Aikuth
 ];
 
 /** What a deleted AIKUTHON takes with it, in a sentence. */
-export function goesWithAikuthon({ awards, organizers }: StoredAikuthon): string {
+export function goesWithAikuthon(
+  { awards, organizers }: StoredAikuthon,
+  juniorthon: JuniorthonDraft | null = null,
+): string {
+  const entries = [
+    juniorthon?.applications.length ? `참가 신청 ${juniorthon.applications.length}건` : null,
+    juniorthon?.teams.length ? `팀 ${juniorthon.teams.length}개` : null,
+  ].filter(Boolean);
+  const alsoEntries = entries.length ? ` ${entries.join("과 ")}도 함께 삭제됩니다.` : "";
   const records = [
     awards.length ? `수상 ${awards.length}팀` : null,
     organizers.length ? `운영진 ${organizers.length}명` : null,
   ].filter(Boolean);
-  return records.length
+  const said = records.length
     ? `${records.join(", ")}의 기록도 함께 삭제되고, 학회원 프로필에서도 삭제됩니다.`
     : "수상팀과 운영진 기록이 없는 대회입니다.";
+  return said + alsoEntries;
 }

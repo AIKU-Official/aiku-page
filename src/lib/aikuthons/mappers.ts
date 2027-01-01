@@ -28,8 +28,8 @@ type AikuthonRow = Omit<
     aikuthon_award_members: EventPersonRow[];
   })[];
   aikuthon_organizers: EventPersonRow[];
-  /** Absent from a build against a database without teams yet; empty until they are revealed. */
-  aikuthon_teams?: (Pick<Tables<"aikuthon_teams">, "number"> & {
+  /** Empty until they are revealed. */
+  aikuthon_teams: (Pick<Tables<"aikuthon_teams">, "number"> & {
     aikuthon_team_members: EventPersonRow[];
   })[];
 };
@@ -94,18 +94,19 @@ export const mapAikuthon = (
     // A team none of whose members is on the roster is not shown.
     .filter((award) => award.people.length > 0),
   organizers: eventPeople(row.aikuthon_organizers, roots),
-  teams: [...(row.aikuthon_teams ?? [])]
+  teams: [...row.aikuthon_teams]
     .sort((a, b) => a.number - b.number)
     .map((team) => ({
       number: team.number,
       people: eventPeople(team.aikuthon_team_members, roots),
-    })),
-  // "?? null": a build against a database without these columns yet reads them as unset.
+    }))
+    // A team whose members have all withdrawn is not shown.
+    .filter((team) => team.people.length > 0),
   schedule: {
-    announcedFrom: row.announced_from ?? null,
-    applyOpensOn: row.apply_opens_on ?? null,
-    applyClosesOn: row.apply_closes_on ?? null,
-    applyUrl: row.apply_url ?? null,
-    announcedUntil: row.announced_until ?? null,
+    announcedFrom: row.announced_from,
+    applyOpensOn: row.apply_opens_on,
+    applyClosesOn: row.apply_closes_on,
+    applyUrl: row.apply_url,
+    announcedUntil: row.announced_until,
   },
 });

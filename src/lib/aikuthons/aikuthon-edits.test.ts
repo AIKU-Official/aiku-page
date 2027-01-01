@@ -32,6 +32,12 @@ const stored: StoredAikuthon = {
   task_description: "",
   metric: "Macro F1",
   competition_url: null,
+  task_revealed: true,
+  announced_from: null,
+  apply_opens_on: null,
+  apply_closes_on: null,
+  apply_url: null,
+  announced_until: null,
   tags: ["CV"],
   tracks: [],
   co_hosts: [],
@@ -162,6 +168,10 @@ describe("an AIKUTHON being edited", () => {
 
   it("says which records are deleted with it", () => {
     expect(goesWithAikuthon(stored)).toMatch(/^수상 1팀, 운영진 1명의 기록도/);
+    const teams = [{ key: "team-1", people: [] }];
+    expect(goesWithAikuthon(stored, { applications: [], teams, revealed: false })).toMatch(
+      / 팀 1개도 함께 삭제됩니다\.$/,
+    );
     expect(goesWithAikuthon({ ...stored, awards: [], organizers: [] })).toBe(
       "수상팀과 운영진 기록이 없는 대회입니다.",
     );

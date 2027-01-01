@@ -9,11 +9,11 @@ import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { formatRun } from "@/lib/aikuthons/facts";
-import { AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/aikuthons/types";
 import { todayInKorea } from "@/lib/time/days";
 
 import { AikuthonStage } from "./AikuthonStage";
+import { JuniorthonSign } from "./JuniorthonSign";
 import { ManageAikuthon } from "./ManageAikuthon";
 
 /** The last day of the contest. */
@@ -84,37 +84,31 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
               {formatDates(event.startsOn, event.endsOn, event.datePrecision)}
             </Eyebrow>
             {replaces ? <Pill>제{event.edition}회 대체</Pill> : null}
-            <AikuthonStage event={event} checkedAt={checkedAt} part="badge" />
             <ManageAikuthon event={{ id: event.id, name: event.name }} />
+            <AikuthonStage event={event} checkedAt={checkedAt} part="badge" />
           </div>
           <h3 className="mt-2 text-[1.5rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.1875rem]">
-            {event.kind === "juniorthon" ? (
-              <span
-                role="img"
-                aria-label={AIKUTHON_KINDS.juniorthon.label}
-                title={AIKUTHON_KINDS.juniorthon.label}
-              >
-                🌱{" "}
-              </span>
-            ) : null}
+            <JuniorthonSign kind={event.kind} />
             {event.name}
           </h3>
         </div>
-        {event.competitionUrl ? (
-          <a
-            href={event.competitionUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${event.name} 대회 페이지`}
-            title="대회 페이지"
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-4 text-small font-semibold whitespace-nowrap text-ink transition-colors hover:border-line-strong hover:bg-surface-soft max-sm:size-9 max-sm:min-h-0 max-sm:justify-center max-sm:rounded-full max-sm:px-0"
-          >
-            <span className="max-sm:hidden">대회 페이지</span>
-            <ArrowUpRightIcon className="size-4" />
-          </a>
-        ) : (
+        {/* Both while applications are open to a contest whose page is already revealed. */}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <AikuthonStage event={event} checkedAt={checkedAt} part="apply" />
-        )}
+          {event.competitionUrl ? (
+            <a
+              href={event.competitionUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${event.name} 대회 페이지`}
+              title="대회 페이지"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-4 text-small font-semibold whitespace-nowrap text-ink transition-colors hover:border-line-strong hover:bg-surface-soft max-sm:size-9 max-sm:min-h-0 max-sm:justify-center max-sm:rounded-full max-sm:px-0"
+            >
+              <span className="max-sm:hidden">대회 페이지</span>
+              <ArrowUpRightIcon className="size-4" />
+            </a>
+          ) : null}
+        </div>
       </div>
 
       {!event.taskRevealed ? (

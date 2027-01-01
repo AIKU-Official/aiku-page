@@ -1,4 +1,4 @@
-import type { AikuthonKind } from "@/lib/aikuthons/kinds";
+import type { AikuthonFormat, AikuthonKind } from "@/lib/aikuthons/kinds";
 import { type NamedPerson } from "@/lib/members/types";
 import type { Rank } from "@/lib/ranks";
 
@@ -9,7 +9,7 @@ export type Aikuthon = {
   edition: number | null;
   /** A regular edition, one for 주니어 (JUNIORTHON), or one held with other societies. */
   kind: AikuthonKind;
-  format: "datathon" | "hackathon";
+  format: AikuthonFormat;
   name: string;
   /** ISO dates. */
   startsOn: string;

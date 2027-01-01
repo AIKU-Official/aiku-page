@@ -1,3 +1,4 @@
+import { AIKUTHON_FORMATS } from "./kinds";
 import type { Aikuthon } from "./types";
 
 // An AIKUTHON's facts in a few words, for its card and its announcement. Pure.
@@ -5,7 +6,7 @@ import type { Aikuthon } from "./types";
 /** "데이터톤 · 무박 2일 · Kaggle". */
 export function formatRun(event: Aikuthon): string {
   return [
-    event.format === "hackathon" ? "해커톤" : "데이터톤",
+    AIKUTHON_FORMATS[event.format],
     event.mode === "online" ? "온라인" : null,
     event.overnight ? "무박 2일" : null,
     event.platform || null,
@@ -26,7 +27,7 @@ export function teamSizeText(teamSize: Aikuthon["teamSize"]): string | null {
 /** What a coming contest's announcement says of it: "데이터톤 · 무박 2일 · 고려대 하나스퀘어 · 2인 1팀". */
 export function announcedFacts(event: Aikuthon): string {
   return [
-    event.format === "hackathon" ? "해커톤" : "데이터톤",
+    AIKUTHON_FORMATS[event.format],
     event.overnight ? "무박 2일" : null,
     event.mode === "online" ? "온라인" : event.venue || null,
     teamSizeText(event.teamSize),

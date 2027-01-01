@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { ACCESS_NAMES } from "@/lib/access/rights";
 import { ATTENDANCE_LABELS, type SessionKind } from "@/lib/activity/calendar";
+import { APPLICATION_QUESTIONS, QUESTION_NAMES } from "@/lib/aikuthons/juniorthon";
 import { emailToLoginId, loginIdToEmail } from "@/lib/auth/login-id";
 import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
 import { POSITION_CODES, POSITION_TITLES, positionCode } from "@/lib/members/positions";
@@ -70,6 +71,24 @@ function argument(operation: string, name: string) {
   };
   return schema.properties[name];
 }
+
+describe("the site and the commands agree on", () => {
+  it("the answers of a JUNIORTHON application", () => {
+    const shape: Record<string, unknown> = catalog.find((op) => op.name === "aikuthons.apply")!
+      .input.shape;
+    for (const question of QUESTION_NAMES) {
+      const choices = APPLICATION_QUESTIONS[question].choices.map(([value]) => value);
+      if (question === "school_year") {
+        const year = shape[question] as z.ZodType;
+        expect(choices.filter((value) => year.safeParse(Number(value)).success)).toEqual(choices);
+        expect(year.safeParse(choices.length + 1).success).toBe(false);
+      } else {
+        const field = shape[question] as z.ZodOptional<z.ZodEnum>;
+        expect(field.unwrap().options).toEqual(choices);
+      }
+    }
+  });
+});
 
 describe("the site and the database agree on", () => {
   it("the total that means 재이수", () => {

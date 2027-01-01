@@ -72,7 +72,7 @@ export function ApplicationEditor({
         {(now) => (
           <>
             <p className="text-small text-muted">
-              답변은 팀의 실력을 고르게 구성하는 데에만 사용되며 공개되지 않습니다. 팀은 대회 당일
+              답변은 팀별 실력을 균등하게 구성하는 데에만 사용되며 공개되지 않습니다. 팀은 대회 당일
               공개됩니다.
             </p>
             <FieldPair>

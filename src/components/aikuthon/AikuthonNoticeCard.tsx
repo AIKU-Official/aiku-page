@@ -17,6 +17,7 @@ import type { Aikuthon } from "@/lib/aikuthons/types";
 import { useAnnounced } from "@/lib/aikuthons/use-announced";
 import { subjectParticle } from "@/lib/ui/korean";
 
+import { JuniorthonSign } from "./JuniorthonSign";
 import { ManageAikuthon } from "./ManageAikuthon";
 
 /** The winning teams in one line each rank: the medal, then the teams (or their people). */
@@ -114,7 +115,7 @@ export function AikuthonNoticeCard({
           body: (
             <>
               {facts}
-              {`참가 신청을 마쳤습니다. 대회는 ${days} 열립니다.`}
+              {`참가 신청이 마감되었습니다. 대회는 ${days} 열립니다.`}
             </>
           ),
           action: page,
@@ -127,7 +128,7 @@ export function AikuthonNoticeCard({
               {facts}
               {event.competitionUrl
                 ? "제출과 순위는 대회 페이지에서 확인할 수 있습니다."
-                : "참가자 여러분을 응원합니다."}
+                : `대회는 ${days} 진행됩니다.`}
             </>
           ),
           action: event.competitionUrl
@@ -155,11 +156,7 @@ export function AikuthonNoticeCard({
       manage={<ManageAikuthon event={{ id: event.id, name: event.name }} />}
       title={
         <>
-          {event.kind === "juniorthon" ? (
-            <span role="img" aria-label="JUNIORTHON" title="JUNIORTHON">
-              🌱{" "}
-            </span>
-          ) : null}
+          <JuniorthonSign kind={event.kind} />
           {copy.title}
         </>
       }

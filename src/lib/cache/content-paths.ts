@@ -51,6 +51,8 @@ const TABLE_KINDS: Record<string, ContentKind | readonly ContentKind[]> = {
   recruitment_officers: "members",
   member_profiles: "members",
   seasons: "members",
+  // Seen only by who applied and those who keep the page.
+  aikuthon_applications: [],
   // A round's days, and the rules that follow them, also decide whose officers are
   // named on the members' pages.
   recruitments: ["recruitments", "members"],

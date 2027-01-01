@@ -108,7 +108,7 @@ export function TeamsField({
           disabled={drafting || draft.applications.length < 2}
           onClick={makeDraft}
         >
-          {drafting ? "구성하는 중…" : draft.teams.length ? "초안 다시 만들기" : "초안 만들기"}
+          {drafting ? "구성 중…" : draft.teams.length ? "초안 재생성" : "초안 생성"}
         </Button>
         <Button
           type="button"
@@ -160,8 +160,8 @@ export function TeamsField({
         </ol>
       ) : (
         <p className="text-small text-muted">
-          초안 만들기를 누르면 신청자를 2인 1팀으로, 인원이 홀수이면 3인 팀 하나를 두어 실력이
-          고르게 구성합니다.
+          초안은 신청자를 2인 1팀으로 묶어 팀별 실력이 균등하도록 구성하며, 인원이 홀수이면 한 팀은
+          3인입니다.
         </p>
       )}
       {draft.teams.length && left.length ? (
@@ -170,7 +170,7 @@ export function TeamsField({
         </p>
       ) : null}
       <CheckboxField
-        label="팀 공개 (해제하면 관리 권한자만 봅니다)"
+        label="팀 공개 (해제 시 관리 권한자에게만 표시)"
         checked={draft.revealed}
         onChange={(change) => onChange({ ...draft, revealed: change.target.checked })}
       />
