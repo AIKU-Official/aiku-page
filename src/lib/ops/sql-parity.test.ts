@@ -21,7 +21,7 @@ import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 import { HANDOVER_DAYS, RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
 import { IMAGE_EXTENSIONS, PRESENTATION_EXTENSIONS } from "@/lib/storage/keys";
-import { MEETINGS } from "@/lib/studio/meetings";
+import { PROGRAMS } from "@/lib/studio/programs";
 import { TALK_LIMITS } from "@/lib/studio/session-page";
 
 /**
@@ -211,26 +211,15 @@ describe("the site and the database agree on", () => {
         expect(needsPin(grade, 9 - age, 9), `${grade} ${age}`).toBe(settled(grade, age) !== grade);
   });
 
-  it("the weekdays each program meets on", () => {
-    const rows = migrations.flatMap((sql) =>
-      [...sql.matchAll(/insert into public\.session_kind_days\b[^;]*/g)].flatMap(([statement]) =>
-        [...statement.matchAll(/\('(\w+)', (true|false), (\d)\)/g)].map(
-          ([, kind, vacation, day]) => `${kind} ${vacation} ${"월화수목금토일"[Number(day) - 1]}`,
-        ),
-      ),
-    );
-    const said = (kind: string, vacation: { days: readonly string[] }, term = vacation) => [
-      ...vacation.days.map((day) => `${kind} true ${day}`),
-      ...term.days.map((day) => `${kind} false ${day}`),
-    ];
-    expect(rows.sort()).toEqual(
-      [
-        ...said("deepintodeep", MEETINGS.deepIntoDeep),
-        ...said("juniormomentum", MEETINGS.juniorMomentum),
-        ...said("momentum", MEETINGS.seniorMomentumVacation, MEETINGS.seniorMomentum),
-        ...said("seminar", MEETINGS.seminar),
-      ].sort(),
-    );
+  it("the grade a program of one grade alone is for", () => {
+    const asked: Record<string, string[]> = {};
+    for (const sql of migrations)
+      for (const [, grades, kinds] of sql.matchAll(
+        /update public\.session_kinds set asks = '\{([\w,]+)\}' where code (?:=|in) ([^;]+);/g,
+      ))
+        for (const kind of quoted(kinds)) asked[kind] = grades.split(",");
+    for (const { kind, grade } of Object.values(PROGRAMS))
+      if (grade) expect(asked[kind], kind).toEqual([grade]);
   });
 
   it("the one name of every official day", () => {

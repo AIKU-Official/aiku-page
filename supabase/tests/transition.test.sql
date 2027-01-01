@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(52);
+select plan(73);
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
@@ -37,6 +37,9 @@ $$;
 create function pg_temp.run_state() returns text language sql as $$ select pg_temp.op('transition_get', '{}') #>> '{run,state}' $$;
 create function pg_temp.season() returns public.seasons language sql as $$
   select s from public.seasons s join ops.transition_season(100) t on t.name = s.name $$;
+
+-- The last day of the break 100기 joins in, stored or not.
+create function pg_temp.break_ends() returns date language sql as $$ select s.ends_on from ops.transition_season(100) s $$;
 
 delete from public.recruitments where true;
 insert into public.generations (name) values ('97기'), ('98기');
@@ -96,20 +99,44 @@ select is(pg_temp.op('transition_members_set', '{"rows":"테스트신입, 컴퓨
 select is(pg_temp.op('transition_members_set', '{"rows":[{"name":"테스트신입","department":"컴퓨터학과"},{"name":"테스트둘"}]}') ->> 'count', '2', 'or a list, in place of the former');
 select is((select count(*)::int from public.members where name in ('테스트신입', '테스트둘')), 0, 'nobody is on the roster yet');
 
--- The sessions.
+select is(pg_temp.op('transition_members_set', '{"rows":"테스트신입, 컴퓨터학과; 테스트둘; 테스트셋, 수학과, 통계학과, senior"}') #> '{rows,2}',
+  '{"name":"테스트셋","department":"수학과, 통계학과","grade":"senior"}'::jsonb, 'who is accepted as 시니어 has the grade last');
+select is((select s ->> 'detail' from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'steps') s where s ->> 'code' = 'new_members'),
+  '3명 입력 (주니어 2명, 시니어 1명)', 'and is counted apart');
+select matches(pg_temp.refused('transition_members_set', '{"rows":[{"name":"가나다","grade":"ob"}]}'), 'junior 또는 senior', 'nobody joins as an OB');
+
+-- The sessions, of the break and of the term after it.
+select is((select f.starts_on from ops.transition_term(100) f), pg_temp.break_ends() + 1, 'the term follows the break');
+select is((select string_agg(distinct half, ' ' order by half) from (select case when d <= pg_temp.break_ends() then 'break' else 'term' end as half from unnest(ops.transition_draft(100, 'deepintodeep')) d) x),
+  'break', 'DeepIntoDeep is held in the break alone');
+select is((select count(distinct d <= pg_temp.break_ends())::int from unnest(ops.transition_draft(100, 'seminar')) d), 2, 'Seminar in both');
+insert into public.activity_sessions (kind, title, held_on, ends_on)
+select 'academic', x.title, f.starts_on + x.at, f.starts_on + x.at + 6 from ops.transition_term(100) f, (values ('중간고사', 49), ('기말고사', 98)) x (title, at);
+select is_empty($$ select 1 from unnest(ops.transition_draft(100, 'seminar')) d, ops.transition_term(100) f where d between f.starts_on + 49 and f.starts_on + 55 or d >= f.starts_on + 98 and d <= f.ends_on $$,
+  'not during the exams, and not after the last');
+select matches((select s ->> 'detail' from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'steps') s where s ->> 'code' = 'sessions'),
+  '^미입력: \S+ DeepIntoDeep·Junior Momentum·Senior Momentum·Seminar, \S+ Junior Momentum·Senior Momentum·Seminar$', 'each season asks for the programs that meet in it');
 insert into public.activity_sessions (kind, title, held_on)
 select 'holiday', '테스트휴일', (ops.transition_draft(100, 'seminar'))[2];
 select is(pg_temp.op('transition_sessions_set', '{"draft":true}') is not null, true, 'the draft is kept for every program');
 select is(pg_temp.step('sessions'), 'done', 'and the step is done');
 select is_empty($$ select 1 from public.transition_sessions t join public.activity_sessions s on s.kind = 'holiday' and s.held_on = t.held_on $$, 'without the holidays');
 select is_empty($$ select 1 from public.transition_sessions t where t.generation_number = 100
-  and not exists (select 1 from public.session_kind_days d where d.kind = t.kind and d.in_vacation and d.weekday = extract(isodow from t.held_on)) $$, 'on the days each program meets');
-select is((select min(t.held_on) > s.starts_on and max(t.held_on) <= s.ends_on from public.transition_sessions t, ops.transition_season(100) s
-  where t.generation_number = 100 group by s.starts_on, s.ends_on), true, 'after the OT and within the season');
+  and not exists (select 1 from public.session_kind_days d where d.kind = t.kind and d.in_vacation = (t.held_on <= pg_temp.break_ends()) and d.weekday = extract(isodow from t.held_on)) $$, 'on the days each program meets');
+select is((select min(t.held_on) > s.starts_on and max(t.held_on) <= f.ends_on from public.transition_sessions t, ops.transition_season(100) s, ops.transition_term(100) f
+  where t.generation_number = 100 group by s.starts_on, f.ends_on), true, 'after the OT and within the half-year');
 select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar","dates":["2020-01-02"]}'), '포함되지 않는 날짜', 'a day of another season is refused');
 select matches(pg_temp.refused('transition_sessions_set', '{"kind":"ot","draft":true}'), 'OPS_INVALID_ARGS', 'and a kind that is not numbered');
 select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar"}'), '하나를 지정', 'days or the draft');
+-- So many sessions from a day on.
+select is(pg_temp.op('transition_sessions_set', jsonb_build_object('kind', 'seminar', 'draft', true, 'from', (ops.transition_draft(100, 'seminar'))[2], 'count', 3)) #> '{sessions,0,dates}',
+  to_jsonb((ops.transition_draft(100, 'seminar'))[2:4]), 'the draft from a day on, so many sessions');
+select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar","draft":true,"count":99}'), '정기 요일은 \d+일', 'no more than it has days');
+select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar","dates":[],"count":3}'), '초안 적용', 'and of the draft alone');
+select is(pg_temp.op('transition_get', '{}') #>> '{sessions,0,weekdays}', '{"term": [], "vacation": ["tuesday", "thursday"]}', 'the answer says on which weekdays it meets');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'days_off') d where d ->> 'title' in ('중간고사', '기말고사', '테스트휴일')), 3, 'and which days the draft leaves out');
 create temporary table kept as select (ops.transition_draft(100, 'seminar'))[1:3] as days;
+create temporary table term_days as select array_agg(d order by d) as days from unnest(ops.transition_draft(100, 'seminar')) d where d > pg_temp.break_ends();
 select is(pg_temp.op('transition_sessions_set', jsonb_build_object('kind', 'seminar', 'dates', (select days from kept))) #> '{sessions,0,dates}',
   (select to_jsonb(days) from kept), 'the days of one program are replaced');
 
@@ -130,7 +157,7 @@ select is((select string_agg(m.grade, ' ' order by m.id) from public.members m w
 select is(pg_temp.op('members_add', '{"names":"테스트둘","generation":100}') ->> 'count', '1', 'a member added by hand');
 select is(pg_temp.op('transition_run', '{}') ->> 'finished', 'true', 'the rest at once');
 select is((select string_agg(m.name || ':' || m.department || ':' || m.grade, ' ' order by m.name) from public.members m join public.generations g on g.id = m.generation_id where g.number = 100),
-  '테스트둘::junior 테스트신입:컴퓨터학과:junior', 'everybody is there once, as 주니어');
+  '테스트둘::junior 테스트셋:수학과, 통계학과:senior 테스트신입:컴퓨터학과:junior', 'everybody is there once, in the grade they were accepted in');
 select is((select jsonb_agg(s.held_on order by s.number) from public.activity_sessions s join public.transition_sessions t on t.kind = s.kind and t.held_on = s.held_on where s.kind = 'seminar' and s.number is not null),
   (select to_jsonb(days) from kept), 'the sessions are numbered by their days');
 select is((select b.summary from public.admin_change_batches b join public.admin_change_log l on l.batch_id = b.id where l.table_name = 'transition_sessions' and l.op = 'update' order by l.id desc limit 1),
@@ -138,6 +165,21 @@ select is((select b.summary from public.admin_change_batches b join public.admin
 select is(pg_temp.run_state(), 'done', 'it is done');
 select matches(pg_temp.refused('transition_run', '{}'), '이미 완료', 'once');
 select matches(pg_temp.refused('transition_members_set', '{"rows":"가나다"}'), 'members_add', 'after which the roster is changed itself');
+
+-- The term of a program, left out before, is planned and carried out afterwards.
+select is(pg_temp.step('sessions'), 'todo', 'what was left out is still asked for');
+select is(pg_temp.op('transition_get', '{}') #> '{sessions,3,draft}', (select to_jsonb(days) from term_days), 'the draft is of the season that has none');
+select pg_temp.op('transition_sessions_set', '{"kind":"seminar","draft":true}') is not null as later \gset
+select is(pg_temp.run_state() || ' ' || (pg_temp.op('transition_get', '{}') #>> '{run,pending}'), 'started ["seminar"]', 'the run has one step again');
+select is(pg_temp.op('transition_run', '{}') ->> 'finished', 'true', 'which is carried out');
+select is((select jsonb_agg(s.held_on order by s.number) || to_jsonb(max(s.number)) from public.activity_sessions s join public.transition_sessions t on t.kind = s.kind and t.held_on = s.held_on where s.kind = 'seminar' and s.number is not null),
+  (select to_jsonb(k.days || t.days) || to_jsonb(cardinality(k.days) + cardinality(t.days)) from kept k, term_days t), 'numbered on from the break');
+select is(pg_temp.step('sessions') || ' ' || pg_temp.run_state(), 'done done', 'and nothing is left');
+
+-- Before the season starts, each is asked for what is for their own grade.
+select is((select string_agg(m.name || ':' || public.grade_on(m, (select (k.days)[1] from kept k)), ' ' order by m.name) from public.members m where m.name in ('테스트신입', '테스트셋')),
+  '테스트셋:senior 테스트신입:junior', 'who was accepted as 시니어 is one from the first day');
+select ok((select public.grade_on(m, (select (k.days)[1] from kept k)) from public.members m where m.id = pg_temp.who('a2')) = 'senior', 'beside the generation before');
 
 -- On the day: 활동 OB for who stays.
 select is((select string_agg(public.grade_on(m, (pg_temp.season()).starts_on), ' ' order by m.id) from public.members m where m.id in (pg_temp.who('a4'), pg_temp.who('a5'), pg_temp.who('a6'))),

@@ -154,7 +154,9 @@ export function EditorPeek({
           // What takes the last pill away without anything typed.
           onKeyDown={(event) => event.key === "Backspace" && touch()}
           onClick={(event) => {
-            if ((event.target as Element).closest("button")) touch();
+            // Not a button that only shows something else (another month).
+            const button = (event.target as Element).closest("button");
+            if (button && !button.closest("[data-looks]")) touch();
           }}
           className="grid min-w-0 grid-cols-1 gap-5"
         >

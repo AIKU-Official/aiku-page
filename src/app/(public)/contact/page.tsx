@@ -7,7 +7,8 @@ import { ArrowUpRightIcon } from "@/components/ui/icons";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { RecruitmentRepository } from "@/lib/recruitment/repository";
 import { contactChannels } from "@/lib/site";
-import { meetingDays, meetingHours, MEETINGS, meetingTime } from "@/lib/studio/meetings";
+import { MeetingRepository } from "@/lib/studio/meeting-repository";
+import { type Meetings, meetingTime, throughYear } from "@/lib/studio/meetings";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -18,14 +19,18 @@ export const metadata: Metadata = {
 // Refreshed on demand after admin edits; hourly as a safety net.
 export const revalidate = 3600;
 
+/** "매주 화·목 16:00–18:00". */
+const weekly = (meetings: Meetings, kind: string) =>
+  throughYear(meetings[kind], (meeting) => `매주 ${meetingTime(meeting)}`);
+
 /** Who may apply: everyone, then each rank. */
-const eligibility = [
+const eligibility = (meetings: Meetings) => [
   {
     eyebrow: "All Applicants",
     title: "공통 자격",
     items: [
       "고려대학교 서울캠퍼스 재학생 및 휴학생 (학부·대학원, 학과 무관)",
-      `${meetingDays(MEETINGS.seminar)} Seminar(${meetingHours(MEETINGS.seminar)})와 직급별 Momentum에 참여할 수 있는 분`,
+      `Seminar(${weekly(meetings, "seminar")})와 직급별 Momentum에 참여할 수 있는 분`,
       "1년 이상 활동할 수 있는 분 (첫 반년 이후에는 사유가 있을 경우 휴회 가능)",
       "선형대수학·통계학 지식을 갖추고 Python을 능숙하게 다룰 수 있는 분",
     ],
@@ -36,7 +41,7 @@ const eligibility = [
     items: [
       "딥러닝에 대한 기초 지식을 갖추고, 딥러닝 학습에 뚜렷한 열의와 관심을 지닌 분",
       "딥러닝 모델을 다뤄 본 경험이 있으며, 기초 이론을 보다 깊이 학습하고자 하는 분",
-      `방학 중 DeepIntoDeep(매주 ${meetingTime(MEETINGS.deepIntoDeep)})에 성실히 참여할 수 있는 분`,
+      `방학 중 DeepIntoDeep(${weekly(meetings, "deepintodeep")})에 성실히 참여할 수 있는 분`,
     ],
   },
   {
@@ -52,7 +57,10 @@ const eligibility = [
 ];
 
 export default async function ContactPage() {
-  const recruitment = await new RecruitmentRepository().announced();
+  const [recruitment, meetings] = await Promise.all([
+    new RecruitmentRepository().announced(),
+    new MeetingRepository().all(),
+  ]);
 
   return (
     <>
@@ -76,7 +84,7 @@ export default async function ContactPage() {
             경조사, 시험, 예비군처럼 증빙할 수 있는 사유는 예외입니다.
           </SectionHead>
           <div className="grid grid-cols-3 gap-5 max-lg:grid-cols-1 max-sm:gap-3">
-            {eligibility.map((group) => (
+            {eligibility(meetings).map((group) => (
               <article key={group.eyebrow} className="reveal card p-7 max-sm:p-5">
                 <Eyebrow spacing="tight">{group.eyebrow}</Eyebrow>
                 <h3>{group.title}</h3>

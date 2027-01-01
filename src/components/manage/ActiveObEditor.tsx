@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { EditorPeek } from "@/components/edit/EditorPeek";
 import { useRosterOperations } from "@/components/edit/use-roster-operations";
-import { filterChipClassName } from "@/components/ui/filter-chip";
+import { Checkbox } from "@/components/ui/fields";
 import type { Transition } from "@/lib/manage/transition";
 import { formatDay } from "@/lib/time/days";
 
@@ -51,20 +51,20 @@ export function ActiveObEditor({
         선택한 회원은 활동 OB, 나머지 회원은 OB로 자동 변경됩니다. OB의 권한은 외부로 변경되어
         Dashboard를 이용할 수 없습니다.
       </p>
-      <div role="group" aria-label="시니어" className="flex flex-wrap gap-2">
+      <ul
+        aria-label="시니어"
+        className="grid grid-cols-2 gap-x-8 border-t border-soft-line max-sm:grid-cols-1"
+      >
         {candidates.map(({ id, name, position }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={chosen.has(id)}
-            onClick={() => toggle(id)}
-            className={filterChipClassName(chosen.has(id))}
-          >
-            {name}
-            {position ? <span className="text-label text-muted">{position}</span> : null}
-          </button>
+          <li key={id} className="border-b border-soft-line">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <Checkbox checked={chosen.has(id)} onChange={() => toggle(id)} />
+              <span className="font-semibold text-ink">{name}</span>
+              {position ? <span className="text-small text-muted">{position}</span> : null}
+            </label>
+          </li>
         ))}
-      </div>
+      </ul>
     </EditorPeek>
   );
 }

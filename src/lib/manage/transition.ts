@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import type { Step } from "@/lib/ops/steps";
-
 /**
  * 기수 전환 as transition.get answers it: the checklist, each step judged from the record by
  * the database, and the plan the run carries out. Pure, safe to import anywhere.
@@ -20,11 +18,14 @@ const step = z.object({
 const program = z.object({
   kind: z.string(),
   label: z.string(),
-  /** The days planned, and those its weekdays would give. */
+  /** The days planned and not in the calendar yet, and those its weekdays would give. */
   dates: z.array(z.string()),
   draft: z.array(z.string()),
-  /** How many the calendar has already. */
+  /** How many the calendar has already, in the two seasons. */
   registered: z.number(),
+  registered_dates: z.array(z.string()),
+  /** The weekdays it meets on, as WEEKDAYS names them. */
+  weekdays: z.object({ vacation: z.array(z.string()), term: z.array(z.string()) }),
   carried_out: z.boolean(),
 });
 const candidate = z.object({
@@ -37,6 +38,8 @@ const candidate = z.object({
 const newMember = z.object({
   name: z.string(),
   department: z.string(),
+  /** What they were accepted as. */
+  grade: z.enum(["junior", "senior"]),
   carried_out: z.boolean(),
 });
 
@@ -44,11 +47,15 @@ const answer = z.object({
   generation_number: z.number(),
   season: z.string(),
   season_ends_on: z.string(),
+  /** The term after the break they join in, planned with it. */
+  term: z.object({ season: z.string(), ends_on: z.string() }),
   days: z.object({
     shared_rights_day: day,
     handover_day: day,
     season_start_day: day,
   }),
+  /** The public holidays and exams, which the draft leaves out. */
+  days_off: z.array(z.object({ title: z.string(), from: z.string(), to: z.string() })),
   steps: z.array(step),
   run: z.object({
     state: z.enum(["waiting", "ready", "started", "done"]),
@@ -105,46 +112,3 @@ export function standingOf({ generation_number: number, steps, days }: Transitio
     undated: !days.handover_day,
   };
 }
-
-// ---------------------------------------------------------------------------
-// The list of new members as text, a person a line: "홍길동, 컴퓨터학과"
-// ---------------------------------------------------------------------------
-
-export const newMembersText = (rows: Transition["new_members"]) =>
-  rows.map(({ name, department }) => [name, department].filter(Boolean).join(", ")).join("\n");
-
-/** A line copied from a spreadsheet has a tab where a typed one has a comma. */
-export const readNewMembers = (text: string) =>
-  text
-    .split("\n")
-    .map((line) => {
-      const [name = "", ...rest] = line.split(/[,\t]/).map((part) => part.trim());
-      return { name, department: rest.filter(Boolean).join(", ") };
-    })
-    .filter(({ name, department }) => name || department);
-
-// ---------------------------------------------------------------------------
-// The days of the season's sessions
-// ---------------------------------------------------------------------------
-
-/** What an editor opens with: the days planned, else the draft. */
-export const openingDates = ({ dates, draft }: PlannedProgram) => (dates.length ? dates : draft);
-
-/** Every day that can be pressed: the draft's, the plan's and those added, in order. */
-export const offeredDates = ({ dates, draft }: PlannedProgram, chosen: readonly string[]) =>
-  [...new Set([...draft, ...dates, ...chosen])].sort();
-
-/** Saving the days: one step for each program whose plan changes. */
-export const sessionSteps = (
-  programs: readonly PlannedProgram[],
-  chosen: Record<string, readonly string[]>,
-): Step[] =>
-  programs
-    .filter(({ kind, dates }) => {
-      const now = [...(chosen[kind] ?? dates)].sort();
-      return now.join() !== [...dates].sort().join();
-    })
-    .map(({ kind }) => ({
-      name: "transition.sessions_set",
-      args: { kind, dates: [...chosen[kind]].sort() },
-    }));

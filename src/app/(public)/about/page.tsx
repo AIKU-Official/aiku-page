@@ -4,6 +4,7 @@ import { CurriculumSections } from "@/components/curriculum/CurriculumSections";
 import { PageHero } from "@/components/layout/PageHero";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Section } from "@/components/ui/Section";
+import { MeetingRepository } from "@/lib/studio/meeting-repository";
 
 export const metadata: Metadata = {
   title: "소개",
@@ -11,7 +12,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
+// Built ahead; when the activities meet is read again hourly, and at once when it changes.
+export const revalidate = 3600;
+
+export default async function AboutPage() {
+  const meetings = await new MeetingRepository().all();
   return (
     <>
       <PageHero
@@ -49,7 +54,7 @@ export default function AboutPage() {
         </div>
       </Section>
 
-      <CurriculumSections />
+      <CurriculumSections meetings={meetings} />
     </>
   );
 }

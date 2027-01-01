@@ -3,8 +3,6 @@
 
 import type { SessionKind } from "@/lib/activity/calendar";
 
-import { MEETINGS, meetingDays } from "./meetings";
-
 export type ProgramSlug = "deepintodeep" | "junior-momentum" | "senior-momentum" | "seminar";
 
 /**
@@ -118,7 +116,7 @@ export const PROGRAMS: Record<
   seminar: {
     kind: "seminar",
     label: "Seminar",
-    lead: `${meetingDays(MEETINGS.seminar)}, 시니어 발표와 프로젝트 진행 공유가 이어지는 정기 세미나입니다.`,
+    lead: "매주 시니어 발표와 프로젝트 진행 공유가 이어지는 정기 세미나입니다.",
     tone: {
       accent: "bg-green-500",
       chip: "bg-green-100 text-green-800 border-green-400/60",

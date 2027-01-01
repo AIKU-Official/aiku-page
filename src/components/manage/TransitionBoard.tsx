@@ -85,7 +85,7 @@ export function TransitionBoard({
         ? transition.active_ob.candidates.length > 0
         : code === "new_members"
           ? !transition.new_members.some((row) => row.carried_out)
-          : transition.sessions.some((row) => !row.carried_out);
+          : transition.sessions.some((row) => row.dates.length || row.draft.length);
     if (editable)
       return (
         <ManageButton kind="edit" label={`${label} 입력`} onClick={() => setOpen(code as Panel)} />
@@ -214,7 +214,7 @@ function RunStart({
     <div className="mt-6 grid justify-items-start gap-3 rounded-card border border-line p-5 max-sm:p-4">
       <p className="text-small text-pretty text-body">
         {run.state === "started"
-          ? `전환이 중단되었습니다. 남은 ${run.pending.length}단계를 이어서 실행해 주세요.`
+          ? `실행하지 않은 단계가 ${run.pending.length}개 있습니다. 이어서 실행해 주세요.`
           : run.state === "ready"
             ? "준비가 완료되었습니다. 실행한 전환은 한 번에 되돌릴 수 없으므로 내용을 확인한 후 실행해 주세요."
             : "아직 실행할 수 없습니다."}

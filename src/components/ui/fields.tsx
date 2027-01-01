@@ -30,10 +30,19 @@ export const controlBoxClassName = clsx(
 /** A field's label above its control. */
 export const fieldLabelClassName = "text-small font-semibold text-ink";
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  hideLabel,
+  children,
+}: {
+  label: string;
+  /** In a table, whose heads say it. */
+  hideLabel?: boolean;
+  children: ReactNode;
+}) {
   return (
     <label className="grid gap-2">
-      <span className={fieldLabelClassName}>{label}</span>
+      <span className={hideLabel ? "sr-only" : fieldLabelClassName}>{label}</span>
       {children}
     </label>
   );
@@ -41,11 +50,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export function TextField({
   label,
+  hideLabel,
   className,
   ...props
-}: ComponentProps<"input"> & { label: string }) {
+}: ComponentProps<"input"> & { label: string; hideLabel?: boolean }) {
   return (
-    <Field label={label}>
+    <Field label={label} hideLabel={hideLabel}>
       <input
         className={clsx(
           controlClassName,
@@ -76,11 +86,12 @@ export function TextAreaField({
 
 export function SelectField({
   label,
+  hideLabel,
   className,
   ...props
-}: ComponentProps<"select"> & { label: string }) {
+}: ComponentProps<"select"> & { label: string; hideLabel?: boolean }) {
   return (
-    <Field label={label}>
+    <Field label={label} hideLabel={hideLabel}>
       {/* Safari ignores padding and borders on a native select, so the arrow is drawn here. */}
       <span className="relative block">
         <select

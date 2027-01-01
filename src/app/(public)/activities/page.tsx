@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { ActivityList, ActivityRow } from "@/components/activities/ActivityRow";
 import { PageHero } from "@/components/layout/PageHero";
 import { Section, SectionHead } from "@/components/ui/Section";
-import { meetingDays, MEETINGS } from "@/lib/studio/meetings";
+import { MeetingRepository } from "@/lib/studio/meeting-repository";
+import { meetingDays, throughYear } from "@/lib/studio/meetings";
 
 export const metadata: Metadata = {
   title: "활동",
@@ -11,7 +12,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/activities" },
 };
 
-export default function ActivitiesPage() {
+// Built ahead; when the activities meet is read again hourly, and at once when it changes.
+export const revalidate = 3600;
+
+export default async function ActivitiesPage() {
+  const meetings = await new MeetingRepository().all();
+  const seminarDays = throughYear(meetings.seminar, meetingDays);
   return (
     <>
       <PageHero
@@ -28,11 +34,10 @@ export default function ActivitiesPage() {
             <ActivityRow
               id="activity-seminar"
               label="Seminar"
-              title={`${meetingDays(MEETINGS.seminar)} 진행되는 지식 공유 세션`}
+              title={`${seminarDays} 진행되는 지식 공유 세션`}
             >
-              {meetingDays(MEETINGS.seminar)} 저녁, 주니어와 시니어가 모두 모여 딥러닝 지식을
-              공유하는 세션입니다. 시니어가 돌아가며 발표를 맡고, 한 주간의 프로젝트와 활동을 함께
-              점검합니다.
+              {seminarDays} 저녁, 주니어와 시니어가 모두 모여 딥러닝 지식을 공유하는 세션입니다.
+              시니어가 돌아가며 발표를 맡고, 한 주간의 프로젝트와 활동을 함께 점검합니다.
             </ActivityRow>
 
             <ActivityRow
@@ -51,8 +56,9 @@ export default function ActivitiesPage() {
               title="방학 중 주니어를 위한 딥러닝 부트캠프"
             >
               AIKU만의 체계적인 커리큘럼으로 이루어진 주니어 학회원 대상 딥러닝 부트캠프입니다. 방학
-              동안 {meetingDays(MEETINGS.deepIntoDeep)}, 열두 번에 걸쳐 딥러닝 입문자라면 꼭 알아야
-              할 기본 이론과 개념부터 다양한 응용 방법론까지 밀도 있게 다룹니다.
+              동안 {throughYear(meetings.deepintodeep, meetingDays)}, 열두 번에 걸쳐 딥러닝
+              입문자라면 꼭 알아야 할 기본 이론과 개념부터 다양한 응용 방법론까지 밀도 있게
+              다룹니다.
             </ActivityRow>
 
             <ActivityRow

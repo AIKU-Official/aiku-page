@@ -6,7 +6,14 @@ import { revalidatePath, revalidateTag } from "next/cache";
 // changes, these are the pages to rebuild at once. One table for every writer:
 // admin Server Actions and the import scripts (through /api/revalidate).
 
-export const CONTENT_KINDS = ["news", "projects", "members", "aikuthons", "recruitments"] as const;
+export const CONTENT_KINDS = [
+  "news",
+  "projects",
+  "members",
+  "aikuthons",
+  "recruitments",
+  "meetings",
+] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 const AFFECTED: Record<ContentKind, string[]> = {
@@ -31,6 +38,8 @@ const AFFECTED: Record<ContentKind, string[]> = {
   aikuthons: ["/aikuthon", "/", "/dashboard"],
   // The open recruiting round is announced on the home page and on Contact.
   recruitments: ["/", "/contact"],
+  // When the regular activities meet is said on the pages that explain the society.
+  meetings: ["/about", "/activities", "/contact"],
 };
 
 // The tables each kind of content is shown from, for writes that name the
@@ -55,6 +64,7 @@ const TABLE_KINDS: Record<string, ContentKind | readonly ContentKind[]> = {
   // named on the members' pages.
   recruitments: ["recruitments", "members"],
   official_days: "members",
+  session_kind_days: "meetings",
 };
 
 /** The kinds of content a change to these tables touches, in CONTENT_KINDS order. */

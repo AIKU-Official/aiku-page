@@ -62,7 +62,7 @@ $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_
           'overview_stats', 'points_remove', 'points_reset', 'points_rules', 'points_summary', 'positions_list',
           'positions_remove', 'positions_set', 'projects_add', 'projects_get', 'projects_list',
           'projects_files_set', 'projects_remove', 'projects_update', 'recruitment_current', 'recruitments_add', 'recruitments_list',
-          'recruitments_remove', 'recruitments_update', 'roots_transfer', 'schedule_get', 'schedule_set', 'seasons_add', 'seasons_resolve',
+          'recruitments_remove', 'recruitments_update', 'roots_transfer', 'schedule_get', 'schedule_meetings_get', 'schedule_meetings_set', 'schedule_set', 'seasons_add', 'seasons_resolve',
           'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
           'sessions_update', 'signups_approve', 'signups_list', 'signups_reject', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
           'talks_add', 'talks_files_add', 'talks_files_remove', 'talks_list', 'talks_move', 'talks_remove',

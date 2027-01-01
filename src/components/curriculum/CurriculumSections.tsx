@@ -7,7 +7,7 @@ import {
 } from "@/components/curriculum/CurriculumParts";
 import { TrackDiagram } from "@/components/curriculum/TrackDiagram";
 import { Section, SectionHead } from "@/components/ui/Section";
-import { MEETINGS, meetingTime } from "@/lib/studio/meetings";
+import { type Meetings, meetingTime } from "@/lib/studio/meetings";
 import { PROGRAMS } from "@/lib/studio/programs";
 
 const activity = (id: string) => `/activities#activity-${id}`;
@@ -39,7 +39,12 @@ const seniorPills: Pill[] = [
  * Activity runs in half-years, a break and the term after it; the copy says
  * 반년 rather than 시즌, which on this site names the four stored seasons.
  */
-export function CurriculumSections() {
+export function CurriculumSections({ meetings }: { meetings: Meetings }) {
+  const { deepintodeep, juniormomentum, momentum, seminar: seminars } = meetings;
+  const termTogether =
+    juniormomentum?.term && momentum?.term
+      ? meetingTime(juniormomentum.term) === meetingTime(momentum.term)
+      : false;
   return (
     <>
       <Section id="curriculum" className="scroll-mt-(--header-height)">
@@ -107,30 +112,36 @@ export function CurriculumSections() {
           </SectionHead>
           <div className="grid gap-5 max-sm:gap-3" role="group" aria-label="AIKU 주간 활동">
             <CalendarRow label="방학 중" title={`직급별 세션과 공통 ${seminar}`}>
-              <CalendarLane
-                audience="Junior"
-                activity={deepIntoDeep}
-                href={activity("deepintodeep")}
-                when={meetingTime(MEETINGS.deepIntoDeep)}
-              >
-                딥러닝 기초 이론과 응용 방법론을 열두 번에 걸쳐 체계적으로 배웁니다.
-              </CalendarLane>
-              <CalendarLane
-                audience="Senior"
-                activity={seniorMomentum}
-                href={activity("momentum")}
-                when={meetingTime(MEETINGS.seniorMomentumVacation)}
-              >
-                논문 내용 자체에 집중하는 심화 리뷰를 진행합니다.
-              </CalendarLane>
-              <CalendarLane
-                audience="Junior"
-                activity={juniorMomentum}
-                href={activity("momentum")}
-                when={meetingTime(MEETINGS.juniorMomentum)}
-              >
-                논문을 함께 읽고 돌아가며 리뷰를 발표합니다.
-              </CalendarLane>
+              {deepintodeep?.vacation ? (
+                <CalendarLane
+                  audience="Junior"
+                  activity={deepIntoDeep}
+                  href={activity("deepintodeep")}
+                  when={meetingTime(deepintodeep?.vacation)}
+                >
+                  딥러닝 기초 이론과 응용 방법론을 열두 번에 걸쳐 체계적으로 배웁니다.
+                </CalendarLane>
+              ) : null}
+              {momentum?.vacation ? (
+                <CalendarLane
+                  audience="Senior"
+                  activity={seniorMomentum}
+                  href={activity("momentum")}
+                  when={meetingTime(momentum?.vacation)}
+                >
+                  논문 내용 자체에 집중하는 심화 리뷰를 진행합니다.
+                </CalendarLane>
+              ) : null}
+              {juniormomentum?.vacation ? (
+                <CalendarLane
+                  audience="Junior"
+                  activity={juniorMomentum}
+                  href={activity("momentum")}
+                  when={meetingTime(juniormomentum?.vacation)}
+                >
+                  논문을 함께 읽고 돌아가며 리뷰를 발표합니다.
+                </CalendarLane>
+              ) : null}
               <CalendarLane
                 audience="Senior"
                 activity="Senior Project"
@@ -139,33 +150,41 @@ export function CurriculumSections() {
               >
                 팀 프로젝트 하나를 진행하고, 방학 마지막 {seminar}에서 결과를 발표합니다.
               </CalendarLane>
-              <CalendarLane
-                audience="All Members"
-                activity={seminar}
-                href={activity("seminar")}
-                when={meetingTime(MEETINGS.seminar)}
-              >
-                주니어와 시니어가 함께 모여 지식을 공유하고 한 주간의 활동을 점검합니다.
-              </CalendarLane>
+              {seminars?.vacation ? (
+                <CalendarLane
+                  audience="All Members"
+                  activity={seminar}
+                  href={activity("seminar")}
+                  when={meetingTime(seminars?.vacation)}
+                >
+                  주니어와 시니어가 함께 모여 지식을 공유하고 한 주간의 활동을 점검합니다.
+                </CalendarLane>
+              ) : null}
             </CalendarRow>
 
             <CalendarRow label="학기 중" title={`직급별 세션과 공통 ${seminar}`}>
-              <CalendarLane
-                audience="Junior"
-                activity={juniorMomentum}
-                href={activity("momentum")}
-                when={meetingTime(MEETINGS.juniorMomentum)}
-              >
-                방학에 이어 논문 리뷰를 계속합니다.
-              </CalendarLane>
-              <CalendarLane
-                audience="Senior"
-                activity={seniorMomentum}
-                href={activity("momentum")}
-                when={meetingTime(MEETINGS.seniorMomentum)}
-              >
-                {juniorMomentum}과 같은 시간에 따로 진행합니다.
-              </CalendarLane>
+              {juniormomentum?.term ? (
+                <CalendarLane
+                  audience="Junior"
+                  activity={juniorMomentum}
+                  href={activity("momentum")}
+                  when={meetingTime(juniormomentum?.term)}
+                >
+                  방학에 이어 논문 리뷰를 계속합니다.
+                </CalendarLane>
+              ) : null}
+              {momentum?.term ? (
+                <CalendarLane
+                  audience="Senior"
+                  activity={seniorMomentum}
+                  href={activity("momentum")}
+                  when={meetingTime(momentum?.term)}
+                >
+                  {termTogether
+                    ? `${juniorMomentum}과 같은 시간에 따로 진행합니다.`
+                    : "방학에 이어 심화 리뷰를 계속합니다."}
+                </CalendarLane>
+              ) : null}
               <CalendarLane
                 audience="Junior"
                 activity="Junior Project"
@@ -182,15 +201,17 @@ export function CurriculumSections() {
               >
                 시니어가 직접 발제한 주제로 팀을 꾸려 프로젝트 하나를 진행합니다.
               </CalendarLane>
-              <CalendarLane
-                audience="All Members"
-                activity={seminar}
-                href={activity("seminar")}
-                when={meetingTime(MEETINGS.seminar)}
-              >
-                전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 Junior
-                Project와 Senior Project의 결과를 발표합니다.
-              </CalendarLane>
+              {seminars?.term ? (
+                <CalendarLane
+                  audience="All Members"
+                  activity={seminar}
+                  href={activity("seminar")}
+                  when={meetingTime(seminars?.term)}
+                >
+                  전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 Junior
+                  Project와 Senior Project의 결과를 발표합니다.
+                </CalendarLane>
+              ) : null}
             </CalendarRow>
           </div>
         </div>

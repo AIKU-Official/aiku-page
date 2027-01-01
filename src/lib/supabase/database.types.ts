@@ -1623,18 +1623,24 @@ export type Database = {
       };
       session_kind_days: {
         Row: {
+          ends_at: string;
           in_vacation: boolean;
           kind: string;
+          starts_at: string;
           weekday: number;
         };
         Insert: {
+          ends_at: string;
           in_vacation: boolean;
           kind: string;
+          starts_at: string;
           weekday: number;
         };
         Update: {
+          ends_at?: string;
           in_vacation?: boolean;
           kind?: string;
+          starts_at?: string;
           weekday?: number;
         };
         Relationships: [
@@ -1650,6 +1656,7 @@ export type Database = {
       session_kinds: {
         Row: {
           aliases: string[];
+          asks: string[];
           code: string;
           has_talks: boolean;
           has_tracks: boolean;
@@ -1662,6 +1669,7 @@ export type Database = {
         };
         Insert: {
           aliases?: string[];
+          asks?: string[];
           code: string;
           has_talks?: boolean;
           has_tracks?: boolean;
@@ -1674,6 +1682,7 @@ export type Database = {
         };
         Update: {
           aliases?: string[];
+          asks?: string[];
           code?: string;
           has_talks?: boolean;
           has_tracks?: boolean;
@@ -1851,6 +1860,7 @@ export type Database = {
           department: string;
           done_at: string | null;
           generation_number: number;
+          grade: string;
           id: string;
           name: string;
           sort_order: number;
@@ -1859,6 +1869,7 @@ export type Database = {
           department?: string;
           done_at?: string | null;
           generation_number: number;
+          grade?: string;
           id?: string;
           name: string;
           sort_order?: number;
@@ -1867,6 +1878,7 @@ export type Database = {
           department?: string;
           done_at?: string | null;
           generation_number?: number;
+          grade?: string;
           id?: string;
           name?: string;
           sort_order?: number;
