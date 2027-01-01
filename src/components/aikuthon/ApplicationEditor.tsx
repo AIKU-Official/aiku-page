@@ -15,6 +15,7 @@ import {
   type StoredApplication,
   withdrawStep,
 } from "@/lib/aikuthons/juniorthon";
+import type { Reveal } from "@/lib/aikuthons/reveal";
 
 /**
  * A 주니어's own application to a JUNIORTHON: the four questions, new or as they answered
@@ -24,12 +25,15 @@ import {
 export function ApplicationEditor({
   event,
   mine,
+  teamsReveal,
   onSaved,
   onClose,
 }: {
   event: { id: string; name: string };
   /** What they answered before; null for a new application. */
   mine: StoredApplication | null;
+  /** When the teams become public. */
+  teamsReveal: Reveal;
   /** Says what the application now is (null when taken back). */
   onSaved: (application: StoredApplication | null) => void;
   onClose: () => void;
@@ -72,8 +76,8 @@ export function ApplicationEditor({
         {(now) => (
           <>
             <p className="text-small text-muted">
-              답변은 팀별 실력을 균등하게 구성하는 데에만 사용되며 공개되지 않습니다. 팀은 대회 당일
-              공개됩니다.
+              답변은 팀별 실력을 균등하게 구성하는 데에만 사용되며 공개되지 않습니다.
+              {teamsReveal === "contest_day" ? " 팀은 대회 당일 공개됩니다." : null}
             </p>
             <FieldPair>
               {QUESTION_NAMES.map((question) => (

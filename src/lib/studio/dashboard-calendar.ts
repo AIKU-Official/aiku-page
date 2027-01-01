@@ -85,6 +85,26 @@ export function calendarDays(events: StudioEvent[], today: string): TimelineDay[
   return timelineDays(first, weeks * 7);
 }
 
+/**
+ * Which line of its lane each entry stands on, from 0, so that none covers another: the first
+ * line that is free on its days. A lane is one line but where entries share a day.
+ */
+export function stackedLines(events: readonly StudioEvent[]): {
+  lineOf: ReadonlyMap<string, number>;
+  lines: number;
+} {
+  const lineOf = new Map<string, number>();
+  // The last day taken on each line.
+  const taken: string[] = [];
+  for (const event of events.toSorted((a, b) => a.date.localeCompare(b.date))) {
+    const free = taken.findIndex((day) => day < event.date);
+    const line = free < 0 ? taken.length : free;
+    taken[line] = event.until ?? event.date;
+    lineOf.set(event.id, line);
+  }
+  return { lineOf, lines: Math.max(1, taken.length) };
+}
+
 /** Which of the days a date is, from 0; -1 for one outside them. */
 export const dayIndex = (days: TimelineDay[], iso: string) =>
   days.findIndex((day) => day.iso === iso);

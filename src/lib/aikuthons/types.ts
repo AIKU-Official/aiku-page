@@ -2,6 +2,8 @@ import type { AikuthonFormat, AikuthonKind } from "@/lib/aikuthons/kinds";
 import { type NamedPerson } from "@/lib/members/types";
 import type { Rank } from "@/lib/ranks";
 
+import type { Reveal } from "./reveal";
+
 /** One AIKUTHON, or a joint datathon held with another society. */
 export type Aikuthon = {
   id: string;
@@ -37,6 +39,8 @@ export type Aikuthon = {
    * then those are empty for everyone, and only those who keep the page see them, in its editor.
    */
   taskRevealed: boolean;
+  /** When it becomes public: by itself on the day, or as it was set by hand. */
+  taskReveal: Reveal;
   awards: AikuthonAward[];
   /** The people who ran it, in their stored order; empty when not recorded. */
   organizers: NamedPerson[];
@@ -52,8 +56,8 @@ export type Aikuthon = {
  */
 export type AikuthonSchedule = {
   announcedFrom: string | null;
-  applyOpensOn: string | null;
-  applyClosesOn: string | null;
+  applyStartDay: string | null;
+  applyCloseDay: string | null;
   applyUrl: string | null;
   announcedUntil: string | null;
 };

@@ -11,6 +11,7 @@ import {
   type StoredApplication,
   type TeamsAnswer,
 } from "@/lib/aikuthons/juniorthon";
+import { type Reveal, toReveal } from "@/lib/aikuthons/reveal";
 import type { Aikuthon } from "@/lib/aikuthons/types";
 import { loginHref } from "@/lib/auth/return-to";
 import { useMemberAccount } from "@/lib/auth/member";
@@ -23,31 +24,40 @@ const ApplicationEditor = dynamic(() =>
 
 /**
  * The application button of a JUNIORTHON that takes applications on the site, while they
- * are open: for a visitor, to sign in and come back; for a 주니어, the form, or once they
- * have applied, 신청 수정, which opens their answers to change or take back. Nothing for
- * any other member, whom it is not for (the database refuses them too).
+ * are open: for a visitor, to sign in and come back; for a 주니어 by the grade of the day of
+ * the contest, which the database says (may_apply), the form, or once they have applied,
+ * 신청 수정, which opens their answers to change or take back. Nothing for any other member.
  */
 export function JuniorthonApply({ event }: { event: Aikuthon }) {
   const account = useMemberAccount();
   const path = usePathname();
   const member = account?.member ?? null;
   const memberId = member?.id ?? null;
-  // undefined while it is not known whether they applied.
-  const [mine, setMine] = useState<{ of: string; application: StoredApplication | null }>();
+  const insider = member?.insider ?? false;
+  // undefined until it is known that they may apply, and whether they did.
+  const [mine, setMine] = useState<{
+    of: string;
+    application: StoredApplication | null;
+    teamsReveal: Reveal;
+  }>();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!memberId || member?.grade !== "junior") return;
+    if (!memberId || !insider) return;
     let cancelled = false;
     void runOp<TeamsAnswer>("aikuthons.teams", { aikuthon: event.id }).then((answer) => {
-      if (!cancelled && answer.ok) {
-        setMine({ of: memberId, application: ownApplication(answer.data, memberId) });
+      if (!cancelled && answer.ok && answer.data.may_apply) {
+        setMine({
+          of: memberId,
+          application: ownApplication(answer.data, memberId),
+          teamsReveal: toReveal(answer.data.teams_reveal),
+        });
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [memberId, member?.grade, event.id]);
+  }, [memberId, insider, event.id]);
 
   if (account === undefined) return null;
   if (!member) {
@@ -62,8 +72,8 @@ export function JuniorthonApply({ event }: { event: Aikuthon }) {
       </ButtonLink>
     );
   }
-  if (member.grade !== "junior") return null;
-  const known = mine?.of === memberId ? mine.application : undefined;
+  if (mine?.of !== memberId) return null;
+  const known = mine.application;
   return (
     <>
       <Button
@@ -71,17 +81,17 @@ export function JuniorthonApply({ event }: { event: Aikuthon }) {
         variant={known ? "secondary" : "dark"}
         fullWidthOnMobile={false}
         className="shrink-0"
-        disabled={known === undefined}
         onClick={() => setOpen(true)}
       >
         {known ? "신청 수정" : "참가 신청"}
       </Button>
-      {open && known !== undefined ? (
+      {open ? (
         <ApplicationEditor
           event={{ id: event.id, name: event.name }}
           mine={known}
+          teamsReveal={mine.teamsReveal}
           onSaved={(application) => {
-            setMine({ of: memberId!, application });
+            setMine({ ...mine, application });
             setOpen(false);
           }}
           onClose={() => setOpen(false)}

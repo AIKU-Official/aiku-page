@@ -13,8 +13,8 @@ import {
 
 const empty = {
   announcedFrom: null,
-  applyOpensOn: null,
-  applyClosesOn: null,
+  applyStartDay: null,
+  applyCloseDay: null,
   applyUrl: null,
   announcedUntil: null,
 };
@@ -25,8 +25,8 @@ const contest = {
   datePrecision: "day" as const,
   schedule: {
     ...empty,
-    applyOpensOn: "2027-02-02",
-    applyClosesOn: "2027-02-15",
+    applyStartDay: "2027-02-02",
+    applyCloseDay: "2027-02-15",
     applyUrl: "https://example.com/apply",
   },
 };
@@ -81,7 +81,7 @@ describe("aikuthonPhase", () => {
   it("keeps applications that close on the day open until the contest begins", () => {
     const sameDay = {
       ...contest,
-      schedule: { ...contest.schedule, applyClosesOn: "2027-02-26" },
+      schedule: { ...contest.schedule, applyCloseDay: "2027-02-26" },
     };
     expect(aikuthonPhase(sameDay, kst("2027-02-25", "23:00:00"))).toBe("applying");
     expect(aikuthonPhase(sameDay, kst("2027-02-26"))).toBe("live");

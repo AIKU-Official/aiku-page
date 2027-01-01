@@ -32,10 +32,10 @@ const stored: StoredAikuthon = {
   task_description: "",
   metric: "Macro F1",
   competition_url: null,
-  task_revealed: true,
+  task_reveal: "now",
   announced_from: null,
-  apply_opens_on: null,
-  apply_closes_on: null,
+  apply_start_day: null,
+  apply_close_day: null,
   apply_url: null,
   announced_until: null,
   tags: ["CV"],
@@ -79,8 +79,8 @@ describe("an AIKUTHON being edited", () => {
   it("sends the applications as entered, and empties them for a contest known by its month", () => {
     const form = {
       ...before,
-      applyOpens: "2026-04-20",
-      applyCloses: "2026-04-28",
+      applyStartDay: "2026-04-20",
+      applyCloseDay: "2026-04-28",
       applyUrl: " https://forms.gle/x ",
     };
     expect(updateAikuthon("a", before, form)).toEqual([
@@ -88,36 +88,36 @@ describe("an AIKUTHON being edited", () => {
         name: "aikuthons.update",
         args: {
           aikuthon: "a",
-          apply_opens_on: "2026-04-20",
-          apply_closes_on: "2026-04-28",
+          apply_start_day: "2026-04-20",
+          apply_close_day: "2026-04-28",
           apply_url: "https://forms.gle/x",
         },
       },
     ]);
     const scheduled = aikuthonForm({
       ...stored,
-      apply_opens_on: "2026-04-20",
-      apply_closes_on: "2026-04-28",
+      apply_start_day: "2026-04-20",
+      apply_close_day: "2026-04-28",
     });
     expect(updateAikuthon("a", scheduled, { ...scheduled, monthOnly: true })[0].args).toMatchObject(
-      { date_precision: "month", apply_opens_on: "", apply_closes_on: "" },
+      { date_precision: "month", apply_start_day: "", apply_close_day: "" },
     );
   });
 
-  it("reveals or hides the task as its own step, and a new one starts hidden", () => {
+  it("says when the task is public as its own step, and a new one is public from the day", () => {
     expect(revealAikuthon("a", before, before)).toEqual([]);
-    expect(revealAikuthon("a", { ...before, revealed: false }, before)).toEqual([
-      { name: "aikuthons.reveal", args: { aikuthon: "a" } },
+    expect(revealAikuthon("a", { ...before, reveal: "contest_day" }, before)).toEqual([
+      { name: "aikuthons.reveal", args: { aikuthon: "a", when: "now" } },
     ]);
-    expect(revealAikuthon("a", before, { ...before, revealed: false })).toEqual([
-      { name: "aikuthons.reveal", args: { aikuthon: "a", hide: true } },
+    expect(revealAikuthon("a", before, { ...before, reveal: "never" })).toEqual([
+      { name: "aikuthons.reveal", args: { aikuthon: "a", when: "never" } },
     ]);
-    expect(newAikuthon("2027-05-01").revealed).toBe(false);
-    expect(aikuthonForm({ ...stored, task_revealed: false }).revealed).toBe(false);
+    expect(newAikuthon("2027-05-01").reveal).toBe("contest_day");
+    expect(aikuthonForm({ ...stored, task_reveal: "never" }).reveal).toBe("never");
   });
 
   it("asks for both application days, and for them before a link", () => {
-    expect(aikuthonProblem({ ...before, applyOpens: "2026-04-20" })).toBe(
+    expect(aikuthonProblem({ ...before, applyStartDay: "2026-04-20" })).toBe(
       "참가 신청 시작일과 마감일을 함께 선택해 주세요.",
     );
     expect(aikuthonProblem({ ...before, applyUrl: "https://forms.gle/x" })).toBe(
@@ -169,7 +169,7 @@ describe("an AIKUTHON being edited", () => {
   it("says which records are deleted with it", () => {
     expect(goesWithAikuthon(stored)).toMatch(/^수상 1팀, 운영진 1명의 기록도/);
     const teams = [{ key: "team-1", people: [] }];
-    expect(goesWithAikuthon(stored, { applications: [], teams, revealed: false })).toMatch(
+    expect(goesWithAikuthon(stored, { applications: [], teams, reveal: "contest_day" })).toMatch(
       / 팀 1개도 함께 삭제됩니다\.$/,
     );
     expect(goesWithAikuthon({ ...stored, awards: [], organizers: [] })).toBe(

@@ -21,7 +21,8 @@ export type StudioEvent = {
   kind: SessionKind;
   /** The kind's name: "Seminar", "OT", "JUNIORTHON". */
   kindLabel: string;
-  /** The program the kind belongs to (activity_programs.code), or null for the university's dates and notices. */
+  /** The program the kind belongs to (activity_programs.code), or null for the university's dates and
+   * notices; applications to an AIKUTHON are a notice of the program aikuthon. */
   program: string | null;
   /**
    * The season it belongs to: a program session's run season ("26-2" for a

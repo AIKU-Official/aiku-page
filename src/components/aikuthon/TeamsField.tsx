@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { PeopleInput } from "@/components/edit/PeopleInput";
 import { Button } from "@/components/ui/Button";
-import { CheckboxField } from "@/components/ui/fields";
 import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
 import { SidewaysScroll } from "@/components/ui/SidewaysScroll";
@@ -20,19 +19,26 @@ import {
 } from "@/lib/aikuthons/juniorthon";
 import { runOp } from "@/lib/ops/client";
 
+import { RevealField } from "./RevealField";
+
 /**
  * A JUNIORTHON's applicants and teams, in its editor: who applied with their answers, the
- * strongest first; a draft made of them (two to a team, one of three when odd, skill shared
- * out evenly), which then can be changed member by member; and whether the teams are
- * revealed. Nothing is kept until the editor is saved.
+ * strongest first; a draft made of them (teams of the contest's size, skill shared out
+ * evenly), which then can be changed member by member; and when the teams are public. Nothing is kept until the editor is saved.
  */
 export function TeamsField({
   aikuthon,
   draft,
+  size,
+  sizeSaved,
   onChange,
 }: {
   aikuthon: string;
   draft: JuniorthonDraft;
+  /** How many a team has, in words; null while the contest does not say. */
+  size: string | null;
+  /** Whether that is what is stored: the draft is made from what is stored. */
+  sizeSaved: boolean;
   onChange: (draft: JuniorthonDraft) => void;
 }) {
   const [drafting, setDrafting] = useState(false);
@@ -105,7 +111,7 @@ export function TeamsField({
           variant="secondary"
           size="sm"
           fullWidthOnMobile={false}
-          disabled={drafting || draft.applications.length < 2}
+          disabled={drafting || !sizeSaved || draft.applications.length < 2}
           onClick={makeDraft}
         >
           {drafting ? "구성 중…" : draft.teams.length ? "초안 재생성" : "초안 생성"}
@@ -160,8 +166,15 @@ export function TeamsField({
         </ol>
       ) : (
         <p className="text-small text-muted">
-          초안은 신청자를 2인 1팀으로 묶어 팀별 실력이 균등하도록 구성하며, 인원이 홀수이면 한 팀은
-          3인입니다.
+          {size
+            ? `초안은 대회의 팀 인원(${size})에 맞추어 팀별 실력이 균등하도록 구성합니다.`
+            : "초안은 신청자를 2인 1팀으로 묶어 팀별 실력이 균등하도록 구성합니다. 팀 인원을 지정하면 그에 맞추어 구성합니다."}{" "}
+          나누어떨어지지 않으면 일부 팀의 인원이 많아집니다.
+        </p>
+      )}
+      {sizeSaved ? null : (
+        <p className="text-small text-muted">
+          팀 인원을 변경했습니다. 저장한 후 초안을 생성할 수 있습니다.
         </p>
       )}
       {draft.teams.length && left.length ? (
@@ -169,10 +182,10 @@ export function TeamsField({
           팀에 배정되지 않은 신청자: {left.map((application) => application.name).join(", ")}
         </p>
       ) : null}
-      <CheckboxField
-        label="팀 공개 (해제 시 관리 권한자에게만 표시)"
-        checked={draft.revealed}
-        onChange={(change) => onChange({ ...draft, revealed: change.target.checked })}
+      <RevealField
+        label="팀 공개"
+        value={draft.reveal}
+        onChange={(reveal) => onChange({ ...draft, reveal })}
       />
     </section>
   );

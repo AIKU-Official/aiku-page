@@ -2,6 +2,8 @@ import { type Person, storedPerson } from "@/lib/members/people";
 import type { Step } from "@/lib/ops/steps";
 import { objectParticle, subjectParticle } from "@/lib/ui/korean";
 
+import { type Reveal, toReveal } from "./reveal";
+
 // A JUNIORTHON's applications and teams: the four questions a 주니어 answers on the site
 // (aikuthons.apply), and the teams those who keep the page make of them in its editor
 // (aikuthons.teams_set, revealed with aikuthons.reveal). The answers are stored as the
@@ -74,10 +76,14 @@ export type StoredTeam = { number: number; members: { name: string; member_id: s
  */
 export type TeamsAnswer = {
   aikuthon: { id: string; name: string };
+  /** Whether the one who asks is a 주니어 on the day of the contest, and so may apply. */
+  may_apply: boolean;
   count?: number;
   applications?: StoredApplication[];
   mine?: StoredApplication | null;
   teams: StoredTeam[];
+  /** When they become public, and whether they are. */
+  teams_reveal: string;
   teams_revealed: boolean;
 };
 
@@ -139,8 +145,8 @@ export type JuniorthonDraft = {
   /** Read only: who applied, the strongest first. */
   applications: StoredApplication[];
   teams: TeamDraft[];
-  /** Whether everyone sees the teams. */
-  revealed: boolean;
+  /** When everyone sees the teams. */
+  reveal: Reveal;
 };
 
 export const teamDrafts = (teams: readonly StoredTeam[]): TeamDraft[] =>
@@ -152,7 +158,7 @@ export const teamDrafts = (teams: readonly StoredTeam[]): TeamDraft[] =>
 export const juniorthonDraft = (answer: TeamsAnswer): JuniorthonDraft => ({
   applications: answer.applications ?? [],
   teams: teamDrafts(answer.teams),
-  revealed: answer.teams_revealed,
+  reveal: toReveal(answer.teams_reveal),
 });
 
 /** The teams as aikuthons.teams_set takes them, the empty ones left out. */
@@ -167,7 +173,7 @@ export function unplaced(draft: JuniorthonDraft): StoredApplication[] {
   return draft.applications.filter((application) => !placed.has(application.member_id));
 }
 
-/** What keeps the teams from being saved: someone on two of them, or revealing none. */
+/** What keeps the teams from being saved: someone on two of them, or revealing none at once. */
 export function teamsProblem(draft: JuniorthonDraft | null): string | null {
   if (!draft) return null;
   const seen = new Set<string>();
@@ -176,15 +182,15 @@ export function teamsProblem(draft: JuniorthonDraft | null): string | null {
       return `${person.name}${subjectParticle(person.name)} 두 팀 이상에 들어 있습니다.`;
     seen.add(person.ref);
   }
-  if (draft.revealed && teamRefs(draft.teams).length === 0) {
+  if (draft.reveal === "now" && teamRefs(draft.teams).length === 0) {
     return "공개할 팀이 없습니다. 팀을 구성한 후 공개해 주세요.";
   }
   return null;
 }
 
 /**
- * The teams, when they changed, then whether they are revealed: in that order, since only
- * teams that are kept can be revealed.
+ * The teams, when they changed, then when they are public: in that order, since only
+ * teams that are kept can be revealed at once.
  */
 export function teamSteps(
   aikuthon: string,
@@ -197,17 +203,22 @@ export function teamSteps(
   const same = JSON.stringify(now) === JSON.stringify(then);
   return [
     ...(same ? [] : [{ name: "aikuthons.teams_set" as const, args: { aikuthon, teams: now } }]),
-    ...(form.revealed === before.revealed
+    ...(form.reveal === before.reveal
       ? []
       : [
           {
             name: "aikuthons.reveal" as const,
-            args: form.revealed
-              ? { aikuthon, part: "teams" }
-              : { aikuthon, part: "teams", hide: true },
+            args: { aikuthon, part: "teams", when: form.reveal },
           },
         ]),
   ];
+}
+
+/** "3~4명", "2명", "3명 이상", "4명 이하": the size of a contest's teams, or null when it is not set. */
+export function teamSizePhrase({ min, max }: { min: string; max: string }): string | null {
+  if (min && max) return min === max ? `${min}명` : `${min}~${max}명`;
+  if (min) return `${min}명 이상`;
+  return max ? `${max}명 이하` : null;
 }
 
 /** The draft the applications make, as aikuthons.teams_set's dry run answers it. */

@@ -32,7 +32,7 @@ export function announcementDays(event: Scheduled): { from: string; until: strin
   const { schedule } = event;
   return {
     from:
-      schedule.announcedFrom ?? addDays(schedule.applyOpensOn ?? event.startsOn, -ANNOUNCED_DAYS),
+      schedule.announcedFrom ?? addDays(schedule.applyStartDay ?? event.startsOn, -ANNOUNCED_DAYS),
     until: schedule.announcedUntil ?? addDays(lastDay(event), ANNOUNCED_DAYS),
   };
 }
@@ -50,10 +50,10 @@ function steps(event: Scheduled): { at: number; phase: AikuthonPhase }[] {
     { at: koreanMidnight(days.from), phase: "announced" },
   ];
   const starts = koreanMidnight(event.startsOn);
-  if (schedule.applyOpensOn && schedule.applyClosesOn) {
-    list.push({ at: koreanMidnight(schedule.applyOpensOn), phase: "applying" });
+  if (schedule.applyStartDay && schedule.applyCloseDay) {
+    list.push({ at: koreanMidnight(schedule.applyStartDay), phase: "applying" });
     // Applications that close on the day itself run until the contest begins.
-    const closed = koreanMidnight(schedule.applyClosesOn) + DAY_MS;
+    const closed = koreanMidnight(schedule.applyCloseDay) + DAY_MS;
     if (closed < starts) list.push({ at: closed, phase: "ready" });
   }
   list.push({ at: starts, phase: "live" });
@@ -88,9 +88,9 @@ export function aikuthonCountdown(
   const { schedule } = event;
   switch (phase) {
     case "announced":
-      return daysUntil(schedule.applyOpensOn ?? event.startsOn, now);
+      return daysUntil(schedule.applyStartDay ?? event.startsOn, now);
     case "applying":
-      return schedule.applyClosesOn ? daysUntil(schedule.applyClosesOn, now) : null;
+      return schedule.applyCloseDay ? daysUntil(schedule.applyCloseDay, now) : null;
     case "ready":
       return daysUntil(event.startsOn, now);
     case "live":
@@ -137,9 +137,9 @@ export function contestDaysPhrase(event: Pick<Aikuthon, "startsOn" | "endsOn">):
 
 /** "2월 2일 (월)부터 2월 15일 (일) 23:59까지", or null without application days. */
 export function applyPeriodPhrase(event: Scheduled): string | null {
-  const { applyOpensOn, applyClosesOn } = event.schedule;
-  if (!applyOpensOn || !applyClosesOn) return null;
-  return `${formatDay(applyOpensOn)}부터 ${formatDay(applyClosesOn)} 23:59까지`;
+  const { applyStartDay, applyCloseDay } = event.schedule;
+  if (!applyStartDay || !applyCloseDay) return null;
+  return `${formatDay(applyStartDay)}부터 ${formatDay(applyCloseDay)} 23:59까지`;
 }
 
 /** What the badge calls each phase. */
@@ -160,7 +160,7 @@ export function stageCountdown(
   if (count === null) return null;
   switch (phase) {
     case "announced":
-      if (event.schedule.applyOpensOn) return count <= 1 ? "내일 신청 시작" : `신청 ${count}일 전`;
+      if (event.schedule.applyStartDay) return count <= 1 ? "내일 신청 시작" : `신청 ${count}일 전`;
       return count <= 1 ? "내일 시작" : `D-${count}`;
     case "applying":
       return count === 0 ? "오늘 마감" : `마감 ${count}일 전`;

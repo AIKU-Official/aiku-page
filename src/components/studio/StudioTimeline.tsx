@@ -14,6 +14,7 @@ import {
   eventDays,
   eventHref,
   lanesFor,
+  stackedLines,
 } from "@/lib/studio/dashboard-calendar";
 import type { SeasonDays } from "@/lib/seasons/types";
 import { programOfKind, type ProgramSlug } from "@/lib/studio/programs";
@@ -28,13 +29,17 @@ import { SeasonTicker } from "./SeasonTicker";
 import { TimelineDays } from "./TimelineDays";
 import { useTimelineView } from "./use-timeline-view";
 
+/** In px: the room above and below a lane's entries, and between two of its lines. */
+const LANE_PADDING = 10;
+const LINE_GAP = 6;
+
 /** What the days pass under beside the lane names. */
 const FADE =
   "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-10 after:bg-linear-to-r after:from-surface after:to-transparent";
 
 /**
  * The current season and the months ahead as one scrolling timeline: days across (past days greyed,
- * today marked), one lane per program, each entry a bar over its days. It
+ * today marked), one lane per program, each entry a bar over its days, on a line of its own where they share a day. It
  * opens with today first, right beside the lane names, and 오늘 comes back there; the lane names stay put while the days scroll
  * under a fade. Hovering an entry shows it beside the cursor; clicking a
  * session opens it on its program's page. Those who may edit the calendar add an
@@ -61,10 +66,21 @@ export function StudioTimeline({
   // Program sessions are edited on their own page, which their entry leads to.
   const editable = (event: StudioEvent) =>
     edits && event.session && programOfKind(event.kind) === null;
-  const lanes = useMemo(() => lanesFor(programs, events), [programs, events]);
+  const lanes = useMemo(
+    () =>
+      lanesFor(programs, events).map((lane) => {
+        const held = events.filter((event) => lane.holds(event));
+        return { ...lane, events: held, ...stackedLines(held) };
+      }),
+    [programs, events],
+  );
   // One array, so the season ticker's scroll listener is not re-attached on every hover.
   const days = useMemo(() => calendarDays(events, today), [events, today]);
   const { scroller, size, showToday, scrollWeeks } = useTimelineView(dayIndex(days, today));
+
+  // A lane is as tall as its lines: each further one adds a bar and the gap between two.
+  const step = size.row - LANE_PADDING * 2 + LINE_GAP;
+  const laneHeight = (lines: number) => size.row + (lines - 1) * step;
 
   const { point, follow, hide } = useCursorPoint();
   const [hovered, setHovered] = useState<StudioEvent | null>(null);
@@ -105,7 +121,7 @@ export function StudioTimeline({
           className="relative grid w-max"
           style={{
             gridTemplateColumns: `minmax(${size.label}px, max-content) repeat(${days.length}, ${size.day}px)`,
-            gridTemplateRows: `auto repeat(${lanes.length}, ${size.row}px)`,
+            gridTemplateRows: `auto ${lanes.map((lane) => `${laneHeight(lane.lines)}px`).join(" ")}`,
           }}
         >
           <TimelineDays days={days} events={events} today={today} lanes={lanes.length} />
@@ -140,9 +156,9 @@ export function StudioTimeline({
           ))}
 
           {lanes.map((lane, row) =>
-            events
-              .filter((event) => lane.holds(event))
-              .map((event) => (
+            lane.events.map((event) => {
+              const line = lane.lineOf.get(event.id) ?? 0;
+              return (
                 <EventPill
                   key={event.id}
                   label={event.title}
@@ -154,12 +170,15 @@ export function StudioTimeline({
                   style={{
                     gridRow: row + 2,
                     gridColumn: `${dayIndex(days, event.date) + 2} / ${dayIndex(days, event.until ?? event.date) + 3}`,
+                    marginTop: LANE_PADDING + line * step,
+                    marginBottom: LANE_PADDING + (lane.lines - 1 - line) * step,
                   }}
                   onMouseEnter={showTip(event)}
                   onMouseMove={follow}
                   onMouseLeave={hideTip}
                 />
-              )),
+              );
+            }),
           )}
         </div>
       </div>

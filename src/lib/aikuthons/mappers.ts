@@ -4,6 +4,7 @@ import { isRank, type Rank } from "@/lib/ranks";
 import type { Tables } from "@/lib/supabase/database.types";
 import { type TagLinkRow, tagNames } from "@/lib/tags/names";
 
+import { toReveal } from "./reveal";
 import { type Aikuthon, type AikuthonPartnerRole } from "./types";
 
 type AikuthonRow = Omit<
@@ -16,7 +17,7 @@ type AikuthonRow = Omit<
   | "task_description"
   | "metric"
   | "competition_url"
-  | "teams_revealed_at"
+  | "teams_reveal"
 > & {
   aikuthon_tags: TagLinkRow[];
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
@@ -82,6 +83,7 @@ export const mapAikuthon = (
   tags: task ? tagNames(row.aikuthon_tags) : [],
   competitionUrl: task?.competition_url ?? null,
   taskRevealed: task !== null,
+  taskReveal: toReveal(row.task_reveal),
   awards: [...row.aikuthon_awards]
     .filter((award) => isRank(award.rank))
     .sort((a, b) => a.rank - b.rank || a.sort_order - b.sort_order)
@@ -104,8 +106,8 @@ export const mapAikuthon = (
     .filter((team) => team.people.length > 0),
   schedule: {
     announcedFrom: row.announced_from,
-    applyOpensOn: row.apply_opens_on,
-    applyClosesOn: row.apply_closes_on,
+    applyStartDay: row.apply_start_day,
+    applyCloseDay: row.apply_close_day,
     applyUrl: row.apply_url,
     announcedUntil: row.announced_until,
   },

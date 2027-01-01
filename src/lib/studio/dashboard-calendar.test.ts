@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { calendarDays, eventDays, eventHref, holidaysOf, lanesFor } from "./dashboard-calendar";
+import {
+  calendarDays,
+  eventDays,
+  eventHref,
+  holidaysOf,
+  lanesFor,
+  stackedLines,
+} from "./dashboard-calendar";
 import type { StudioEvent } from "./types";
 
 const event = (change: Partial<StudioEvent>): StudioEvent => ({
@@ -43,6 +50,25 @@ describe("the Dashboard's calendar", () => {
     expect(events.map((row) => lanes.filter((lane) => lane.holds(row)).length)).toEqual([
       1, 1, 1, 1,
     ]);
+  });
+
+  it("puts entries that share a day on lines of their own, and the rest on one", () => {
+    const notice = (id: string, date: string, until: string | null = null) =>
+      event({ id, kind: "notice", program: null, date, until });
+    const stacked = stackedLines([
+      notice("applications", "2026-12-30", "2027-01-05"),
+      notice("papers", "2027-01-04"),
+      notice("last day", "2027-01-05"),
+      notice("interviews", "2027-01-06"),
+    ]);
+    expect([...stacked.lineOf]).toEqual([
+      ["applications", 0],
+      ["papers", 1],
+      ["last day", 1],
+      ["interviews", 0],
+    ]);
+    expect(stacked.lines).toBe(2);
+    expect(stackedLines([]).lines).toBe(1);
   });
 
   it("runs over whole weeks, from the first entry to four months ahead or the last entry", () => {

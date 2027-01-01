@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(33);
+select plan(46);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its 회장 is in office and its
@@ -47,8 +47,8 @@ set local role aiku_agent;
 select ok(ops.aikuthons_add('00000000-0000-4000-8000-0000000000c1', jsonb_build_object(
     'kind', 'juniorthon', 'edition', 96, 'name', '테스트 JUNIORTHON',
     'starts_on', (now() at time zone 'Asia/Seoul')::date + 10,
-    'apply_opens_on', (now() at time zone 'Asia/Seoul')::date - 1,
-    'apply_closes_on', (now() at time zone 'Asia/Seoul')::date + 5)) ? 'aikuthon',
+    'apply_start_day', (now() at time zone 'Asia/Seoul')::date - 1,
+    'apply_close_day', (now() at time zone 'Asia/Seoul')::date + 5)) ? 'aikuthon',
   'a JUNIORTHON taking applications on the site is added');
 select ok(ops.aikuthons_add('00000000-0000-4000-8000-0000000000c1', jsonb_build_object(
     'edition', 95, 'starts_on', (now() at time zone 'Asia/Seoul')::date + 10)) ? 'aikuthon',
@@ -56,6 +56,13 @@ select ok(ops.aikuthons_add('00000000-0000-4000-8000-0000000000c1', jsonb_build_
 
 -- ---------------------------------------------------------------------------
 -- Applying.
+
+select is(ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c2', '{"aikuthon":"96"}') -> 'may_apply', 'true'::jsonb,
+  'a 주니어 on the day may apply');
+select is(ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c7', '{"aikuthon":"96"}') -> 'may_apply', 'false'::jsonb,
+  'a 시니어 may not');
+select is(ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96"}') -> 'may_apply', 'true'::jsonb,
+  'those who keep the page are told too');
 
 select throws_ok($$ select ops.aikuthons_apply('00000000-0000-4000-8000-0000000000c2',
                     '{"aikuthon":"95","school_year":1,"major":"ai","study":"none","contests":"none"}') $$,
@@ -134,6 +141,26 @@ select ok((select max(s) - min(s) from (
 select is(ops.aikuthons_teams_set('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","draft":true}') -> 'teams',
   current_setting('test.draft')::jsonb, 'the same applications give the same draft');
 
+-- The contest's own team size.
+create function pg_temp.sizes(p_teams jsonb) returns bigint[] language sql as $$
+  select array_agg(n order by n) from (
+    select jsonb_array_length(t -> 'members')::bigint as n from jsonb_array_elements(p_teams) t) x
+$$;
+savepoint sized;
+select ok(ops.aikuthons_update('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","team_size_max":3}') ? 'aikuthon',
+  'a contest of at most three to a team');
+select is(pg_temp.sizes(ops.aikuthons_teams_set('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","draft":true}') -> 'teams'),
+  array[2, 3]::bigint[], 'has as few teams as hold everyone');
+select ok(ops.aikuthons_update('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","team_size_min":5,"team_size_max":5}') ? 'aikuthon',
+  'a contest of five to a team');
+select is(pg_temp.sizes(ops.aikuthons_teams_set('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","draft":true}') -> 'teams'),
+  array[5]::bigint[], 'puts its five applicants in one');
+select ok((select bool_or(w like '%팀 인원(5명)과 다른 팀%1팀 2명, 2팀 3명%')
+           from jsonb_array_elements_text(ops.aikuthons_teams_set('00000000-0000-4000-8000-0000000000c1',
+             '{"aikuthon":"96","teams":[["테스트주니어가","테스트주니어나"],["테스트주니어다","테스트주니어라","테스트주니어마"]]}') -> 'warnings') w),
+  'teams outside the contest''s size are warned of');
+rollback to savepoint sized;
+
 -- ---------------------------------------------------------------------------
 -- Teams by hand.
 
@@ -155,6 +182,20 @@ select is(ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c3', '{"aikutho
   '[]'::jsonb, 'a member does not see the teams before they are revealed');
 select throws_ok($$ select ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"95","part":"teams"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a contest without teams has none to reveal');
+select throws_ok($$ select ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","when":"later"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'a moment outside the three is refused');
+savepoint today;
+select ok(ops.aikuthons_update('00000000-0000-4000-8000-0000000000c1', jsonb_build_object('aikuthon', '96',
+            'starts_on', (now() at time zone 'Asia/Seoul')::date, 'apply_close_day', (now() at time zone 'Asia/Seoul')::date)) ? 'aikuthon',
+  'on the day of the contest');
+select is((select jsonb_build_array(a -> 'teams_revealed', jsonb_array_length(a -> 'teams'))
+           from ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c3', '{"aikuthon":"96"}') a),
+  '[true, 2]'::jsonb, 'every member sees the teams without anybody revealing them');
+select is((ops.aikuthons_list('00000000-0000-4000-8000-0000000000c3', '{"aikuthon":"96"}') -> 'aikuthons' -> 0 ->> 'task_revealed')::boolean,
+  true, 'and the task');
+select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","when":"never"}')
+           -> 'aikuthon' ->> 'task_revealed')::boolean, false, 'unless it is kept back');
+rollback to savepoint today;
 select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000c1', '{"aikuthon":"96","part":"teams"}')
            ->> 'teams_revealed')::boolean, true, 'aikuthons.reveal with part teams reveals them');
 select is(jsonb_array_length(ops.aikuthons_teams('00000000-0000-4000-8000-0000000000c3', '{"aikuthon":"96"}') -> 'teams'),

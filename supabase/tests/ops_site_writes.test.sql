@@ -321,8 +321,8 @@ select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
   '{"edition": 99, "kind": "edition", "format": "hackathon", "name": "제99회 AIKUTHON", "season": "98-1",
     "starts_on": "2098-05-16", "date_precision": "day", "ends_on": null, "venue": "", "mode": "online",
     "overnight": null, "team_size_min": null, "team_size_max": null, "platform": "", "task_title": "",
-    "metric": "", "competition_url": null, "announced_from": null, "apply_opens_on": null,
-    "apply_closes_on": null, "apply_url": null, "announced_until": null, "task_revealed": false,
+    "metric": "", "competition_url": null, "announced_from": null, "apply_start_day": null,
+    "apply_close_day": null, "apply_url": null, "announced_until": null, "task_reveal": "contest_day", "task_revealed": false,
     "tags": ["테스트태그A", "테스트태그B"],
     "tracks": ["테스트트랙1", "테스트트랙2"], "co_hosts": ["테스트학회"], "supervisors": [],
     "sponsors": ["테스트후원"]}'::jsonb,
@@ -365,21 +365,21 @@ select is(jsonb_array_length(ops.aikuthons_list('00000000-0000-4000-8000-0000000
 
 -- The schedule around the day (2098-05-16): announced, applications, the end of it.
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"aikuthon":"99","apply_opens_on":"2098-05-01"}') $$,
+                    '{"aikuthon":"99","apply_start_day":"2098-05-01"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an application start without its close is refused');
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"aikuthon":"99","apply_opens_on":"2098-05-01","apply_closes_on":"2098-05-20"}') $$,
+                    '{"aikuthon":"99","apply_start_day":"2098-05-01","apply_close_day":"2098-05-20"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'applications closing after the contest starts are refused');
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99","apply_url":"https://example.com/apply"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an application link without application days is refused');
 select is((select jsonb_build_object('announced_from', a -> 'announced_from',
-             'apply_opens_on', a -> 'apply_opens_on', 'apply_closes_on', a -> 'apply_closes_on',
+             'apply_start_day', a -> 'apply_start_day', 'apply_close_day', a -> 'apply_close_day',
              'apply_url', a -> 'apply_url', 'announced_until', a -> 'announced_until')
            from (select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
-             '{"aikuthon":"99","apply_opens_on":"2098-05-01","apply_closes_on":"2098-05-10",
+             '{"aikuthon":"99","apply_start_day":"2098-05-01","apply_close_day":"2098-05-10",
                "apply_url":"https://example.com/apply"}') -> 'aikuthon' a) x),
-  '{"announced_from": null, "apply_opens_on": "2098-05-01", "apply_closes_on": "2098-05-10",
+  '{"announced_from": null, "apply_start_day": "2098-05-01", "apply_close_day": "2098-05-10",
     "apply_url": "https://example.com/apply", "announced_until": null}'::jsonb,
   'aikuthons.update sets the schedule, leaving the announcement days to their defaults');
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
@@ -388,9 +388,9 @@ select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000
 select throws_ok($$ select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
                     '{"aikuthon":"99","announced_from":"2098-05-05"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an announcement starting after applications open is refused');
-select is((select jsonb_build_array(a -> 'apply_opens_on', a -> 'apply_closes_on', a -> 'apply_url')
+select is((select jsonb_build_array(a -> 'apply_start_day', a -> 'apply_close_day', a -> 'apply_url')
            from (select ops.aikuthons_update('00000000-0000-4000-8000-0000000000b1',
-             '{"aikuthon":"99","apply_opens_on":"","apply_closes_on":"","apply_url":"",
+             '{"aikuthon":"99","apply_start_day":"","apply_close_day":"","apply_url":"",
                "announced_until":"2098-05-20"}') -> 'aikuthon' a) x),
   '[null, null, null]'::jsonb,
   'the application days and link are emptied together');
@@ -419,13 +419,13 @@ select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b1', '{"aikut
 select isnt((select (ops.aikuthons_list('00000000-0000-4000-8000-0000000000b2', '{"aikuthon":"99"}')
                      -> 'aikuthons' -> 0) ->> 'task_title'),
   '', 'every member sees it once revealed');
-select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99","hide":true}')
+select is((ops.aikuthons_reveal('00000000-0000-4000-8000-0000000000b1', '{"aikuthon":"99","when":"contest_day"}')
            -> 'aikuthon' ->> 'task_revealed')::boolean,
-  false, 'and hides it again when told to');
+  false, 'and leaves it to the day again when told to');
 select is((ops.aikuthons_add('00000000-0000-4000-8000-0000000000b1',
              '{"edition":97,"starts_on":"2001-05-01","task_title":"지난 과제"}')
            -> 'aikuthon' ->> 'task_revealed')::boolean,
-  true, 'a contest entered after its day is revealed as it is entered');
+  true, 'a contest entered after its day is public by its day');
 reset role;
 set local role anon;
 select throws_ok($$ select task_title from public.aikuthons limit 1 $$,

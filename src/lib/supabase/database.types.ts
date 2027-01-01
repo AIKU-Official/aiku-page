@@ -535,8 +535,8 @@ export type Database = {
         Row: {
           announced_from: string | null;
           announced_until: string | null;
-          apply_closes_on: string | null;
-          apply_opens_on: string | null;
+          apply_close_day: string | null;
+          apply_start_day: string | null;
           apply_url: string | null;
           competition_url: string | null;
           created_at: string;
@@ -555,19 +555,19 @@ export type Database = {
           source_key: string | null;
           starts_on: string;
           task_description: string;
-          task_revealed_at: string | null;
+          task_reveal: string;
           task_title: string;
           team_size_max: number | null;
           team_size_min: number | null;
-          teams_revealed_at: string | null;
+          teams_reveal: string;
           updated_at: string;
           venue: string;
         };
         Insert: {
           announced_from?: string | null;
           announced_until?: string | null;
-          apply_closes_on?: string | null;
-          apply_opens_on?: string | null;
+          apply_close_day?: string | null;
+          apply_start_day?: string | null;
           apply_url?: string | null;
           competition_url?: string | null;
           created_at?: string;
@@ -586,19 +586,19 @@ export type Database = {
           source_key?: string | null;
           starts_on: string;
           task_description?: string;
-          task_revealed_at?: string | null;
+          task_reveal?: string;
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
-          teams_revealed_at?: string | null;
+          teams_reveal?: string;
           updated_at?: string;
           venue?: string;
         };
         Update: {
           announced_from?: string | null;
           announced_until?: string | null;
-          apply_closes_on?: string | null;
-          apply_opens_on?: string | null;
+          apply_close_day?: string | null;
+          apply_start_day?: string | null;
           apply_url?: string | null;
           competition_url?: string | null;
           created_at?: string;
@@ -617,11 +617,11 @@ export type Database = {
           source_key?: string | null;
           starts_on?: string;
           task_description?: string;
-          task_revealed_at?: string | null;
+          task_reveal?: string;
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
-          teams_revealed_at?: string | null;
+          teams_reveal?: string;
           updated_at?: string;
           venue?: string;
         };
@@ -1848,6 +1848,14 @@ export type Database = {
       admin_undo_entry: {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] };
         Returns: undefined;
+      };
+      aikuthon_revealed: {
+        Args: {
+          p_date_precision: string;
+          p_reveal: string;
+          p_starts_on: string;
+        };
+        Returns: boolean;
       };
       calendar_feed_key: { Args: { p_member: string }; Returns: string };
       calendar_feed_member: { Args: { p_key: string }; Returns: string };

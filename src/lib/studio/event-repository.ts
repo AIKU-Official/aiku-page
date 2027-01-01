@@ -30,14 +30,17 @@ export class EventRepository extends Repository {
         .lte("held_on", until),
       this.db
         .from("aikuthons")
-        .select("id, kind, name, starts_on, ends_on, seasons(name)")
+        .select(
+          "id, kind, name, starts_on, ends_on, apply_start_day, apply_close_day, seasons(name)",
+        )
         .or(`starts_on.gte.${from},ends_on.gte.${from}`)
-        .lte("starts_on", until),
-      this.db.from("session_kinds").select("code, label").eq("program", "aikuthon"),
+        .or(`starts_on.lte.${until},apply_start_day.lte.${until}`),
+      this.db.from("session_kinds").select("code, label").or("program.eq.aikuthon,code.eq.notice"),
     ]);
     const sessions = this.rows(sessionRows).filter(
       (row) => standsAlone(row.kind) && !hidden.has(row.kind),
     );
+    const contests = this.rows(aikuthonRows);
     const names = new Map(this.rows(kindRows).map((row) => [row.code, row.label]));
     return [
       ...sessions.map((row) => ({
@@ -52,10 +55,33 @@ export class EventRepository extends Repository {
         program: row.session_kinds.program,
         season: row.program_runs?.seasons.name ?? row.seasons.name,
       })),
+      // The days applications to one are taken: a notice, which leads to its card.
+      ...contests.flatMap((row) =>
+        row.apply_start_day &&
+        row.apply_close_day &&
+        row.apply_start_day <= until &&
+        row.apply_close_day >= from
+          ? [
+              {
+                id: `${row.id}-apply`,
+                session: false,
+                date: row.apply_start_day,
+                until: row.apply_close_day > row.apply_start_day ? row.apply_close_day : null,
+                title: `${row.name} 참가 신청`,
+                note: null,
+                kind: "notice" as const,
+                kindLabel: names.get("notice") ?? "공지",
+                program: "aikuthon",
+                season: row.seasons.name,
+              },
+            ]
+          : [],
+      ),
       // An AIKUTHON that attendance was taken for is already a session that day.
-      ...this.rows(aikuthonRows)
+      ...contests
         .filter(
           (row) =>
+            row.starts_on <= until &&
             !sessions.some(
               (s) => s.session_kinds.program === "aikuthon" && s.held_on === row.starts_on,
             ),

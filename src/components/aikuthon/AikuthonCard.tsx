@@ -9,6 +9,7 @@ import { Pill } from "@/components/ui/Pill";
 import { RankPill } from "@/components/ui/ranks";
 import { aikuthonAnchor } from "@/lib/aikuthons/anchor";
 import { formatRun } from "@/lib/aikuthons/facts";
+import { hiddenTask } from "@/lib/aikuthons/reveal";
 import type { Aikuthon, AikuthonAward, AikuthonPartnerRole } from "@/lib/aikuthons/types";
 import { todayInKorea } from "@/lib/time/days";
 
@@ -51,7 +52,7 @@ function formatDates(
  * One AIKUTHON. Every card has the same parts in the same order: date (and,
  * for a joint event held in an edition's place, which edition it replaced; while
  * it is announced, where it stands), name (after a sprout for a JUNIORTHON), task
- * and its field tags (for a coming contest, that they are revealed on the day),
+ * and its field tags (for a coming contest, when they are revealed),
  * the facts 진행 and 평가, 주최, 주관 and 후원 when the event had them, 운영 (the
  * people who ran it), a JUNIORTHON's teams once revealed, then the prizes by rank,
  * the teams sharing a rank separated by "|". A fact that was not recorded shows a
@@ -65,8 +66,8 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
       .join(", ");
   const facts = [
     { label: "진행", value: formatRun(event) },
-    // A coming contest's metric is revealed with its task, on the day.
-    { label: "평가", value: event.taskRevealed ? event.metric : "당일 공개" },
+    // A coming contest's metric is revealed with its task.
+    { label: "평가", value: event.taskRevealed ? event.metric : hiddenTask(event.taskReveal).fact },
     // Only on events run with other societies, institutions or companies.
     // AIKU is named first so a joint event does not read as the partner's alone.
     ...(partners("co_host") ? [{ label: "주최", value: `AIKU, ${partners("co_host")}` }] : []),
@@ -112,7 +113,9 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
       </div>
 
       {!event.taskRevealed ? (
-        <p className="mt-4 text-subheading text-muted max-sm:mt-3">주제는 대회 당일 공개됩니다.</p>
+        <p className="mt-4 text-subheading text-muted max-sm:mt-3">
+          {hiddenTask(event.taskReveal).task}
+        </p>
       ) : event.taskTitle ? (
         <div className="mt-4 max-sm:mt-3">
           <p className="text-subheading">{event.taskTitle}</p>
@@ -140,7 +143,7 @@ export function AikuthonCard({ event, checkedAt }: { event: Aikuthon; checkedAt:
         </dd>
       </dl>
 
-      {/* A JUNIORTHON's teams, from when they are revealed on the day. */}
+      {/* A JUNIORTHON's teams, from when they are revealed. */}
       {event.teams.length ? (
         <ol
           aria-label="팀"

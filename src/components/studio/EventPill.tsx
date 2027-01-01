@@ -56,7 +56,7 @@ export function EventPill({
   tone: string;
   /** Past entries are paler. */
   faded: boolean;
-  /** The grid placement (row and the columns of its days). */
+  /** The grid placement (row, the columns of its days, and its line within the row). */
   style: CSSProperties;
   onMouseEnter: (event: MouseEvent) => void;
   onMouseMove: (event: MouseEvent) => void;
@@ -143,7 +143,7 @@ export function EventPill({
   return (
     <div
       ref={cell}
-      className={clsx("relative mx-1 my-2.5", open ? "z-10" : "z-2")}
+      className={clsx("relative mx-1", open ? "z-10" : "z-2")}
       style={style}
       onMouseEnter={(event) => !isTouch() && show(event)}
       onMouseMove={onMouseMove}

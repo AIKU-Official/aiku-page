@@ -24,13 +24,14 @@ import {
   type StoredAikuthon,
   updateAikuthon,
 } from "@/lib/aikuthons/aikuthon-edits";
-import { type TeamsAnswer, teamSteps } from "@/lib/aikuthons/juniorthon";
+import { type TeamsAnswer, teamSizePhrase, teamSteps } from "@/lib/aikuthons/juniorthon";
 import { AIKUTHON_FORMATS, AIKUTHON_KINDS } from "@/lib/aikuthons/kinds";
 import { runOp } from "@/lib/ops/client";
 import type { ActionResult } from "@/lib/result";
 import { useToday } from "@/lib/time/use-today";
 import { objectParticle } from "@/lib/ui/korean";
 
+import { RevealField } from "./RevealField";
 import { ScheduleFields } from "./ScheduleFields";
 import { TeamsField } from "./TeamsField";
 import { WinnersField } from "./WinnersField";
@@ -198,10 +199,10 @@ export function AikuthonEditor({
                 {text("metric", "평가", { placeholder: "예: Macro F1" })}
                 {text("url", "대회 페이지 (선택)", { placeholder: "https://…" })}
               </FieldPair>
-              <CheckboxField
-                label="주제 공개 (해제 시 과제·설명·평가·대회 페이지·분야 태그는 관리 권한자에게만 표시)"
-                checked={now.revealed}
-                onChange={(change) => set({ revealed: change.target.checked })}
+              <RevealField
+                label="주제 공개 (과제·설명·평가·대회 페이지·분야 태그)"
+                value={now.reveal}
+                onChange={(reveal) => set({ reveal })}
               />
               {now.monthOnly ? null : <ScheduleFields now={now} text={text} />}
               {LIST_NAMES.map((name) => (
@@ -224,6 +225,8 @@ export function AikuthonEditor({
                 <TeamsField
                   aikuthon={event.id}
                   draft={now.juniorthon}
+                  size={teamSizePhrase(now)}
+                  sizeSaved={before?.min === now.min && before.max === now.max}
                   onChange={(juniorthon) => set({ juniorthon })}
                 />
               ) : null}

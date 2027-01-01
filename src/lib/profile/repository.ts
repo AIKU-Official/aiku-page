@@ -34,12 +34,8 @@ export type ProfilePage = {
   lectures: ProfileLecture[];
 };
 
-type AikuthonRow = Pick<
-  Tables<"aikuthons">,
-  "id" | "edition" | "name" | "task_title" | "starts_on" | "task_revealed_at"
->;
-const AIKUTHON_COLUMNS =
-  "aikuthons(id, edition, name, task_title, starts_on, task_revealed_at)" as const;
+type AikuthonRow = Pick<Tables<"aikuthons">, "id" | "edition" | "name" | "starts_on">;
+const AIKUTHON_COLUMNS = "aikuthons(id, edition, name, starts_on)" as const;
 
 /** A member's own profile, and what the records say of them beside it. */
 export class ProfileRepository extends Repository {
@@ -130,18 +126,20 @@ export class ProfileRepository extends Repository {
   }
 
   private async aikuthonsOf(memberId: string): Promise<ProfileAikuthon[]> {
-    const [won, ran] = await Promise.all([
+    const [won, ran, tasks] = await Promise.all([
       this.db
         .from("aikuthon_award_members")
         .select(`aikuthon_awards(rank, prize, team_name, ${AIKUTHON_COLUMNS})`)
         .eq("member_id", memberId),
       this.db.from("aikuthon_organizers").select(AIKUTHON_COLUMNS).eq("member_id", memberId),
+      // A coming contest's task stays unsaid until it is revealed (its organizers' profiles too).
+      this.db.rpc("revealed_aikuthon_tasks"),
     ]);
+    const taskOf = new Map(this.rows(tasks).map((task) => [task.aikuthon_id, task.task_title]));
     const about = (event: AikuthonRow) => ({
       anchor: aikuthonAnchor(event),
       event: event.name,
-      // A coming contest's task stays unsaid until it is revealed (its organizers' profiles too).
-      task: event.task_revealed_at ? event.task_title : "",
+      task: taskOf.get(event.id) ?? "",
       month: event.starts_on.slice(0, 7).replace("-", "."),
       startsOn: event.starts_on,
     });
