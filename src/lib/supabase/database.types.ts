@@ -28,6 +28,29 @@ export type Database = {
   };
   public: {
     Tables: {
+      active_ob_members: {
+        Row: {
+          created_at: string;
+          member_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          member_id: string;
+        };
+        Update: {
+          created_at?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "active_ob_members_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: true;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       activity_programs: {
         Row: {
           code: string;
@@ -1598,6 +1621,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      session_kind_days: {
+        Row: {
+          in_vacation: boolean;
+          kind: string;
+          weekday: number;
+        };
+        Insert: {
+          in_vacation: boolean;
+          kind: string;
+          weekday: number;
+        };
+        Update: {
+          in_vacation?: boolean;
+          kind?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_kind_days_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "session_kinds";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       session_kinds: {
         Row: {
           aliases: string[];
@@ -1794,6 +1843,104 @@ export type Database = {
           created_at?: string;
           id?: string;
           name?: string;
+        };
+        Relationships: [];
+      };
+      transition_members: {
+        Row: {
+          department: string;
+          done_at: string | null;
+          generation_number: number;
+          id: string;
+          name: string;
+          sort_order: number;
+        };
+        Insert: {
+          department?: string;
+          done_at?: string | null;
+          generation_number: number;
+          id?: string;
+          name: string;
+          sort_order?: number;
+        };
+        Update: {
+          department?: string;
+          done_at?: string | null;
+          generation_number?: number;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transition_members_generation_number_fkey";
+            columns: ["generation_number"];
+            isOneToOne: false;
+            referencedRelation: "transitions";
+            referencedColumns: ["generation_number"];
+          },
+        ];
+      };
+      transition_sessions: {
+        Row: {
+          done_at: string | null;
+          generation_number: number;
+          held_on: string;
+          id: string;
+          kind: string;
+        };
+        Insert: {
+          done_at?: string | null;
+          generation_number: number;
+          held_on: string;
+          id?: string;
+          kind: string;
+        };
+        Update: {
+          done_at?: string | null;
+          generation_number?: number;
+          held_on?: string;
+          id?: string;
+          kind?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transition_sessions_generation_number_fkey";
+            columns: ["generation_number"];
+            isOneToOne: false;
+            referencedRelation: "transitions";
+            referencedColumns: ["generation_number"];
+          },
+          {
+            foreignKeyName: "transition_sessions_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "session_kinds";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      transitions: {
+        Row: {
+          active_ob_decided_at: string | null;
+          created_at: string;
+          finished_at: string | null;
+          generation_number: number;
+          started_at: string | null;
+        };
+        Insert: {
+          active_ob_decided_at?: string | null;
+          created_at?: string;
+          finished_at?: string | null;
+          generation_number: number;
+          started_at?: string | null;
+        };
+        Update: {
+          active_ob_decided_at?: string | null;
+          created_at?: string;
+          finished_at?: string | null;
+          generation_number?: number;
+          started_at?: string | null;
         };
         Relationships: [];
       };
@@ -2095,9 +2242,10 @@ export type Database = {
       settle_grades_by_clock: { Args: never; Returns: undefined };
       settle_seasons: { Args: never; Returns: undefined };
       settled_grade: {
-        Args: { p_age: number; p_grade: string };
+        Args: { p_age: number; p_grade: string; p_stays: boolean };
         Returns: string;
       };
+      stays_active: { Args: { p_member: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

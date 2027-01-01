@@ -1,35 +1,46 @@
 import { describe, expect, it } from "vitest";
 
-import { handoverCountdown } from "./countdown";
+import { transitionCountdown } from "./countdown";
 
-const days = { sharedRightsDay: "2026-12-14", handoverDay: "2027-01-09" };
+const days = {
+  shared_rights_day: "2026-12-14",
+  handover_day: "2027-01-09",
+  season_start_day: "2027-01-12",
+};
 
-describe("handoverCountdown", () => {
-  it("counts to the shared rights first, then to the handover", () => {
-    expect(handoverCountdown(days, "2026-12-10")).toEqual({
+describe("transitionCountdown", () => {
+  it("counts to each day in turn", () => {
+    expect(transitionCountdown(days, "2026-12-10")).toEqual({
       to: "shared_rights_day",
       days: 4,
       passed: 0,
     });
-    expect(handoverCountdown(days, "2026-12-14")).toEqual({
-      to: "handover_day",
-      days: 26,
-      passed: 0,
-    });
-    expect(handoverCountdown(days, "2026-12-27")).toEqual({
+    expect(transitionCountdown(days, "2026-12-27")).toEqual({
       to: "handover_day",
       days: 13,
+      passed: 0.25,
+    });
+    expect(transitionCountdown(days, "2027-01-09")).toEqual({
+      to: "handover_day",
+      days: 0,
       passed: 0.5,
+    });
+    expect(transitionCountdown(days, "2027-01-10")).toMatchObject({
+      to: "season_start_day",
+      days: 2,
     });
   });
 
-  it("ends on the day, and stays there on a page left open", () => {
-    const over = { to: "handover_day", days: 0, passed: 1 };
-    expect(handoverCountdown(days, "2027-01-09")).toEqual(over);
-    expect(handoverCountdown(days, "2027-01-10")).toEqual(over);
+  it("is over after the last of them", () => {
+    expect(transitionCountdown(days, "2027-01-12")).toEqual({
+      to: "season_start_day",
+      days: 0,
+      passed: 1,
+    });
+    expect(transitionCountdown(days, "2027-01-13")).toEqual({ to: null, days: 0, passed: 1 });
   });
 
   it("has nothing to count to without a handover day", () => {
-    expect(handoverCountdown({ ...days, handoverDay: null }, "2027-01-01")).toBeNull();
+    expect(transitionCountdown({ ...days, handover_day: null }, "2027-01-01")).toBeNull();
   });
 });

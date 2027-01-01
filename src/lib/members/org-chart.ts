@@ -41,9 +41,6 @@ export function readOfficers(data: unknown): Officers {
   };
 }
 
-/** The generation in office, and the one each of its positions passes to; null until that is known. */
-export type Handover = { office: Officers; next: Officers | null };
-
 /** Who holds a position. */
 export const heldBy = (officers: Officers | null, title: PositionTitle) =>
   (officers?.positions ?? []).filter((row) => row.title === title).map((row) => row.member);

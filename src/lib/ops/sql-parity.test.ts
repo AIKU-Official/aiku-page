@@ -21,6 +21,7 @@ import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 import { HANDOVER_DAYS, RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
 import { IMAGE_EXTENSIONS, PRESENTATION_EXTENSIONS } from "@/lib/storage/keys";
+import { MEETINGS } from "@/lib/studio/meetings";
 import { TALK_LIMITS } from "@/lib/studio/session-page";
 
 /**
@@ -201,13 +202,35 @@ describe("the site and the database agree on", () => {
     // settled_grade's own words, for everyone from the newest generation to three behind it.
     expect(sqlFunction("public.settled_grade").replace(/\s+/g, " ").trim()).toBe(
       "select case when p_grade not in ('junior', 'senior') then p_grade " +
-        "when p_age >= 2 then 'ob' when p_age = 1 then 'senior' else p_grade end",
+        "when p_age >= 2 then case when p_stays then 'active_ob' else 'ob' end when p_age = 1 then 'senior' else p_grade end",
     );
     const settled = (grade: string, age: number) =>
       isOb(grade) ? grade : age >= 2 ? "ob" : age === 1 ? "senior" : grade;
     for (const grade of ROSTER_GRADES)
       for (const age of [-1, 0, 1, 2, 3])
         expect(needsPin(grade, 9 - age, 9), `${grade} ${age}`).toBe(settled(grade, age) !== grade);
+  });
+
+  it("the weekdays each program meets on", () => {
+    const rows = migrations.flatMap((sql) =>
+      [...sql.matchAll(/insert into public\.session_kind_days\b[^;]*/g)].flatMap(([statement]) =>
+        [...statement.matchAll(/\('(\w+)', (true|false), (\d)\)/g)].map(
+          ([, kind, vacation, day]) => `${kind} ${vacation} ${"월화수목금토일"[Number(day) - 1]}`,
+        ),
+      ),
+    );
+    const said = (kind: string, vacation: { days: readonly string[] }, term = vacation) => [
+      ...vacation.days.map((day) => `${kind} true ${day}`),
+      ...term.days.map((day) => `${kind} false ${day}`),
+    ];
+    expect(rows.sort()).toEqual(
+      [
+        ...said("deepintodeep", MEETINGS.deepIntoDeep),
+        ...said("juniormomentum", MEETINGS.juniorMomentum),
+        ...said("momentum", MEETINGS.seniorMomentumVacation, MEETINGS.seniorMomentum),
+        ...said("seminar", MEETINGS.seminar),
+      ].sort(),
+    );
   });
 
   it("the one name of every official day", () => {

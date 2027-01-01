@@ -3,11 +3,12 @@ import "server-only";
 import { z } from "zod";
 
 import { type AccessHolder, readAccess } from "@/lib/members/access";
-import { type Handover, type Officers, readOfficers } from "@/lib/members/org-chart";
+import { type Officers, readOfficers } from "@/lib/members/org-chart";
 import { runOperation } from "@/lib/ops/agent";
 import type { OperationName } from "@/lib/ops/names";
 
 import type { OverviewStats } from "./stats";
+import { readTransition, type Transition } from "./transition";
 
 const signups = z.object({
   requests: z.array(
@@ -57,10 +58,23 @@ const overview = z.object({
 export class ManageOperations {
   constructor(private readonly actor: string) {}
 
-  /** The officers of the generation in office and of the next one: positions.list of each. */
-  async handover(): Promise<Handover> {
-    const office = await this.officers();
-    return { office, next: office.next === null ? null : await this.officers(office.next) };
+  /** The officers of the generation in office: positions.list. */
+  inOffice(): Promise<Officers> {
+    return this.officers();
+  }
+
+  /** How the change to the next generation stands, null while none is recruited: transition.get. */
+  async transition(): Promise<Transition | null> {
+    return readTransition(await this.run("transition.get"));
+  }
+
+  /** The officers of a generation beside those of the one before it: positions.list of each. */
+  async handoverTo(generation: number): Promise<{ office: Officers; next: Officers }> {
+    const [office, next] = await Promise.all([
+      this.officers(generation - 1),
+      this.officers(generation),
+    ]);
+    return { office, next };
   }
 
   /** The newest generation whose season has started, by which the grades go: positions.list. */

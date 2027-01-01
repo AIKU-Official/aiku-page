@@ -53,6 +53,7 @@ const nextConfig: NextConfig = {
       { source: "/studio/:program", destination: "/dashboard/:program", permanent: true },
       // The officers' pages are gathered under 운영자.
       { source: "/attendance", destination: "/manage/attendance", permanent: true },
+      { source: "/manage/handover", destination: "/manage/transition", permanent: true },
       { source: "/points", destination: "/manage/points", permanent: true },
       // Every Momentum before Junior Momentum began was the seniors'.
       { source: "/dashboard/momentum", destination: "/dashboard/senior-momentum", permanent: true },

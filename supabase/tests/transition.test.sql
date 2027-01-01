@@ -1,0 +1,151 @@
+-- 기수 전환 (20270102000010_generation_transition.sql): what the next generation needs is
+-- planned, seen step by step and carried out once. Run with `pnpm db:test`. One transaction,
+-- rolled back, with made-up members in made-up generations; 99기 joined in the season of today
+-- and the round of 100기 is the newest.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = extensions, public;
+
+select plan(52);
+
+create function pg_temp.who(p_member text) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
+$$;
+create function pg_temp.op(p_name text, p_args jsonb, p_actor text default 'a1') returns jsonb language plpgsql as $$
+declare answer jsonb;
+begin
+  execute format('select ops.%I($1, $2)', p_name) into answer using pg_temp.who(p_actor), p_args;
+  return answer;
+end $$;
+-- What an operation is refused with.
+create function pg_temp.refused(p_name text, p_args jsonb, p_actor text default 'a1') returns text language plpgsql as $$
+declare said text;
+begin
+  perform pg_temp.op(p_name, p_args, p_actor);
+  return null;
+exception when others then
+  get stacked diagnostics said = pg_exception_detail;
+  return sqlerrm || ': ' || said;
+end $$;
+create function pg_temp.step(p_code text) returns text language sql as $$
+  select s ->> 'state' from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'steps') s where s ->> 'code' = p_code
+$$;
+create function pg_temp.names(p_list jsonb) returns text language sql as $$
+  select string_agg(x ->> 'name', ', ' order by x ->> 'name') from jsonb_array_elements(p_list) x where x ->> 'name' like '테스트%'
+$$;
+create function pg_temp.run_state() returns text language sql as $$ select pg_temp.op('transition_get', '{}') #>> '{run,state}' $$;
+create function pg_temp.season() returns public.seasons language sql as $$
+  select s from public.seasons s join ops.transition_season(100) t on t.name = s.name $$;
+
+delete from public.recruitments where true;
+insert into public.generations (name) values ('97기'), ('98기');
+insert into public.generations (name, season_id) values ('99기', public.season_for_date(ops.today(), true));
+insert into public.members (id, generation_id, name, grade, grade_pinned)
+select pg_temp.who(x.id), g.id, x.name, x.grade, x.pinned
+from (values ('a1', '99기', '테스트루트', 'junior', false), ('a2', '99기', '테스트부장', 'junior', false),
+             ('a4', '98기', '테스트남음', 'senior', false), ('a5', '98기', '테스트떠남', 'senior', false),
+             ('a6', '98기', '테스트고정', 'senior', true), ('a7', '97기', '테스트명예', 'ob', false)) as x (id, generation, name, grade, pinned)
+join public.generations g on g.name = x.generation;
+delete from access.roots where true;
+insert into access.roots (member_id) values (pg_temp.who('a1'));
+
+-- Nothing to prepare before a round is registered.
+select is(pg_temp.op('transition_get', '{}') -> 'generation', 'null'::jsonb, 'no transition without a round');
+select matches(pg_temp.refused('transition_members_set', '{"rows":"가나다"}'), 'OPS_NOT_FOUND.*리크루팅', 'and no plan is kept');
+
+insert into public.recruitments (generation_number, recruiting_start_day, recruiting_close_day, recruiting_final_day, apply_url)
+values (100, ops.today() - 5, ops.today() + 2, ops.today() + 3, 'https://example.com/100');
+select is(pg_temp.op('transition_get', '{}') ->> 'generation', '100기', 'it is about the generation of the newest round');
+select is((select string_agg(s ->> 'phase', ' ' order by ord) from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'steps') with ordinality as x (s, ord)),
+  'prepare prepare prepare prepare run run run run run run day day day', 'the steps are in order: prepared, run, and come with their day');
+select is(pg_temp.step('officers') || ' ' || pg_temp.step('active_ob') || ' ' || pg_temp.step('new_members') || ' ' || pg_temp.step('sessions'),
+  'todo todo todo todo', 'nothing is done yet');
+
+-- Who may.
+select matches(pg_temp.refused('transition_get', '{}', 'a2'), 'OPS_FORBIDDEN', 'a member may not see who was accepted');
+select pg_temp.op('access_set', '{"members":"00000000-0000-4000-8000-0000000000a2","level":"tech"}') is not null as tech \gset
+select matches(pg_temp.refused('transition_get', '{}', 'a2'), 'OPS_FORBIDDEN', 'nor may 기술학술부장');
+
+-- The officers, named as ever.
+insert into public.member_positions (member_id, generation_number, title)
+select pg_temp.who('a2'), 100, p.title from public.positions p where p.officer and p.title <> '부회장';
+select is(pg_temp.step('officers'), 'todo', 'a vacant position keeps the step open');
+select pg_temp.op('positions_set', '{"member":"테스트남음","title":"vice_president:100"}') is not null as vice \gset
+select is(pg_temp.step('officers'), 'done', 'all named, wherever that was done');
+
+-- 활동 OB.
+select is(pg_temp.names(pg_temp.op('transition_get', '{}') #> '{active_ob,candidates}'), '테스트남음, 테스트떠남',
+  'who would be OB is asked about, and not who is pinned');
+select is((select string_agg(c.said, ' ') from ops.member_conflicts(array[pg_temp.who('a4')]) c),
+  '시즌 시작일에 OB가 되어 100기 부회장 직책에 맞지 않습니다. 활동 OB로 지정하면 유지됩니다.', 'an officer who would be OB is warned about');
+select matches(pg_temp.op('transition_active_ob_set', '{"members":[]}') ->> 'warnings', '테스트남음.*100기 부회장', 'also when nobody is to stay');
+select is(pg_temp.step('active_ob'), 'done', 'nobody is an answer too');
+select matches(pg_temp.refused('transition_active_ob_set', '{}'), 'OPS_INVALID_ARGS', 'and saying nothing is none');
+select matches(pg_temp.refused('transition_active_ob_set', '{"members":"00000000-0000-4000-8000-0000000000a1"}'), 'OB로 변경되는 시니어만', 'only who would be OB');
+select is(pg_temp.names(pg_temp.op('transition_active_ob_set', '{"members":"테스트남음"}') -> 'ob'), '테스트떠남', 'the rest become OB');
+select is((select m.grade from public.members m where m.id = pg_temp.who('a4')), 'senior', 'the grade waits for the day');
+select is_empty($$ select * from ops.member_conflicts(array[pg_temp.who('a4')]) $$, 'and the officer fits');
+select is(public.settled_grade('senior', 2, true) || ' ' || public.settled_grade('junior', 1, true) || ' ' || public.settled_grade('ob', 3, true),
+  'active_ob senior ob', 'who stays becomes 활동 OB where the others become OB');
+
+-- The new members.
+select matches(pg_temp.refused('transition_members_set', '{"rows":"가나다; 가나다, 수학과"}'), '두 번', 'one name once');
+select matches(pg_temp.refused('transition_members_set', '{}'), 'OPS_INVALID_ARGS', 'the list is needed');
+select is(pg_temp.op('transition_members_set', '{"rows":"테스트신입, 컴퓨터학과; 테스트둘;\n"}') ->> 'count', '2', 'lines of a name and a department');
+select is(pg_temp.op('transition_members_set', '{"rows":[{"name":"테스트신입","department":"컴퓨터학과"},{"name":"테스트둘"}]}') ->> 'count', '2', 'or a list, in place of the former');
+select is((select count(*)::int from public.members where name in ('테스트신입', '테스트둘')), 0, 'nobody is on the roster yet');
+
+-- The sessions.
+insert into public.activity_sessions (kind, title, held_on)
+select 'holiday', '테스트휴일', (ops.transition_draft(100, 'seminar'))[2];
+select is(pg_temp.op('transition_sessions_set', '{"draft":true}') is not null, true, 'the draft is kept for every program');
+select is(pg_temp.step('sessions'), 'done', 'and the step is done');
+select is_empty($$ select 1 from public.transition_sessions t join public.activity_sessions s on s.kind = 'holiday' and s.held_on = t.held_on $$, 'without the holidays');
+select is_empty($$ select 1 from public.transition_sessions t where t.generation_number = 100
+  and not exists (select 1 from public.session_kind_days d where d.kind = t.kind and d.in_vacation and d.weekday = extract(isodow from t.held_on)) $$, 'on the days each program meets');
+select is((select min(t.held_on) > s.starts_on and max(t.held_on) <= s.ends_on from public.transition_sessions t, ops.transition_season(100) s
+  where t.generation_number = 100 group by s.starts_on, s.ends_on), true, 'after the OT and within the season');
+select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar","dates":["2020-01-02"]}'), '포함되지 않는 날짜', 'a day of another season is refused');
+select matches(pg_temp.refused('transition_sessions_set', '{"kind":"ot","draft":true}'), 'OPS_INVALID_ARGS', 'and a kind that is not numbered');
+select matches(pg_temp.refused('transition_sessions_set', '{"kind":"seminar"}'), '하나를 지정', 'days or the draft');
+create temporary table kept as select (ops.transition_draft(100, 'seminar'))[1:3] as days;
+select is(pg_temp.op('transition_sessions_set', jsonb_build_object('kind', 'seminar', 'dates', (select days from kept))) #> '{sessions,0,dates}',
+  (select to_jsonb(days) from kept), 'the days of one program are replaced');
+
+-- The run waits for the announcement.
+select is(pg_temp.run_state(), 'waiting', 'not before the final day');
+select matches(pg_temp.refused('transition_run', '{}'), '최종합격자 발표일', 'and says so');
+update public.recruitments set recruiting_close_day = ops.today() - 1, recruiting_final_day = ops.today() where generation_number = 100;
+select is(pg_temp.run_state(), 'ready', 'from that day on');
+select matches(pg_temp.refused('transition_run', '{"step":"members"}'), 'generation', 'the generation comes first');
+select is(pg_temp.refused('transition_run', '{"dry_run":true}') like 'OPS_DRY_RUN%"finished": true%', true, 'a dry run goes through all of it');
+select is((select count(*)::int from public.generations where number = 100), 0, 'and keeps nothing');
+
+-- Step by step.
+select is(pg_temp.op('transition_run', '{"step":"generation"}') -> 'remaining', '["members", "deepintodeep", "juniormomentum", "momentum", "seminar"]'::jsonb, 'one step, and what is left');
+select is(pg_temp.run_state(), 'started', 'a run that was cut off is seen');
+select is((select string_agg(m.grade, ' ' order by m.id) from public.members m where m.name like '테스트%'), 'junior junior senior senior senior ob', 'nobody''s grade changed');
+-- Somebody was put on the roster by hand meanwhile.
+select is(pg_temp.op('members_add', '{"names":"테스트둘","generation":100}') ->> 'count', '1', 'a member added by hand');
+select is(pg_temp.op('transition_run', '{}') ->> 'finished', 'true', 'the rest at once');
+select is((select string_agg(m.name || ':' || m.department || ':' || m.grade, ' ' order by m.name) from public.members m join public.generations g on g.id = m.generation_id where g.number = 100),
+  '테스트둘::junior 테스트신입:컴퓨터학과:junior', 'everybody is there once, as 주니어');
+select is((select jsonb_agg(s.held_on order by s.number) from public.activity_sessions s join public.transition_sessions t on t.kind = s.kind and t.held_on = s.held_on where s.kind = 'seminar' and s.number is not null),
+  (select to_jsonb(days) from kept), 'the sessions are numbered by their days');
+select is((select b.summary from public.admin_change_batches b join public.admin_change_log l on l.batch_id = b.id where l.table_name = 'transition_sessions' and l.op = 'update' order by l.id desc limit 1),
+  'transition.run: 100기 전환 (신입 회원 등록, DeepIntoDeep 일정 등록, Junior Momentum 일정 등록, Senior Momentum 일정 등록, Seminar 일정 등록)', 'one entry in the history');
+select is(pg_temp.run_state(), 'done', 'it is done');
+select matches(pg_temp.refused('transition_run', '{}'), '이미 완료', 'once');
+select matches(pg_temp.refused('transition_members_set', '{"rows":"가나다"}'), 'members_add', 'after which the roster is changed itself');
+
+-- On the day: 활동 OB for who stays.
+select is((select string_agg(public.grade_on(m, (pg_temp.season()).starts_on), ' ' order by m.id) from public.members m where m.id in (pg_temp.who('a4'), pg_temp.who('a5'), pg_temp.who('a6'))),
+  'active_ob ob senior', 'by the rule of the day, whoever asks');
+update public.generations set season_id = (select season_id from public.generations where number = 99) where number = 100;
+select public.settle_grades() as settled \gset
+select is((select string_agg(m.grade, ' ' order by m.id) from public.members m where m.id in (pg_temp.who('a4'), pg_temp.who('a5'), pg_temp.who('a6'))),
+  'active_ob ob senior', 'and when the season has started');
+
+select * from finish();
+rollback;

@@ -24,12 +24,13 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
   const { period: asked } = await searchParams;
   const today = todayInKorea();
   const operations = new ManageOperations(memberId);
-  const [sessions, seasons, roster, signups, handover, access] = await Promise.all([
+  const [sessions, seasons, roster, signups, office, transition, access] = await Promise.all([
     new AttendanceRepository().sessions(),
     new SeasonRepository().all(),
     new MemberRepository().roster(),
     operations.signups(),
-    operations.handover(),
+    operations.inOffice(),
+    operations.transition(),
     operations.access(),
   ]);
   const periods = periodsOf(seasons).filter(({ startsOn }) => startsOn <= today);
@@ -48,7 +49,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
 
   return (
     <div className="pb-24 max-sm:pb-14">
-      <OrgChart officers={handover.office} me={memberId} className="mb-14 max-sm:mb-11" />
+      <OrgChart officers={office} me={memberId} className="mb-14 max-sm:mb-11" />
       <Overview
         today={today}
         next={upcomingOf(sessions, today) ?? null}
@@ -57,7 +58,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
         members={roster.members}
         signups={signups.length}
         access={access}
-        successors={handover.next}
+        transition={transition}
         season={
           seasons.find(({ startsOn, endsOn }) => startsOn <= today && today <= endsOn) ?? null
         }

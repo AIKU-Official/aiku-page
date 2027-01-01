@@ -9,8 +9,9 @@ export const RECRUITING_DAYS = {
   recruiting_final_day: "최종합격자 발표일",
 } as const;
 
-/** The two the handover goes by, both worked out of a round's days. */
+/** The days the change of generations goes by, all worked out: of a round's days, and the last of the OT. */
 export const HANDOVER_DAYS = {
   shared_rights_day: "공동 권한 시작일",
   handover_day: "권한 전환일",
+  season_start_day: "시즌 시작일",
 } as const;

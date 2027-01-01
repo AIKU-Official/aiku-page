@@ -5,14 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { type OrgBox, OrgTree } from "@/components/members/OrgTree";
-import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { ManageHead } from "@/components/ui/ManageHead";
-import { type Handover, heldBy } from "@/lib/members/org-chart";
+import { heldBy, type Officers } from "@/lib/members/org-chart";
 import { membersOf } from "@/lib/members/positions";
 import { useCan } from "@/lib/ops/client";
-
-import { HandoverCountdown, RecruitingLink } from "./HandoverCountdown";
 
 const HandoverEditor = dynamic(() =>
   import("./HandoverEditor").then((module) => module.HandoverEditor),
@@ -27,15 +23,19 @@ const inSeat = (members: Member[], seat: number): Member | undefined =>
   members[seat] ?? members.at(-1);
 
 /**
- * 이임: whom each position of the generation in office passes to, on the same tree as the
- * organisation chart. A press on a box names who takes it over (positions.*). On the
- * handover day the next generation is the one in office, and this page waits for the one after.
+ * Whom each position passes to, on the same tree as the organisation chart. A press on a box
+ * names who takes it over (positions.*).
  */
-export function HandoverBoard({
+export function HandoverChart({
+  id,
   office,
   next,
   me,
-}: Handover & {
+}: {
+  /** The heading's, for a link to it. */
+  id: string;
+  office: Officers;
+  next: Officers;
   /** Who is signed in. */
   me: string;
 }) {
@@ -43,33 +43,13 @@ export function HandoverBoard({
   const mayName = useCan()("positions:write");
   const [open, setOpen] = useState<OrgBox | null>(null);
 
-  if (!next)
-    return (
-      <>
-        <ManageHead title="이임" />
-        <EmptyNotice>
-          차기 기수의 리크루팅 일정을 등록하면 직책을 이어받을 담당자를 지정할 수 있습니다.{" "}
-          <RecruitingLink />
-        </EmptyNotice>
-      </>
-    );
   return (
     <>
-      <ManageHead
-        title="이임"
-        beside={
-          <span className="inline-flex items-center gap-1.5 self-end pb-1 text-small text-muted tabular-nums">
-            {office.generation}기 <ArrowRightIcon className="size-3.5" /> {next.generation}기
-          </span>
-        }
-      />
-      <HandoverCountdown next={next} />
-
       <section
-        aria-labelledby="next-chart"
+        aria-labelledby={id}
         className="mt-12 border-t border-line pt-10 max-sm:mt-9 max-sm:pt-7"
       >
-        <h3 id="next-chart" className="text-subheading text-ink">
+        <h3 id={id} className="scroll-mt-24 text-subheading text-ink">
           {next.generation}기 조직도
         </h3>
         <p className="mt-1 text-small text-muted">

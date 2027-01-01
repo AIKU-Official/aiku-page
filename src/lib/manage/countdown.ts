@@ -1,25 +1,35 @@
+import { HANDOVER_DAYS } from "@/lib/recruitment/official-days";
 import { daysBetween } from "@/lib/time/days";
 
-/** Where today stands on the way to a handover. */
+/** The days a change of generations goes by, null while not decided. */
+export type TransitionDays = Record<keyof typeof HANDOVER_DAYS, string | null>;
+
+/** In the order they come. */
+export const TRANSITION_DAYS = Object.keys(HANDOVER_DAYS) as (keyof typeof HANDOVER_DAYS)[];
+
+/** Where today stands on the way from one generation to the next. */
 export type Countdown = {
-  /** The day counted down to: the start of the shared rights, and from then on the handover. */
-  to: "shared_rights_day" | "handover_day";
+  /** The day counted down to, null when all of them are over. */
+  to: keyof typeof HANDOVER_DAYS | null;
   /** Days left, 0 on the day itself. */
   days: number;
-  /** How much of the time between the two days is over, from 0 to 1. */
+  /** How far along the days it is, from 0 at the first to 1 at the last, each as far from the next. */
   passed: number;
 };
 
-/** The countdown from the shared rights to the handover; null while the handover has no day. */
-export function handoverCountdown(
-  { sharedRightsDay, handoverDay }: { sharedRightsDay: string | null; handoverDay: string | null },
-  today: string,
-): Countdown | null {
-  if (!handoverDay) return null;
-  const left = Math.max(daysBetween(today, handoverDay), 0);
-  if (!sharedRightsDay) return { to: "handover_day", days: left, passed: 0 };
-  if (today < sharedRightsDay)
-    return { to: "shared_rights_day", days: daysBetween(today, sharedRightsDay), passed: 0 };
-  const whole = daysBetween(sharedRightsDay, handoverDay);
-  return { to: "handover_day", days: left, passed: whole > 0 ? 1 - left / whole : 1 };
+/** The countdown to the next of the days; null while the handover has no day. */
+export function transitionCountdown(days: TransitionDays, today: string): Countdown | null {
+  if (!days.handover_day) return null;
+  const known = TRANSITION_DAYS.flatMap((code) => {
+    const day = days[code];
+    return day ? [{ code, day }] : [];
+  });
+  const at = known.findIndex(({ day }) => today <= day);
+  if (at < 0) return { to: null, days: 0, passed: 1 };
+  const { code, day } = known[at];
+  const left = daysBetween(today, day);
+  if (at === 0) return { to: code, days: left, passed: 0 };
+  const whole = daysBetween(known[at - 1].day, day);
+  const passed = (at - (whole > 0 ? left / whole : 0)) / (known.length - 1);
+  return { to: code, days: left, passed };
 }

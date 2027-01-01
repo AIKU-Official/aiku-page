@@ -4,9 +4,8 @@ import { SiteNavLink } from "@/components/navigation/SiteNavLink";
 import { ACCESS_LEVELS, ACCESS_NAMES, mayRecruit } from "@/lib/access/rights";
 import { type AccessHolder } from "@/lib/members/access";
 import type { SheetSession } from "@/lib/attendance/sheet";
+import { standingOf, type Transition } from "@/lib/manage/transition";
 import { ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
-import { heldBy, type Officers } from "@/lib/members/org-chart";
-import { DEPARTMENT_LEADS, SHOWN_POSITION_TITLES } from "@/lib/members/positions";
 import type { RosterEntry } from "@/lib/members/types";
 import type { MemberPoints } from "@/lib/points/repository";
 import type { SeasonDays } from "@/lib/seasons/types";
@@ -24,7 +23,7 @@ export function Overview({
   members,
   signups,
   access,
-  successors,
+  transition,
   season,
   nextSeason,
 }: {
@@ -39,14 +38,13 @@ export function Overview({
   signups: number;
   /** Everyone with their right. */
   access: AccessHolder[];
-  /** The officers of the next generation, null while none is recruited. */
-  successors: Officers | null;
+  /** How the change to the next generation stands, null while none is recruited. */
+  transition: Transition | null;
   season: SeasonDays | null;
   /** The first season after today's, null when none is stored yet. */
   nextSeason: SeasonDays | null;
 }) {
-  const offices = [...SHOWN_POSITION_TITLES, ...DEPARTMENT_LEADS];
-  const open = offices.filter((title) => !heldBy(successors, title).length);
+  const standing = transition && standingOf(transition);
   const midnight = Date.parse(`${today}T00:00:00+09:00`);
   return (
     <ul className="divide-y divide-soft-line border-y border-line">
@@ -93,23 +91,21 @@ export function Overview({
           .join(" · ")}
       </Line>
       <Line
-        href="/manage/handover"
-        name="이임"
-        state={
-          successors
-            ? `${successors.generation}기 직책 ${offices.length}개 중 ${offices.length - open.length}개 지정`
-            : "차기 기수 미등록"
-        }
-        alert={successors && !successors.handoverDay ? "due" : undefined}
+        href="/manage/transition"
+        name="기수 전환"
+        state={standing ? standing.state : "차기 기수 미등록"}
+        alert={standing?.undated ? "due" : undefined}
         due={
-          !successors
+          !standing
             ? null
-            : successors.handoverDay
-              ? `권한 전환 ${inDays(daysUntil(successors.handoverDay, midnight))}`
-              : "권한 전환일 미정"
+            : standing.undated
+              ? "권한 전환일 미정"
+              : standing.next
+                ? `${standing.next.label} ${inDays(daysUntil(standing.next.day, midnight))}`
+                : null
         }
       >
-        {successors && open.length ? `미정: ${open.join(", ")}` : null}
+        {standing?.open.length ? `미완료: ${standing.open.join(", ")}` : null}
       </Line>
       <Line
         href="/manage/seasons"

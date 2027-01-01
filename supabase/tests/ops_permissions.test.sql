@@ -66,7 +66,8 @@ $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_
           'session_kinds_list', 'sessions_add', 'sessions_list', 'sessions_remove',
           'sessions_update', 'signups_approve', 'signups_list', 'signups_reject', 'tags_list', 'tags_merge', 'tags_remove', 'tags_rename',
           'talks_add', 'talks_files_add', 'talks_files_remove', 'talks_list', 'talks_move', 'talks_remove',
-          'talks_update', 'todo_list', 'access_list', 'access_set', 'actor_allowed', 'run_steps'],
+          'talks_update', 'todo_list', 'transition_active_ob_set', 'transition_get', 'transition_members_set',
+          'transition_run', 'transition_sessions_set', 'access_list', 'access_set', 'actor_allowed', 'run_steps'],
   'aiku_agent executes exactly the catalog operations in ops, and the gateway''s actor_allowed and run_steps');
 
 select is_empty($$

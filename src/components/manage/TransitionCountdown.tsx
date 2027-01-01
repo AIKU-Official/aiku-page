@@ -3,37 +3,43 @@
 import clsx from "clsx";
 
 import { SiteNavLink } from "@/components/navigation/SiteNavLink";
-import { handoverCountdown } from "@/lib/manage/countdown";
-import type { Officers } from "@/lib/members/org-chart";
+import { TRANSITION_DAYS, transitionCountdown, type TransitionDays } from "@/lib/manage/countdown";
 import { HANDOVER_DAYS, RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import { formatDay } from "@/lib/time/days";
 import { useToday } from "@/lib/time/use-today";
 
 /**
- * How long until the rights pass to the next generation, in the middle of the page: the days
- * left, and under them how far today is between the start of the shared rights and the
- * handover. Both days follow the recruiting round, which is where they are changed.
+ * How long until the next of the days a change of generations goes by, in the middle of the
+ * page: the days left, and under them the days themselves on one line, with how far it is.
+ * They follow the recruiting round and the OT, which is where they are changed.
  */
-export function HandoverCountdown({ next, className }: { next: Officers; className?: string }) {
-  const count = handoverCountdown(next, useToday());
+export function TransitionCountdown({
+  generation,
+  days,
+  className,
+}: {
+  generation: number;
+  days: TransitionDays;
+  className?: string;
+}) {
+  const count = transitionCountdown(days, useToday());
   const passed = `${(count?.passed ?? 0) * 100}%`;
   return (
     <section
-      aria-label="권한 전환 일정"
+      aria-label="기수 전환 일정"
       className={clsx("mx-auto grid max-w-lg justify-items-center text-center", className)}
     >
       <p className="text-small font-semibold text-muted">
-        {count
-          ? `${next.generation}기 ${count.to === "handover_day" ? "권한 전환" : "공동 권한 시작"}까지`
-          : `${next.generation}기 권한 전환`}
+        {count?.to ? `${generation}기 ${HANDOVER_DAYS[count.to]}까지` : `${generation}기 전환`}
       </p>
       <p
         className={clsx(
           "mt-1 tabular-nums",
-          count ? "text-display text-ink" : "text-title text-muted",
+          count?.to ? "text-display text-ink" : "text-title",
+          count ? "text-ink" : "text-muted",
         )}
       >
-        {count ? (count.days ? `D-${count.days}` : "D-Day") : "미정"}
+        {!count ? "미정" : !count.to ? "완료" : count.days ? `D-${count.days}` : "D-Day"}
       </p>
 
       <div aria-hidden="true" className="relative mt-6 h-1.5 w-full rounded-full bg-line">
@@ -48,20 +54,21 @@ export function HandoverCountdown({ next, className }: { next: Officers; classNa
           />
         ) : null}
       </div>
-      <dl className="mt-4 flex w-full justify-between gap-4 tabular-nums">
-        <Day
-          name={HANDOVER_DAYS.shared_rights_day}
-          day={next.sharedRightsDay}
-          className="text-left"
-        />
-        <Day name={HANDOVER_DAYS.handover_day} day={next.handoverDay} className="text-right" />
+      <dl className="mt-4 grid w-full grid-cols-3 gap-2 tabular-nums">
+        {TRANSITION_DAYS.map((code) => (
+          <div key={code} className="text-center first:text-left last:text-right">
+            <dt className="text-label text-muted">{HANDOVER_DAYS[code]}</dt>
+            <dd className="mt-0.5 text-small font-semibold text-ink">
+              {days[code] ? formatDay(days[code]) : "미정"}
+            </dd>
+          </div>
+        ))}
       </dl>
 
       <p className={clsx("mt-5 text-small text-pretty", count ? "text-muted" : "text-danger")}>
         {count ? (
           <>
-            두 날짜는 <RecruitingLink />의 {RECRUITING_DAYS.recruiting_start_day}과{" "}
-            {RECRUITING_DAYS.recruiting_final_day}에 따라 자동으로 정해집니다.
+            <RecruitingLink />과 OT 날짜에 따라 자동으로 정해집니다.
           </>
         ) : (
           <>
@@ -73,13 +80,6 @@ export function HandoverCountdown({ next, className }: { next: Officers; classNa
     </section>
   );
 }
-
-const Day = ({ name, day, className }: { name: string; day: string | null; className: string }) => (
-  <div className={className}>
-    <dt className="text-label text-muted">{name}</dt>
-    <dd className="mt-0.5 font-semibold text-ink">{day ? formatDay(day) : "미정"}</dd>
-  </div>
-);
 
 /** To the page where the two days come from. */
 export const RecruitingLink = () => (

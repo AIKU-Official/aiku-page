@@ -7,6 +7,8 @@ export type NewGenerationPlan = {
   promoted_to_senior: { name: string }[];
   /** and the 시니어 of the one before that. */
   retired_to_ob: { name: string }[];
+  /** and those of them who stay as 활동 OB. */
+  staying_active_ob: { name: string }[];
   generation: { name: string; season_start_day: string | null; handover_day: string | null };
   /** Its rights count already, the day having come. */
   in_office: boolean;
@@ -16,10 +18,18 @@ export type NewGenerationPlan = {
 
 /** What adding the next generation changes besides, in words; "" when nothing. */
 export function comesWithGeneration(plan: NewGenerationPlan, today: string): string {
-  const { promoted_to_senior: promoted, retired_to_ob: retired, generation } = plan;
+  const {
+    promoted_to_senior: promoted,
+    retired_to_ob: retired,
+    staying_active_ob: staying,
+    generation,
+  } = plan;
   const start = generation.season_start_day;
   const grades = [
     promoted.length ? `${promoted.length}명이 시니어가 됩니다.` : "",
+    staying.length
+      ? `${staying.length}명이 활동 OB가 됩니다: ${staying.map((row) => row.name).join(", ")}.`
+      : "",
     retired.length
       ? `${retired.length}명이 OB가 됩니다: ${retired.map((row) => row.name).join(", ")}.`
       : "",

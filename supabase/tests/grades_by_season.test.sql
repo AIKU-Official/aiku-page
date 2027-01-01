@@ -37,7 +37,7 @@ delete from access.roots where true;
 insert into access.roots (member_id) values (pg_temp.who('a1'));
 
 -- The rule.
-select is((select string_agg(public.settled_grade(g, a), ' ' order by a, g) from unnest(array['junior', 'senior', 'active_ob', 'ob']) g, unnest(array[-1, 0, 1, 2]) a),
+select is((select string_agg(public.settled_grade(g, a, false), ' ' order by a, g) from unnest(array['junior', 'senior', 'active_ob', 'ob']) g, unnest(array[-1, 0, 1, 2]) a),
   'active_ob junior ob senior active_ob junior ob senior active_ob senior ob senior active_ob ob ob ob', 'one rule by how far behind the newest');
 select is(public.generation_on(ops.today()), 99, 'the newest generation is the one whose season has started');
 select is(pg_temp.op('positions_list', '{}') ->> 'newest_number', '99', 'which the editors are told');

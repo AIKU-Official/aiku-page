@@ -21,7 +21,7 @@ type Member = { id: string; name: string };
 /**
  * The organisation chart of the generation in office: who holds each position, and the
  * members of each department. The one pencil edits the whole chart. The next generation's
- * officers are on the 이임 tab.
+ * officers are on the 기수 전환 tab.
  */
 export function OrgChart({
   officers,

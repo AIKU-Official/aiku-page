@@ -5,6 +5,7 @@ import { comesWithGeneration, type NewGenerationPlan } from "./new-generation";
 const plan: NewGenerationPlan = {
   promoted_to_senior: [],
   retired_to_ob: [],
+  staying_active_ob: [],
   generation: { name: "10기", season_start_day: "2027-07-08", handover_day: "2027-07-01" },
   in_office: true,
   access_ended: [],
