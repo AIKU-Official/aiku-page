@@ -8,6 +8,8 @@ set local search_path = extensions, public;
 select plan(22);
 
 -- A level a member may not have here: the operations are called as a root.
+-- Somebody's season has started already, on an empty database too.
+insert into public.generations (name) values ('1기') on conflict do nothing;
 insert into public.generations (name, season_id)
 select x.name, public.season_for_date(x.day::date, true)
 from (values ('96기', '2096-07-10'), ('97기', '2097-01-10')) as x (name, day);

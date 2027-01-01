@@ -34,6 +34,8 @@ $$;
 
 update public.seasons set counts_points = true where true;
 insert into public.seasons (name) select unnest(array['97-여름', '97-2', '98-겨울', '98-1']);
+-- Somebody's season has started already, on an empty database too.
+insert into public.generations (name) values ('1기') on conflict do nothing;
 insert into public.generations (name, season_id)
 select x.name, s.id from (values ('98기', '97-여름'), ('99기', '98-겨울')) as x (name, season)
 join public.seasons s on s.name = x.season;
