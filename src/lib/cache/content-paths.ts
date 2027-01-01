@@ -47,8 +47,6 @@ const TABLE_KINDS: Record<string, ContentKind | readonly ContentKind[]> = {
   members: "members",
   generations: "members",
   member_positions: "members",
-  // The next generation's, named on the same pages from its shared_rights_day.
-  recruitment_officers: "members",
   member_profiles: "members",
   seasons: "members",
   // Seen only by who applied and those who keep the page.

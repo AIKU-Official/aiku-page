@@ -4,8 +4,8 @@ import { CheckboxField, SelectField } from "@/components/ui/fields";
 import { needsPin, ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
 
 /**
- * A grade, and for one the OB rule would take away whether it is pinned: chosen
- * for someone two or more generations back, it is pinned to begin with.
+ * A grade, and for one the rule would take away (needsPin) whether it is pinned,
+ * which it is to begin with.
  */
 export function GradeFields({
   label = "등급",
@@ -18,7 +18,7 @@ export function GradeFields({
   label?: string;
   grade: string;
   pinned: boolean;
-  /** The generation joined in and the newest one, which the rule compares. */
+  /** The generation joined in and the newest whose season has started, which the rule compares. */
   generation: number;
   newest: number;
   onChange: (change: { grade: string; pinned: boolean }) => void;

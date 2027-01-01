@@ -12,19 +12,21 @@ import { useCan } from "@/lib/ops/client";
 /** The roster's "+", or with `generation` the pencil of one generation. */
 export function ManageRoster({
   generations,
+  newest,
   generation,
 }: {
   /** The numbers of the generations, newest first. */
   generations: number[];
+  /** The newest whose season has started, by which the grades go. */
+  newest: number;
   generation?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const newest = generations[0] ?? 0;
   const can = useCan()("members:write");
   // Further back everyone is OB, and one person's grade is changed from their name.
   if (!can || (generation !== undefined && newest - generation > OB_AFTER_GENERATIONS)) return null;
-  const shared = { newest, onSaved: router.refresh, onClose: () => setOpen(false) };
+  const shared = { onSaved: router.refresh, onClose: () => setOpen(false) };
   return (
     <>
       <ManageButton
@@ -35,7 +37,7 @@ export function ManageRoster({
       {!open ? null : generation === undefined ? (
         <NewMembersEditor generations={generations} {...shared} />
       ) : (
-        <GenerationEditor generation={generation} {...shared} />
+        <GenerationEditor generation={generation} newest={newest} {...shared} />
       )}
     </>
   );

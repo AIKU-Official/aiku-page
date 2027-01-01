@@ -32,8 +32,8 @@ from (values
 join public.generations g on g.name = x.generation;
 insert into public.member_access (member_id, generation_number, level)
 values (pg_temp.who('b2'), 99, 'presidency'), (pg_temp.who('b4'), 99, 'tech');
-insert into public.member_positions (member_id, generation_id, title)
-select pg_temp.who('b9'), g.id, t.title
+insert into public.member_positions (member_id, generation_number, title)
+select pg_temp.who('b9'), g.number, t.title
 from public.generations g, unnest(array['회장', '부회장', '기술학술부장', '기획집행부장']) as t (title) where g.name = '99기';
 insert into access.roots (member_id) values (pg_temp.who('b1'));
 
@@ -52,9 +52,9 @@ select is(public.member_access_level(gen_random_uuid()), null, 'an id not on the
 select is(public.member_access_level(null), null, 'nor has no actor');
 delete from public.member_access where member_id = pg_temp.who('b9');
 select is(pg_temp.level('b9'), 'external', 'a member of whom nothing is kept is 외부');
-select throws_ok($$ insert into public.member_positions (member_id, generation_id, title)
-  select pg_temp.who('b5'), id, '총무' from public.generations where name = '99기' $$,
-  '23514', null, 'a title that is not a position is refused');
+select throws_ok($$ insert into public.member_positions (member_id, generation_number, title)
+  select pg_temp.who('b5'), number, '총무' from public.generations where name = '99기' $$,
+  '23503', null, 'a title that is not a position is refused');
 
 -- What the table keeps.
 select throws_ok($$ insert into public.member_access (member_id, level) values (pg_temp.who('b5'), 'general') $$,

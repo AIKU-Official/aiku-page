@@ -27,6 +27,8 @@ const signups = z.object({
 });
 export type Signup = z.infer<typeof signups>["requests"][number];
 
+const newest = z.object({ newest_number: z.number() });
+
 const rates = z.array(
   z.object({ generation: z.number(), attended: z.number(), marked: z.number() }),
 );
@@ -59,6 +61,11 @@ export class ManageOperations {
   async handover(): Promise<Handover> {
     const office = await this.officers();
     return { office, next: office.next === null ? null : await this.officers(office.next) };
+  }
+
+  /** The newest generation whose season has started, by which the grades go: positions.list. */
+  async newestGeneration(): Promise<number> {
+    return newest.parse(await this.run("positions.list")).newest_number;
   }
 
   private async officers(generation?: number): Promise<Officers> {

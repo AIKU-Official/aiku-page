@@ -9,8 +9,14 @@ import { ACCESS_NAMES } from "@/lib/access/rights";
 import { ATTENDANCE_LABELS, type SessionKind } from "@/lib/activity/calendar";
 import { APPLICATION_QUESTIONS, QUESTION_NAMES } from "@/lib/aikuthons/juniorthon";
 import { emailToLoginId, loginIdToEmail } from "@/lib/auth/login-id";
-import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
-import { POSITION_CODES, POSITION_TITLES, positionCode } from "@/lib/members/positions";
+import { accessOfTitle } from "@/lib/members/access";
+import { isOb, needsPin, ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
+import {
+  isDepartmentMember,
+  POSITION_CODES,
+  POSITION_TITLES,
+  positionCode,
+} from "@/lib/members/positions";
 import { RETAKE_THRESHOLD } from "@/lib/points/rules";
 import { HANDOVER_DAYS, RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
@@ -56,10 +62,27 @@ function builtObject(sql: string): Record<string, string> {
   );
 }
 
-/** ops.terms(): the English term of every position, grade and right, with what it is called. */
-const TERMS = [...sqlFunction("ops.terms").matchAll(/\('(\w+)', '(\w+)', '([^']+)'\)/g)].map(
-  ([, kind, code, label]) => ({ kind, code, label }),
+/** The rows of public.positions: each position's code and title, the right it brings, and whether it is an officer's. */
+const POSITION_ROWS = migrations.flatMap((sql) =>
+  [...sql.matchAll(/insert into public\.positions\b[^;]*/g)].flatMap(([statement]) =>
+    [...statement.matchAll(/\('(\w+)', '([^']+)', (?:null|'(\w+)'), (true|false), \d+\)/g)].map(
+      ([, code, title, level, officer]) => ({
+        code,
+        title,
+        level: level ?? null,
+        officer: officer === "true",
+      }),
+    ),
+  ),
 );
+
+/** ops.terms(): the English term of every position, grade and right, with what it is called. */
+const TERMS = [
+  ...POSITION_ROWS.map(({ code, title }) => ({ kind: "position", code, label: title })),
+  ...[...sqlFunction("ops.terms").matchAll(/\('(\w+)', '(\w+)', '([^']+)'\)/g)].map(
+    ([, kind, code, label]) => ({ kind, code, label }),
+  ),
+];
 const terms = (kind: string) =>
   Object.fromEntries(TERMS.filter((term) => term.kind === kind).map((t) => [t.code, t.label]));
 
@@ -164,6 +187,27 @@ describe("the site and the database agree on", () => {
     expect(accepted("members.update", "set_grade")).toEqual(Object.keys(terms("grade")).sort());
     expect(accepted("access.set", "level")).toEqual(Object.keys(given).sort());
     expect(accepted("access.list", "level")).toEqual(Object.keys({ root, ...given }).sort());
+  });
+
+  it("the order of the positions, the right each brings and whose they are", () => {
+    expect(POSITION_ROWS.map(({ title }) => title)).toEqual([...POSITION_TITLES]);
+    for (const { title, level, officer } of POSITION_ROWS) {
+      expect(accessOfTitle(title), title).toBe(level);
+      expect(isDepartmentMember(title), title).toBe(!officer);
+    }
+  });
+
+  it("the grade that has to be pinned to stay", () => {
+    // settled_grade's own words, for everyone from the newest generation to three behind it.
+    expect(sqlFunction("public.settled_grade").replace(/\s+/g, " ").trim()).toBe(
+      "select case when p_grade not in ('junior', 'senior') then p_grade " +
+        "when p_age >= 2 then 'ob' when p_age = 1 then 'senior' else p_grade end",
+    );
+    const settled = (grade: string, age: number) =>
+      isOb(grade) ? grade : age >= 2 ? "ob" : age === 1 ? "senior" : grade;
+    for (const grade of ROSTER_GRADES)
+      for (const age of [-1, 0, 1, 2, 3])
+        expect(needsPin(grade, 9 - age, 9), `${grade} ${age}`).toBe(settled(grade, age) !== grade);
   });
 
   it("the one name of every official day", () => {

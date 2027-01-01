@@ -18,12 +18,12 @@ select pg_temp.who(x.id), g.id, x.name, 'junior'
 from (values ('d1', '테스트회장'), ('d2', '테스트부원가'), ('d3', '테스트부원나'), ('d4', '테스트차기회장'),
              ('d5', '테스트차기부원'), ('d6', '테스트일반')) as x (id, name)
 cross join public.generations g where g.name = '99기';
-insert into public.member_positions (member_id, generation_id, title)
-select pg_temp.who('d1'), g.id, '회장' from public.generations g where g.name = '99기';
+insert into public.member_positions (member_id, generation_number, title)
+select pg_temp.who('d1'), g.number, '회장' from public.generations g where g.name = '99기';
 -- The right that goes with each position, which the position alone does not give.
 insert into public.member_access (member_id, generation_number, level)
 select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
-from public.member_positions p join public.generations g on g.id = p.generation_id
+from public.member_positions p join public.generations g on g.number = p.generation_number
 where g.number >= 90 and ops.title_level(p.title) is not null
 order by p.member_id, g.number, ops.title_level(p.title);
 -- Its round opens in two days.
@@ -51,7 +51,7 @@ end $$;
 
 -- 100기 is on the roster; its shared_rights_day is in two days.
 select is((select array_agg(p.title order by p.title) from public.member_positions p
-  join public.generations g on g.id = p.generation_id where g.name = '100기'), array['재정총무부원', '회장'],
+  join public.generations g on g.number = p.generation_number where g.name = '100기'), array['재정총무부원', '회장'],
   'the next generation''s officers and department members get their rows with it');
 select is((select count(*)::int from public.public_positions s where s.member_id in (pg_temp.who('d1'), pg_temp.who('d2'), pg_temp.who('d4'))),
   1, 'the site shows the officers in office alone before that day');

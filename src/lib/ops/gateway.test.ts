@@ -465,7 +465,6 @@ describe("contentKindsOfTables", () => {
     expect(contentKindsOfTables(["aikuthons"])).toEqual(["aikuthons"]);
     expect(contentKindsOfTables(["aikuthon_applications"])).toEqual([]);
     expect(contentKindsOfTables(["recruitments"])).toEqual(["members", "recruitments"]);
-    expect(contentKindsOfTables(["recruitment_officers"])).toEqual(["members"]);
     expect(contentKindsOfTables(["point_events", "attendance", "toString"])).toEqual([]);
   });
 });

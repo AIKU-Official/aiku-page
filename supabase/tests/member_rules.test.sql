@@ -80,8 +80,8 @@ select is(pg_temp.warns('members_update', '{"members":"테스트활동","set_gra
 select is(pg_temp.warns('members_update', '{"members":"테스트활동","set_grade":"ob"}'), '', '활동 OB and OB both are');
 select ok(pg_temp.warns('members_update', '{"members":"테스트부회장","set_grade":"ob","set_grade_pinned":true}')
   like '%테스트부회장: OB 등급은 99기 부회장 직책에 맞지 않습니다.%', 'an OB holds no position');
-select is(pg_temp.warns('members_add', '{"names":"테스트다","generation":98,"grade":"junior"}'),
-  '테스트다: 주니어 등급은 98기에 맞지 않습니다. 98기는 현재 시니어입니다.', 'a new member is asked about too');
+select is(pg_temp.warns('members_add', '{"names":"테스트다","generation":99,"grade":"senior"}'),
+  '테스트다: 시니어 등급은 99기에 맞지 않습니다. 99기는 현재 주니어입니다.', 'a new member is asked about too');
 select is(pg_temp.warns('members_add', '{"names":"테스트다","generation":99}'), '', 'and is ordinary with the generation''s grade');
 
 -- ---------------------------------------------------------------------------
@@ -117,7 +117,7 @@ exception when sqlstate 'AK001' then
 end $$;
 create function pg_temp.holder(p_title text) returns text language sql as $$
   select string_agg(m.name, ', ' order by m.name) from public.member_positions p
-  join public.members m on m.id = p.member_id join public.generations g on g.id = p.generation_id
+  join public.members m on m.id = p.member_id join public.generations g on g.number = p.generation_number
   where g.name = '99기' and p.title = p_title
 $$;
 -- 부회장 becomes 회장: on the way they hold both positions, in the end one.

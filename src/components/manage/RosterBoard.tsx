@@ -32,6 +32,7 @@ const toneOf = (grade: RosterGrade) => gradeToneClassName[grade === "active_ob" 
  */
 export function RosterBoard({
   generations,
+  newest,
   members,
   positions,
   signups,
@@ -39,6 +40,8 @@ export function RosterBoard({
 }: {
   /** Their numbers, newest first. */
   generations: number[];
+  /** The newest whose season has started, by which the grades go. */
+  newest: number;
   members: RosterEntry[];
   /** Each member's, of every generation (access.list). */
   positions: Partial<Record<string, HeldPosition[]>>;
@@ -65,7 +68,10 @@ export function RosterBoard({
 
   return (
     <>
-      <ManageHead title="회원" beside={<ManageRoster generations={generations} />} />
+      <ManageHead
+        title="회원"
+        beside={<ManageRoster generations={generations} newest={newest} />}
+      />
       <SignupRequests requests={signups} />
 
       <div className="grid gap-4">
@@ -105,7 +111,9 @@ export function RosterBoard({
               <GroupHeading
                 title={`${number}기`}
                 count={`${people.length}명`}
-                action={<ManageRoster generations={generations} generation={number} />}
+                action={
+                  <ManageRoster generations={generations} newest={newest} generation={number} />
+                }
               />
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2.5 max-sm:grid-cols-2 max-sm:gap-2">
                 {people.map((member) => {

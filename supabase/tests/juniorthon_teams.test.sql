@@ -29,12 +29,12 @@ from (values
 ) as x (id, generation, name, grade)
 join public.generations g on g.name = x.generation;
 
-insert into public.member_positions (member_id, generation_id, title)
-select '00000000-0000-4000-8000-0000000000c1', g.id, '회장'
+insert into public.member_positions (member_id, generation_number, title)
+select '00000000-0000-4000-8000-0000000000c1', g.number, '회장'
 from public.generations g where g.name = '99기';
 insert into public.member_access (member_id, generation_number, level)
 select p.member_id, g.number, ops.title_level(p.title)
-from public.member_positions p join public.generations g on g.id = p.generation_id
+from public.member_positions p join public.generations g on g.number = p.generation_number
 where p.member_id = '00000000-0000-4000-8000-0000000000c1';
 
 grant usage on schema extensions to aiku_agent;

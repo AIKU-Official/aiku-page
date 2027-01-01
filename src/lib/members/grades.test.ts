@@ -9,7 +9,11 @@ describe("isOb", () => {
 });
 
 describe("needsPin", () => {
-  it("pins only a grade the OB rule would take away", () => {
+  it("pins only a grade the rule would take away", () => {
+    expect(needsPin("junior", 9, 9)).toBe(false);
+    expect(needsPin("junior", 8, 9)).toBe(true);
+    // Added before its season has started, so ahead of the newest.
+    expect(needsPin("junior", 10, 9)).toBe(false);
     expect(needsPin("senior", 7, 9)).toBe(true);
     expect(needsPin("senior", 8, 9)).toBe(false);
     expect(needsPin("ob", 7, 9)).toBe(false);

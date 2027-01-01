@@ -11,6 +11,7 @@ import { comesWithGeneration, type NewGenerationPlan } from "@/lib/manage/new-ge
 import { ROSTER_GRADE_LABELS, ROSTER_GRADES } from "@/lib/members/grades";
 import { runOp } from "@/lib/ops/client";
 import type { Step } from "@/lib/ops/steps";
+import { todayInKorea } from "@/lib/time/days";
 import { draftKeywords, keywordDraft } from "@/lib/ui/keywords";
 
 const NAMES = { max: 100, length: 30 };
@@ -21,17 +22,16 @@ const NAMES = { max: 100, length: 30 };
  * soon as it is chosen; without names only the generation is made.
  */
 export function NewMembersEditor({
-  newest,
   generations,
   onSaved,
   onClose,
 }: {
-  newest: number;
   /** The numbers of those there are, newest first. */
   generations: number[];
   onSaved: () => void;
   onClose: () => void;
 }) {
+  const newest = generations[0] ?? 0;
   const next = newest + 1;
   const [names, setNames] = useState(() => keywordDraft([]));
   const [generation, setGeneration] = useState(newest);
@@ -46,7 +46,7 @@ export function NewMembersEditor({
     setNote("");
     if (number !== next) return;
     const plan = await runOp<NewGenerationPlan>("generations.add", { number, dry_run: true });
-    setNote(plan.ok ? comesWithGeneration(plan.data) : plan.message);
+    setNote(plan.ok ? comesWithGeneration(plan.data, todayInKorea()) : plan.message);
   };
 
   const save = async (): Promise<EditOutcome> => {

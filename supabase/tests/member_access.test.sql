@@ -15,8 +15,8 @@ from (values ('00000000-0000-4000-8000-0000000000e1', '테스트루트'),
              ('00000000-0000-4000-8000-0000000000e2', '테스트회장'),
              ('00000000-0000-4000-8000-0000000000e3', '테스트회원')) as x (id, name)
 cross join public.generations g where g.name = '99기';
-insert into public.member_positions (member_id, generation_id, title)
-select '00000000-0000-4000-8000-0000000000e2', g.id, '회장' from public.generations g where g.name = '99기';
+insert into public.member_positions (member_id, generation_number, title)
+select '00000000-0000-4000-8000-0000000000e2', g.number, '회장' from public.generations g where g.name = '99기';
 insert into public.member_access (member_id, generation_number, level)
 values ('00000000-0000-4000-8000-0000000000e2', 99, 'presidency');
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000f2', 'roots-test@example.com');

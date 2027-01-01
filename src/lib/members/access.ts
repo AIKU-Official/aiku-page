@@ -24,7 +24,7 @@ export type AccessHolder = z.infer<typeof holder>;
 export const readAccess = (data: unknown): AccessHolder[] =>
   z.object({ members: z.array(holder) }).parse(data).members;
 
-/** The positions a right comes with (ops.title_level). */
+/** The positions a right comes with (public.positions in the database). */
 const USUAL_TITLES: Partial<Record<AccessLevel, readonly string[]>> = {
   presidency: ["회장", "부회장"],
   tech: ["기술학술부장"],

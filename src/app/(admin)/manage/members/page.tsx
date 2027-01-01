@@ -15,15 +15,17 @@ export const metadata: Metadata = {
 export default async function ManageMembersPage() {
   const { memberId } = await requireAdmin("/manage/members");
   const operations = new ManageOperations(memberId);
-  const [roster, signups, access] = await Promise.all([
+  const [roster, signups, access, newest] = await Promise.all([
     new MemberRepository().roster(),
     operations.signups(),
     operations.access(),
+    operations.newestGeneration(),
   ]);
   return (
     <div className="pb-24 max-sm:pb-14">
       <RosterBoard
         {...roster}
+        newest={newest}
         positions={Object.fromEntries(access.map(({ id, positions }) => [id, positions]))}
         signups={signups}
         access={Object.fromEntries(

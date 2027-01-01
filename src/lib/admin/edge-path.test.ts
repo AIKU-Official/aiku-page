@@ -31,12 +31,7 @@ const schema: SchemaTable[] = [
   table("generations", col("id"), col("name")),
   table("members", col("id"), col("generation_id", "generations.id"), col("name")),
   table("member_accounts", col("user_id"), col("member_id", "members.id")),
-  table(
-    "member_positions",
-    col("id"),
-    col("member_id", "members.id"),
-    col("generation_id", "generations.id"),
-  ),
+  table("member_positions", col("id"), col("member_id", "members.id"), col("generation_number")),
   table("member_profiles", col("member_id", "members.id"), col("bio")),
   table("member_student_ids", col("member_id", "members.id"), col("digest")),
   table("member_signup_requests", col("user_id"), col("email")),
@@ -97,7 +92,7 @@ function check(positions: Record<string, Point>) {
 describe("routeEdges", () => {
   it("draws every key, only horizontal and vertical runs", () => {
     const { routes, all } = check(initialLayout(schema));
-    expect(routes).toHaveLength(11);
+    expect(routes).toHaveLength(10);
     // Every run is horizontal or vertical: a run's ends share x or y.
     for (const route of routes) {
       route.points.slice(1).forEach((p, i) => {

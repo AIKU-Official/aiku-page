@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(60);
+select plan(69);
 
 delete from public.recruitments;
 insert into public.generations (name) values ('99기');
@@ -16,8 +16,8 @@ select ('00000000-0000-4000-8000-0000000000' || x.id)::uuid, g.id, x.name, 'juni
 from (values ('e1', '테스트회장'), ('e2', '테스트기학'), ('e3', '테스트차기'), ('e4', '테스트위임'), ('e5', '테스트회원'))
   as x (id, name)
 cross join public.generations g where g.name = '99기';
-insert into public.member_positions (member_id, generation_id, title)
-select x.id::uuid, g.id, x.title
+insert into public.member_positions (member_id, generation_number, title)
+select x.id::uuid, g.number, x.title
 from (values ('00000000-0000-4000-8000-0000000000e1', '회장'), ('00000000-0000-4000-8000-0000000000e2', '기술학술부장'))
   as x (id, title)
 cross join public.generations g where g.name = '99기';
@@ -63,8 +63,8 @@ select is(ops.positions_set(pg_temp.who('e1'), '{"member":"테스트차기","tit
   #>> '{replaced,0,name}', '테스트회원', 'another name takes the place of the first');
 select is(pg_temp.level('e5'), 'general', 'who is 일반 again');
 select is(pg_temp.level('e3'), 'presidency', 'the next president has the right of the position, recruiting having begun');
-select is((select count(*)::int from public.member_positions p where p.member_id = pg_temp.who('e3')), 0,
-  'and no position on the roster yet');
+select is((select array_agg(p.generation_number) from public.member_positions p where p.member_id = pg_temp.who('e3')), array[100],
+  'and the position, in the one table, with the number of a generation that is not there yet');
 select is(ops.positions_list(pg_temp.who('e1'), '{"generation":100}') #>> '{positions,0,member,name}', '테스트차기',
   'positions.list answers for the generation being recruited');
 select is((select jsonb_build_array(a -> 'title', a -> 'code', a -> 'generation', a -> 'access') from ops.positions_set(pg_temp.who('e3'),
@@ -161,14 +161,43 @@ select is(pg_temp.level('e3'), 'presidency', 'undone, they have it again');
 insert into access.roots (member_id) values (pg_temp.who('e5'));
 create temporary table made as select ops.generations_add(pg_temp.who('e5'), '{"number":100}') as answer;
 select is((select answer #>> '{officers,0,member,name}' from made), '테스트차기', 'adding the generation seats its officers');
-select is((select count(*)::int from public.recruitment_officers o join public.recruitments r on r.id = o.recruitment_id
-  where r.generation_number = 100), 0, 'they are kept in one place only');
+select is((select count(*)::int from public.member_positions p where p.generation_number = 100 and p.title = '회장'), 1, 'who were kept with the rest all along');
 select is(pg_temp.level('e1') || ' ' || pg_temp.level('e3'), 'presidency presidency', 'and both presidents keep their rights until the handover');
 do $$ begin
   perform ops.history_undo(pg_temp.who('e5'), jsonb_build_object('batch', (select answer ->> 'batch' from made)));
 end $$;
 select is((select count(*)::int from public.generations g where g.number = 100), 0, 'undoing takes the generation away');
 select is(pg_temp.level('e3'), 'presidency', 'and its officers are the next ones still');
+
+-- A right given by itself goes to the term it is meant for.
+create function pg_temp.terms(p_member text) returns integer[] language sql as $$
+  select array_agg(a.generation_number order by a.generation_number) from public.member_access a
+  where a.member_id = pg_temp.who(p_member) and a.generation_number is not null
+$$;
+create function pg_temp.give(p_name text, p_level text) returns jsonb language sql as $$
+  select ops.access_set(pg_temp.who('e1'), jsonb_build_object('members', p_name, 'level', p_level))
+$$;
+delete from public.member_positions where member_id in (pg_temp.who('e4'), pg_temp.who('e5'));
+delete from public.member_access where member_id in (pg_temp.who('e4'), pg_temp.who('e5')) and generation_number is not null;
+delete from access.roots where true;
+insert into public.member_positions (member_id, generation_number, title) values (pg_temp.who('e4'), 100, '기술학술부장');
+select is(pg_temp.give('테스트위임', 'tech') #>> '{members,0,term}', '100기', 'the next 기술학술부장''s right is of the next generation''s term');
+select is(pg_temp.terms('e4'), array[100], 'and of no other');
+select is(pg_temp.give('테스트회원', 'tech') #>> '{members,0,term}', '99기', 'without a position it is of the generation in office');
+update public.member_access set generation_number = 99 where member_id = pg_temp.who('e4') and generation_number = 100;
+select is((select array_agg(c.said) from ops.member_conflicts(array[pg_temp.who('e4')]) c),
+  array['100기 기술학술부장 직책에 맞는 권한이 100기에 배정되지 않아 100기의 권한 전환일부터 적용되지 않습니다.'],
+  'one that would end on the handover day is told');
+do $$ begin perform pg_temp.give('테스트위임', 'tech'); end $$;
+select is(pg_temp.terms('e4'), array[99, 100], 'giving it again puts that right');
+select is((select count(*)::int from ops.member_conflicts(array[pg_temp.who('e4')])), 0, 'and nothing is left to tell');
+do $$ begin perform pg_temp.give('테스트위임', 'general'); end $$;
+select is(pg_temp.terms('e4'), null, '일반 leaves none of it');
+
+-- A round deleted before its generation is on the roster takes the term with it.
+delete from public.recruitments where generation_number = 100;
+select is((select count(*)::int from public.member_positions where generation_number = 100), 0, 'without the round there are no officers of it');
+select is((select count(*)::int from public.member_access where generation_number = 100), 0, 'nor rights');
 
 select * from finish();
 rollback;

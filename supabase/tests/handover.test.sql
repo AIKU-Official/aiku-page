@@ -36,8 +36,8 @@ select pg_temp.who(x.id), g.id, x.name, 'junior'
 from (values ('e1', '테스트회장'), ('e2', '테스트기학'), ('e3', '테스트차기회장'), ('e4', '테스트위임'),
              ('e5', '테스트루트'), ('e6', '테스트기획'), ('e7', '테스트차기기획'), ('e8', '테스트차기기학')) as x (id, name)
 cross join public.generations g where g.name = '99기';
-insert into public.member_positions (member_id, generation_id, title)
-select pg_temp.who(x.id), g.id, x.title
+insert into public.member_positions (member_id, generation_number, title)
+select pg_temp.who(x.id), g.number, x.title
 from (values ('e1', '회장'), ('e2', '기술학술부장'), ('e6', '기획집행부장')) as x (id, title)
 cross join public.generations g where g.name = '99기';
 insert into public.member_access (member_id, generation_number, level)
@@ -232,7 +232,7 @@ select is((select s.title from public.public_positions s where s.member_id = pg_
 set local role anon;
 select ok(exists (select 1 from public.member_positions where title = '기획집행부장'),
   'the public reads the leads of departments, as Members shows them');
-select throws_ok('select 1 from public.recruitment_officers', '42501', null, 'but not who is named for the next generation');
+select ok(not exists (select 1 from public.member_positions where title = '기획집행부원'), 'but not their members');
 select throws_ok('select 1 from public.official_days', '42501', null, 'nor the rules of the days');
 
 select * from finish();

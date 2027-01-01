@@ -3,10 +3,11 @@ import { formatDay } from "@/lib/time/days";
 
 /** generations.add's plan. */
 export type NewGenerationPlan = {
-  /** The 주니어 of the generation before; not in the answer of a database without that rule. */
-  promoted_to_senior?: { name: string }[];
+  /** Whose grade changes on season_start_day, by the seasons and not by this: the 주니어 of the generation before, */
+  promoted_to_senior: { name: string }[];
+  /** and the 시니어 of the one before that. */
   retired_to_ob: { name: string }[];
-  generation: { name: string; handover_day: string | null };
+  generation: { name: string; season_start_day: string | null; handover_day: string | null };
   /** Its rights count already, the day having come. */
   in_office: boolean;
   /** Whose rights end by this. */
@@ -14,20 +15,27 @@ export type NewGenerationPlan = {
 };
 
 /** What adding the next generation changes besides, in words; "" when nothing. */
-export const comesWithGeneration = (plan: NewGenerationPlan): string =>
-  [
-    plan.promoted_to_senior?.length ? `${plan.promoted_to_senior.length}명이 시니어가 됩니다.` : "",
-    plan.retired_to_ob.length
-      ? `${plan.retired_to_ob.length}명이 OB가 됩니다: ${plan.retired_to_ob.map((row) => row.name).join(", ")}.`
+export function comesWithGeneration(plan: NewGenerationPlan, today: string): string {
+  const { promoted_to_senior: promoted, retired_to_ob: retired, generation } = plan;
+  const start = generation.season_start_day;
+  const grades = [
+    promoted.length ? `${promoted.length}명이 시니어가 됩니다.` : "",
+    retired.length
+      ? `${retired.length}명이 OB가 됩니다: ${retired.map((row) => row.name).join(", ")}.`
       : "",
+  ].filter(Boolean);
+  return [
+    grades.length && start && start > today ? `시즌 시작일인 ${formatDay(start)}에` : "",
+    ...grades,
     plan.access_ended.length
       ? `${plan.access_ended
           .map((row) => `${row.name}(${ACCESS_NAMES[row.level]})`)
           .join(", ")}님의 권한이 종료됩니다.`
       : "",
-    !plan.in_office && plan.generation.handover_day
-      ? `권한 전환일인 ${formatDay(plan.generation.handover_day)}부터 ${plan.generation.name}에 배정된 권한만 적용됩니다.`
+    !plan.in_office && generation.handover_day
+      ? `권한 전환일인 ${formatDay(generation.handover_day)}부터 ${generation.name}에 배정된 권한만 적용됩니다.`
       : "",
   ]
     .filter(Boolean)
     .join(" ");
+}

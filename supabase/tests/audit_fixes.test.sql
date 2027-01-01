@@ -168,7 +168,7 @@ select is(pg_temp.refusal('members_update', '{"members":"테스트회원","set_n
 
 create temp table answers as select 'next' as step, pg_temp.op('generations_add', '{"number":100}') as answer;
 create function pg_temp.names(p_list jsonb) returns text language sql as $$
-  select string_agg(x ->> 'name', ', ' order by x ->> 'name') from jsonb_array_elements(p_list) x
+  select string_agg(x ->> 'name', ', ' order by x ->> 'name') from jsonb_array_elements(p_list) x where x ->> 'name' like '테스트%'
 $$;
 create function pg_temp.grade(p_member text) returns text language sql as $$
   select grade from public.members where id = pg_temp.who(p_member)
@@ -180,15 +180,15 @@ $$;
 select is((select pg_temp.names(answer -> 'promoted_to_senior') from answers), '테스트루트, 테스트회원',
   'the answer names the 주니어 of the generation before, who become 시니어');
 select is((select pg_temp.names(answer -> 'retired_to_ob') from answers), '테스트선배', 'as it does those who become OB');
-select is(pg_temp.grade('a2') || ' ' || pg_temp.grade('a3') || ' ' || pg_temp.grade('a4'), 'senior ob junior',
-  'which they are, a pinned grade staying');
+select is(pg_temp.grade('a2') || ' ' || pg_temp.grade('a3') || ' ' || pg_temp.grade('a4'), 'junior senior junior',
+  'from the day its season starts, and nobody before');
 select is(pg_temp.grade_in('a2', '98-여름'), 'senior', 'so the season of the new generation finds them 시니어');
 select is(pg_temp.grade_in('a2', '98-겨울') || ' ' || pg_temp.grade_in('a3', '98-겨울'), 'junior senior',
   'and the one before it as they were');
 select is(pg_temp.refusal('generations_add', '{"number":102}'), '최신 기수는 100기입니다. 101기를 먼저 생성해 주세요.',
   'a number that leaves one out is refused');
 insert into answers select 'older', pg_temp.op('generations_add', '{"number":97}');
-select is((select (answer -> 'promoted_to_senior') || (answer -> 'retired_to_ob') from answers where step = 'older'), '[]'::jsonb,
+select is((select pg_temp.names((answer -> 'promoted_to_senior') || (answer -> 'retired_to_ob')) from answers where step = 'older'), null,
   'an older generation added afterwards changes nobody''s grade');
 
 select is(pg_temp.op('points_at_risk', '{"season":"98-winter","within":100}') ->> 'considered', '2',
@@ -206,10 +206,13 @@ select is(pg_temp.refusal('points_add', '{"members":"테스트선배, 테스트�
 -- ---------------------------------------------------------------------------
 -- The grade of a whole generation
 
+update public.members set grade = 'senior' where id in (pg_temp.who('a1'), pg_temp.who('a2'));
 select is((select jsonb_build_array(count(*), bool_or(x -> 'after' ? 'grade_pinned'))
            from jsonb_array_elements(pg_temp.op('members_update', '{"generation":99,"set_grade":"junior"}') -> 'changed') x),
   '[2, false]'::jsonb, 'a grade the OB rule leaves alone is not pinned');
 select ok((select grade_pinned from public.members where id = pg_temp.who('a4')), 'one pinned before stays so when given again');
+-- From here on 100기 has started.
+update public.generations set season_id = null where name = '100기';
 select is(pg_temp.op('members_update', '{"members":"테스트선배","set_grade":"senior"}') #> '{changed,0,after}',
   '{"grade": "senior", "grade_pinned": true}'::jsonb, 'one the rule would undo is');
 select is(pg_temp.op('members_update', '{"members":"테스트선배","set_grade":"active_ob"}') #> '{changed,0,after}',

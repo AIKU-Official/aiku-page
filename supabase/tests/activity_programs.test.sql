@@ -70,7 +70,7 @@ select is((select s.name from public.generations g join public.seasons s on s.id
 select is(pg_temp.grade('테스트주니어', '2097-08-01'), 'junior', 'since the newest joined, a member''s grade is their own');
 select is(pg_temp.grade('테스트주니어', '2097-03-01'), null, 'before joining there is none');
 select is(pg_temp.grade('테스트시니어', '2097-03-01'), 'junior', 'a senior was a junior');
-select is(pg_temp.grade('테스트선배', '2097-03-01'), 'senior', 'and an OB a senior');
+select is(pg_temp.grade('테스트선배', '2097-03-01'), 'ob', 'and whoever is an OB today stays one on a day to come');
 
 -- Kinds in the operations.
 create temp table results (step text primary key, result jsonb);

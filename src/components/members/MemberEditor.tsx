@@ -26,7 +26,7 @@ import type { ActionResult } from "@/lib/result";
 import { GradeFields } from "./GradeFields";
 
 type Form = MemberForm & {
-  /** The newest generation on the roster, by which older ones are OB. */
+  /** The newest generation whose season has started, by which older ones are 시니어 and OB. */
   newest: number;
   /** The generation in office ("8기"), whose positions are the current ones, and who holds each. */
   office: string;

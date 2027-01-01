@@ -1,6 +1,6 @@
 /**
- * Officer titles. The database keeps one `member_positions` row per title
- * (a generation plus 회장, 부회장, the lead of a department or a member of one, 부원,
+ * Officer titles. The database keeps what each is in `positions` and one
+ * `member_positions` row per title somebody holds (a generation plus 회장, 부회장, the lead of a department or a member of one, 부원,
  * whom only 운영자's organisation chart shows); the site shows
  * them as one string such as "8기 회장".
  * 회장 and 부회장 are shown as a pill (SHOWN_POSITION_TITLES), the leads of the

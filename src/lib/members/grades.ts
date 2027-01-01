@@ -18,12 +18,14 @@ export const ROSTER_GRADE_LABELS: Record<RosterGrade, string> = {
 export const rosterGradeLabel = (grade: string) =>
   ROSTER_GRADE_LABELS[grade as RosterGrade] ?? grade;
 
-/** How many generations behind the newest a member is made OB, as the database's trigger does (members_apply_ob_rule). */
+/** How many generations behind the newest a member becomes OB, by the database's rule (settled_grade). */
 export const OB_AFTER_GENERATIONS = 2;
 
 /**
- * Whether a grade chosen for someone has to be pinned to stay: members two or
- * more generations behind the newest are made OB unless pinned, 활동 OB aside.
+ * Whether a grade chosen for someone has to be pinned to stay. By the same rule whoever is
+ * one generation behind the newest is no longer 주니어 and from two on neither that nor
+ * 시니어, unless pinned. The newest is the one whose season has started, not the last added.
  */
 export const needsPin = (grade: string, generation: number, newest: number) =>
-  (grade === "junior" || grade === "senior") && newest - generation >= OB_AFTER_GENERATIONS;
+  (grade === "junior" && newest > generation) ||
+  (grade === "senior" && newest - generation >= OB_AFTER_GENERATIONS);

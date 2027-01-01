@@ -32,8 +32,8 @@ join public.generations g on g.name = x.generation;
 update public.members set grade_pinned = true, grade = 'ob'
 where id = '00000000-0000-4000-8000-0000000000b7';
 
-insert into public.member_positions (member_id, generation_id, title)
-select x.id::uuid, g.id, x.title
+insert into public.member_positions (member_id, generation_number, title)
+select x.id::uuid, g.number, x.title
 from (values
   ('00000000-0000-4000-8000-0000000000b1', '회장'),
   ('00000000-0000-4000-8000-0000000000b3', '기술학술부장')
@@ -42,7 +42,7 @@ cross join public.generations g where g.name = '99기';
 -- The right that goes with each position, which the position alone does not give.
 insert into public.member_access (member_id, generation_number, level)
 select distinct on (p.member_id, g.number) p.member_id, g.number, ops.title_level(p.title)
-from public.member_positions p join public.generations g on g.id = p.generation_id
+from public.member_positions p join public.generations g on g.number = p.generation_number
 where g.number >= 90 and ops.title_level(p.title) is not null
 order by p.member_id, g.number, ops.title_level(p.title);
 

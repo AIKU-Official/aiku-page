@@ -791,39 +791,39 @@ export type Database = {
       member_positions: {
         Row: {
           created_at: string;
-          generation_id: string;
+          generation_number: number;
           id: string;
           member_id: string;
           title: string;
         };
         Insert: {
           created_at?: string;
-          generation_id: string;
+          generation_number: number;
           id?: string;
           member_id: string;
           title: string;
         };
         Update: {
           created_at?: string;
-          generation_id?: string;
+          generation_number?: number;
           id?: string;
           member_id?: string;
           title?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "member_positions_generation_id_fkey";
-            columns: ["generation_id"];
-            isOneToOne: false;
-            referencedRelation: "generations";
-            referencedColumns: ["id"];
-          },
-          {
             foreignKeyName: "member_positions_member_id_fkey";
             columns: ["member_id"];
             isOneToOne: false;
             referencedRelation: "members";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_positions_title_fkey";
+            columns: ["title"];
+            isOneToOne: false;
+            referencedRelation: "positions";
+            referencedColumns: ["title"];
           },
         ];
       };
@@ -1278,6 +1278,36 @@ export type Database = {
           },
         ];
       };
+      positions: {
+        Row: {
+          code: string;
+          created_at: string;
+          id: string;
+          level: string | null;
+          officer: boolean;
+          sort_order: number;
+          title: string;
+        };
+        Insert: {
+          code: string;
+          created_at?: string;
+          id?: string;
+          level?: string | null;
+          officer: boolean;
+          sort_order: number;
+          title: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          id?: string;
+          level?: string | null;
+          officer?: boolean;
+          sort_order?: number;
+          title?: string;
+        };
+        Relationships: [];
+      };
       program_run_tracks: {
         Row: {
           created_at: string;
@@ -1489,45 +1519,6 @@ export type Database = {
             columns: ["season_id"];
             isOneToOne: false;
             referencedRelation: "seasons";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      recruitment_officers: {
-        Row: {
-          created_at: string;
-          id: string;
-          member_id: string;
-          recruitment_id: string;
-          title: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: string;
-          member_id: string;
-          recruitment_id: string;
-          title: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          member_id?: string;
-          recruitment_id?: string;
-          title?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "recruitment_officers_member_id_fkey";
-            columns: ["member_id"];
-            isOneToOne: false;
-            referencedRelation: "members";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "recruitment_officers_recruitment_id_fkey";
-            columns: ["recruitment_id"];
-            isOneToOne: false;
-            referencedRelation: "recruitments";
             referencedColumns: ["id"];
           },
         ];
@@ -1827,7 +1818,22 @@ export type Database = {
           member_id: string | null;
           title: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "member_positions_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_positions_title_fkey";
+            columns: ["title"];
+            isOneToOne: false;
+            referencedRelation: "positions";
+            referencedColumns: ["title"];
+          },
+        ];
       };
     };
     Functions: {
@@ -1862,14 +1868,6 @@ export type Database = {
       calendar_feed_renew: { Args: { p_member: string }; Returns: string };
       check_run_tracks: { Args: { run: string }; Returns: undefined };
       generation_in_office: { Args: never; Returns: number };
-      generation_officers: {
-        Args: never;
-        Returns: {
-          generation_number: number;
-          member_id: string;
-          title: string;
-        }[];
-      };
       generation_on: { Args: { p_day: string }; Returns: number };
       generation_terms: {
         Args: never;
@@ -2036,14 +2034,6 @@ export type Database = {
         Returns: string;
       };
       public_generations: { Args: never; Returns: number[] };
-      public_next_officers: {
-        Args: never;
-        Returns: {
-          generation: string;
-          member_id: string;
-          title: string;
-        }[];
-      };
       public_positions: {
         Args: { member: Database["public"]["Tables"]["members"]["Row"] };
         Returns: {
@@ -2101,7 +2091,13 @@ export type Database = {
         Args: { p_names: string[]; p_project_id: string };
         Returns: undefined;
       };
+      settle_grades: { Args: never; Returns: number };
+      settle_grades_by_clock: { Args: never; Returns: undefined };
       settle_seasons: { Args: never; Returns: undefined };
+      settled_grade: {
+        Args: { p_age: number; p_grade: string };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

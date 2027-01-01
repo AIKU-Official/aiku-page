@@ -19,7 +19,6 @@ const ACCOUNT_TABLES = new Set<unknown>([
   "member_access",
   // Whose days decide when the next generation's officers have their rights.
   "recruitments",
-  "recruitment_officers",
 ]);
 
 /**
