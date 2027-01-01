@@ -1893,45 +1893,6 @@ export type Database = {
           },
         ];
       };
-      transition_sessions: {
-        Row: {
-          done_at: string | null;
-          generation_number: number;
-          held_on: string;
-          id: string;
-          kind: string;
-        };
-        Insert: {
-          done_at?: string | null;
-          generation_number: number;
-          held_on: string;
-          id?: string;
-          kind: string;
-        };
-        Update: {
-          done_at?: string | null;
-          generation_number?: number;
-          held_on?: string;
-          id?: string;
-          kind?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "transition_sessions_generation_number_fkey";
-            columns: ["generation_number"];
-            isOneToOne: false;
-            referencedRelation: "transitions";
-            referencedColumns: ["generation_number"];
-          },
-          {
-            foreignKeyName: "transition_sessions_kind_fkey";
-            columns: ["kind"];
-            isOneToOne: false;
-            referencedRelation: "session_kinds";
-            referencedColumns: ["code"];
-          },
-        ];
-      };
       transitions: {
         Row: {
           active_ob_decided_at: string | null;
@@ -1958,6 +1919,22 @@ export type Database = {
       };
     };
     Views: {
+      calendar_entries: {
+        Row: {
+          ends_on: string | null;
+          id: string | null;
+          kind: string | null;
+          kind_label: string | null;
+          note: string | null;
+          number: number | null;
+          program: string | null;
+          season: string | null;
+          source: string | null;
+          starts_on: string | null;
+          title: string | null;
+        };
+        Relationships: [];
+      };
       member_point_entries: {
         Row: {
           event_id: string | null;

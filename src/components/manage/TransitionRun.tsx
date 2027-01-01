@@ -75,7 +75,7 @@ export function TransitionRun({
               <p>
                 {stage === "running"
                   ? "전환이 진행 중입니다. 완료될 때까지 이 화면을 유지해 주세요."
-                  : "잘못 등록된 회원과 일정은 전환 후 하나씩 직접 수정해야 합니다. 실행 중에는 창을 닫거나 새로 고치지 마십시오."}
+                  : "잘못 등록된 회원은 전환 후 하나씩 직접 수정해야 합니다. 실행 중에는 창을 닫거나 새로 고치지 마십시오."}
               </p>
             </div>
           </div>
@@ -130,8 +130,7 @@ export function TransitionRun({
         {stage === "ask" ? (
           <>
             <p className="text-small text-pretty text-muted">
-              등록된 회원과 일정은 즉시 사이트에 표시되며, {number}기 회원은 공개 Members 페이지에도
-              표시됩니다.
+              등록된 {number}기 회원은 공개 Members 페이지를 포함한 사이트에 즉시 표시됩니다.
             </p>
             {warnings?.length ? (
               <ul className="grid list-disc gap-1 pl-5 text-small text-danger">

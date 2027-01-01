@@ -8,10 +8,7 @@ const seminar: PlannedProgram = {
   label: "Seminar",
   dates: [],
   draft: ["2027-01-14", "2027-01-21", "2027-01-28"],
-  registered: 0,
-  registered_dates: [],
   weekdays: { vacation: ["thursday"], term: ["thursday"] },
-  carried_out: false,
 };
 
 const HALF = { season_ends_on: "2027-02-28", days_off: [] };

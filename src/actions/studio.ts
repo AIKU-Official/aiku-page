@@ -38,11 +38,15 @@ export async function getStudioHome(accessToken: unknown): Promise<ActionResult<
     const programs = dashboardPrograms(member.grade);
     const seasons = await new SeasonRepository().all();
     const current = seasons.find(({ startsOn, endsOn }) => startsOn <= today && today <= endsOn);
+    const calendar = new EventRepository();
+    // Four months ahead, and on to the last session planned.
+    const ahead = monthEnd(today, 4);
+    const last = monthEnd((await calendar.lastSessionDay()) ?? today, 0);
     const [events, todos, projects, runs] = await Promise.all([
-      new EventRepository().between(
+      calendar.between(
         member.grade,
         current ? halfYearStart(seasons, current) : today,
-        monthEnd(today, 4),
+        last > ahead ? last : ahead,
       ),
       new TodoRepository().ofMember(member.id),
       current ? new ProjectRepository().countIn(current.id) : 0,

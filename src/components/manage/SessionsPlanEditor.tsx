@@ -28,9 +28,10 @@ const markOf = (kind: string) => {
 
 /**
  * On which days each program meets in the next generation's first break and the term after
- * it, on one calendar, kept as a plan until the run (transition.sessions_set). Empty until
- * something is kept, by the owner's choice. Sessions are put in by the series (the programs, how many, and the
- * day they start) or a day at a time.
+ * it, on one calendar. A save puts them in AIKU's calendar at once (transition.sessions_set), so
+ * the Dashboard and the programs' schedules have them. Empty until something is saved, by the
+ * owner's choice. Sessions are put in by the series (the programs, how many, and the day they
+ * start) or a day at a time.
  */
 export function SessionsPlanEditor({
   transition,
@@ -45,11 +46,7 @@ export function SessionsPlanEditor({
   const { programs, chosen, mode, day, picked } = plan;
   const series = mode === "series";
   const daysOff = daysOffOf(transition);
-  const on = (date: string) =>
-    programs.filter(
-      ({ kind, registered_dates }) =>
-        chosen[kind].includes(date) || registered_dates.includes(date),
-    );
+  const on = (date: string) => programs.filter(({ kind }) => chosen[kind].includes(date));
 
   return (
     <EditorPeek
@@ -79,7 +76,8 @@ export function SessionsPlanEditor({
           <p className="text-small text-pretty text-muted">
             {series
               ? "프로그램과 횟수를 선택한 후 달력에서 시작일을 선택해 주세요. 공휴일과 시험 기간을 제외한 정기 요일에 배치되며, 해당 프로그램의 기존 배치는 대체됩니다."
-              : "달력에서 날짜를 선택한 후 해당 날짜에 진행할 프로그램을 선택해 주세요."}
+              : "달력에서 날짜를 선택한 후 해당 날짜에 진행할 프로그램을 선택해 주세요."}{" "}
+            저장하면 Dashboard와 각 프로그램의 일정표에 즉시 표시됩니다.
           </p>
           <div>
             {series ? null : (
@@ -89,18 +87,15 @@ export function SessionsPlanEditor({
             )}
             <ul className="divide-y divide-soft-line border-y border-soft-line">
               {programs.map((program) => {
-                const { kind, label, registered, registered_dates } = program;
-                const fixed = !series && day !== null && registered_dates.includes(day);
+                const { kind, label } = program;
                 return (
                   <li key={kind} className="flex min-h-16 items-center gap-3 py-2">
                     <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 has-disabled:cursor-default">
                       <Checkbox
                         checked={
-                          series
-                            ? picked.has(kind)
-                            : fixed || (day !== null && chosen[kind].includes(day))
+                          series ? picked.has(kind) : day !== null && chosen[kind].includes(day)
                         }
-                        disabled={fixed || (!series && !day)}
+                        disabled={!series && !day}
                         onChange={(event) => plan.choose(kind, event.target.checked)}
                       />
                       <span className="min-w-0">
@@ -112,15 +107,7 @@ export function SessionsPlanEditor({
                           {label}
                         </span>
                         <span className="block text-label font-normal text-muted">
-                          {[
-                            weekdaysSaid(program),
-                            series ? `${chosen[kind].length}회 배치됨` : "",
-                            fixed
-                              ? "일정에 등록됨"
-                              : registered
-                                ? `등록된 일정 ${registered}회`
-                                : "",
-                          ]
+                          {[weekdaysSaid(program), series ? `${chosen[kind].length}회 배치됨` : ""]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

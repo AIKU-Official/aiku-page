@@ -18,15 +18,11 @@ const step = z.object({
 const program = z.object({
   kind: z.string(),
   label: z.string(),
-  /** The days planned and not in the calendar yet, and those its weekdays would give. */
+  /** Its days in the calendar, and those its weekdays would give. */
   dates: z.array(z.string()),
   draft: z.array(z.string()),
-  /** How many the calendar has already, in the two seasons. */
-  registered: z.number(),
-  registered_dates: z.array(z.string()),
   /** The weekdays it meets on, as WEEKDAYS names them. */
   weekdays: z.object({ vacation: z.array(z.string()), term: z.array(z.string()) }),
-  carried_out: z.boolean(),
 });
 const candidate = z.object({
   id: z.string(),

@@ -133,7 +133,7 @@ members ├── member_profiles      본인이 쓰는 프로필 (공개 여부
         ├── member_accounts      한 회원에 로그인 방법 여러 개
         └── member_positions     기수별 직책 (회장, 부회장, 부서장 5명, 부서별 부원)
 
-recruitments                     리크루팅 회차 → transitions(기수 전환 계획) → transition_members, transition_sessions
+recruitments                     리크루팅 회차 → transitions(기수 전환 계획) → transition_members
 official_days                    공식 일정의 이름과 규칙 (예: handover_day = recruiting_final_day + 1)
 news ──< news_members >── members   논문, 수상, 소식과 해당 학회원 (/news, /publications, 홈의 최근 소식)
 admin_change_batches ──< admin_change_log   관리자 페이지와 ops의 모든 저장 기록 (롤백용)
