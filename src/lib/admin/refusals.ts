@@ -23,11 +23,20 @@ const REFUSALS: { match: RegExp; message: (detail: string) => string }[] = [
     match: /ADMIN_REVERT_STALE/,
     message: () => "이후 다시 변경된 행이 있어 되돌릴 수 없습니다. 그 변경을 먼저 되돌리세요.",
   },
+  {
+    match: /relation "[^"]+" does not exist/,
+    message: () => "이후 폐지된 항목의 변경이 포함되어 있어 되돌릴 수 없습니다.",
+  },
   { match: /ADMIN_ALREADY_REVERTED/, message: () => "이미 되돌린 변경입니다." },
   {
     match: /SESSION_NUMBER_REQUIRED/,
     message: () =>
       "DeepIntoDeep, Momentum, Seminar에는 번호가 있는 회차(12회)만 입력할 수 있습니다. OT나 개강총회 같은 행사는 Networking Day의 일정으로 등록해 주세요.",
+  },
+  {
+    match: /OFFICIAL_DAY_FIXED/,
+    message: () =>
+      "공식 일정은 추가하거나 삭제할 수 없으며, 기준 일정(follows)과 일수(days_after)만 변경할 수 있습니다.",
   },
   {
     match: /SEASON_NAME_FORMAT/,

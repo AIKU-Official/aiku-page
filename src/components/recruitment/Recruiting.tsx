@@ -9,7 +9,8 @@ import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ManageHead } from "@/components/ui/ManageHead";
 import { Pill } from "@/components/ui/Pill";
 import { runOp, useCan } from "@/lib/ops/client";
-import { type Recruitment, recruitmentPeriod, recruitmentPhase } from "@/lib/recruitment/phase";
+import { RECRUITING_DAYS } from "@/lib/recruitment/official-days";
+import { type Recruitment, recruitmentPhase } from "@/lib/recruitment/phase";
 import { toRecruitment } from "@/lib/recruitment/row";
 import type { ActionResult } from "@/lib/result";
 import { formatDay } from "@/lib/time/days";
@@ -27,7 +28,7 @@ async function loadRecruiting(accessToken: string): Promise<ActionResult<Page>> 
   ]);
   if (!rights.ok) return rights;
   if (!rights.data.includes("recruiting:read"))
-    return { ok: false, message: "리크루팅 권한이 있는 학회원만 이용할 수 있습니다." };
+    return { ok: false, message: "기술학술부장 이상의 권한이 있는 학회원만 이용할 수 있습니다." };
   if (!list.ok) return list;
   return {
     ok: true,
@@ -94,9 +95,14 @@ function Rounds({ rounds, checkedAt, reload }: Page & { reload: () => void }) {
                   ) : null}
                 </div>
                 <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-small tabular-nums">
-                  <Row name="지원">{recruitmentPeriod(round)}</Row>
-                  <Row name="합격자 발표">
-                    {round.resultsOn ? formatDay(round.resultsOn) : "미정"}
+                  <Row name={RECRUITING_DAYS.recruiting_start_day}>
+                    {formatDay(round.recruitingStartDay)}
+                  </Row>
+                  <Row name={RECRUITING_DAYS.recruiting_close_day}>
+                    {formatDay(round.recruitingCloseDay)}
+                  </Row>
+                  <Row name={RECRUITING_DAYS.recruiting_final_day}>
+                    {round.recruitingFinalDay ? formatDay(round.recruitingFinalDay) : "미정"}
                   </Row>
                   <Row name="사이트 안내">
                     {formatDay(round.announcedFrom)} – {formatDay(round.announcedUntil)}

@@ -5,7 +5,8 @@ import { EditorPeek } from "@/components/edit/EditorPeek";
 import { NOT_READ, useEditForm } from "@/components/edit/use-edit-form";
 import { useRosterOperations } from "@/components/edit/use-roster-operations";
 import { CheckboxField, SelectField } from "@/components/ui/fields";
-import { accessLabel, accessOfTitle } from "@/lib/access/rights";
+import { accessLabel } from "@/lib/access/rights";
+import { accessOfTitle } from "@/lib/members/access";
 import {
   hasPosition,
   type Holder,

@@ -16,8 +16,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import type { AccessLevel } from "@/lib/access/rights";
 import type { Signup } from "@/lib/manage/operations";
 import { matchesQuery } from "@/lib/members/directory";
-import type { Officers } from "@/lib/members/org-chart";
-import { SHOWN_POSITION_TITLES } from "@/lib/members/positions";
+import { type HeldPosition, positionLabel, SHOWN_POSITION_TITLES } from "@/lib/members/positions";
 import { ROSTER_GRADE_LABELS, ROSTER_GRADES, type RosterGrade } from "@/lib/members/grades";
 import type { RosterEntry } from "@/lib/members/types";
 
@@ -34,15 +33,15 @@ const toneOf = (grade: RosterGrade) => gradeToneClassName[grade === "active_ob" 
 export function RosterBoard({
   generations,
   members,
-  officers,
+  positions,
   signups,
   access,
 }: {
   /** Their numbers, newest first. */
   generations: number[];
   members: RosterEntry[];
-  /** Of the generation in office. */
-  officers: Officers;
+  /** Each member's, of every generation (access.list). */
+  positions: Partial<Record<string, HeldPosition[]>>;
   signups: Signup[];
   /** The rights their position does not tell, by member (accessApart). */
   access: Partial<Record<string, AccessLevel>>;
@@ -51,13 +50,15 @@ export function RosterBoard({
   const [grade, setGrade] = useState<RosterGrade | null>(null);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
-  const titlesOf = (id: string) =>
-    officers.positions.filter((row) => row.member.id === id).map((row) => row.title);
+  const positionsOf = (id: string) => positions[id] ?? [];
 
   const shown = members.filter(
     (member) =>
       (!grade || member.grade === grade) &&
-      matchesQuery({ ...member, position: titlesOf(member.id).join(" ") }, query),
+      matchesQuery(
+        { ...member, position: positionsOf(member.id).map(positionLabel).join(" ") },
+        query,
+      ),
   );
   const count = (value: RosterGrade | null) =>
     value ? members.filter((member) => member.grade === value).length : members.length;
@@ -108,14 +109,14 @@ export function RosterBoard({
               />
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2.5 max-sm:grid-cols-2 max-sm:gap-2">
                 {people.map((member) => {
-                  const titles = titlesOf(member.id);
+                  const held = positionsOf(member.id);
                   return (
                     <li key={member.id}>
                       <button
                         type="button"
                         aria-label={[
                           `${member.name} 수정`,
-                          ...roleSignTexts(titles, access[member.id]),
+                          ...roleSignTexts(held, access[member.id]),
                         ].join(", ")}
                         onClick={() => setEditing(member)}
                         className="flex h-full w-full cursor-pointer items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-line-strong"
@@ -123,18 +124,21 @@ export function RosterBoard({
                         <span className="min-w-0">
                           <span className="flex items-center gap-1">
                             <span className="truncate font-semibold text-ink">{member.name}</span>
-                            <RoleSigns titles={titles} access={access[member.id]} />
+                            <RoleSigns positions={held} access={access[member.id]} />
                           </span>
                           <span className="block truncate text-label text-muted">
                             {member.department || "학과 미상"}
                           </span>
                         </span>
-                        <span className="flex shrink-0 gap-1 max-sm:flex-col max-sm:items-end">
-                          {titles
-                            .filter((title) => SHOWN_POSITION_TITLES.includes(title))
-                            .map((title) => (
-                              <Pill key={title} tone={positionToneClassName(title)}>
-                                {title}
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          {held
+                            .filter(({ title }) => SHOWN_POSITION_TITLES.includes(title))
+                            .map((position) => (
+                              <Pill
+                                key={positionLabel(position)}
+                                tone={positionToneClassName(position.title)}
+                              >
+                                {positionLabel(position)}
                               </Pill>
                             ))}
                           <Pill tone={toneOf(member.grade)}>

@@ -120,14 +120,6 @@ export const UserIcon = (props: IconProps) => (
   </svg>
 );
 
-/** A person and a plus: the recruiting. */
-export const UserPlusIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <circle cx="10" cy="8" r="3.75" />
-    <path d="M3.5 19.5c.5-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4.1 1.2M18 14.5v6M15 17.5h6" />
-  </svg>
-);
-
 /** A calendar with a tick: 기획집행부. */
 export const PlanIcon = (props: IconProps) => (
   <svg {...base} {...props}>

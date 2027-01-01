@@ -47,7 +47,7 @@ order by p.member_id, g.number, ops.title_level(p.title);
 
 insert into access.roots (member_id) values ('00000000-0000-4000-8000-0000000000b6');
 insert into public.member_access (member_id, level, generation_number)
-values ('00000000-0000-4000-8000-0000000000b7', 'recruiting', 99);
+values ('00000000-0000-4000-8000-0000000000b7', 'tech', 99);
 
 -- Five Seminar sessions in 2098-2, all attended by the member who leaves.
 insert into public.activity_sessions (kind, title, held_on)
@@ -194,7 +194,7 @@ select is((ops.attendance_get('00000000-0000-4000-8000-0000000000b1', '{"season"
 select is(ops.history_undo('00000000-0000-4000-8000-0000000000b1', jsonb_build_object('batch', current_setting('test.removal'))) ->> 'reverts',
   current_setting('test.removal'), 'history.undo takes the removal back');
 select is(ops.members_get('00000000-0000-4000-8000-0000000000b1', '{"member":"테스트탈회"}') -> 'positions',
-  '[{"code": "vice_president", "title": "부회장", "generation": "98기"}]'::jsonb, 'the member is back with their past title');
+  '[{"code": "vice_president:98", "title": "부회장", "generation": "98기"}]'::jsonb, 'the member is back with their past title');
 select is(jsonb_array_length(ops.attendance_get('00000000-0000-4000-8000-0000000000b1',
     '{"member":"테스트탈회","season":"98-2"}') -> 'sessions'),
   6, 'and with their attendance, that of a kind which no longer takes any too');
@@ -247,7 +247,7 @@ select throws_ok($$ select ops.generations_add('00000000-0000-4000-8000-00000000
 select is((select jsonb_agg(x -> 'level') from jsonb_array_elements(pg_temp.dry_run($$
     select ops.generations_add('00000000-0000-4000-8000-0000000000b6', '{"number":100,"dry_run":true}') $$)
     -> 'access_ended') as x),
-  '["presidency", "tech", "recruiting"]'::jsonb, 'a dry run names whose rights end with the term');
+  '["presidency", "tech", "tech"]'::jsonb, 'a dry run names whose rights end with the term');
 select ok((select bool_and(x ->> 'generation' = '98기') and count(*) >= 3
            from jsonb_array_elements(pg_temp.dry_run($$
              select ops.generations_add('00000000-0000-4000-8000-0000000000b6', '{"number":100,"dry_run":true}') $$)

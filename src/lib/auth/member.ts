@@ -38,7 +38,7 @@ export async function loadMembership(): Promise<AccountStanding> {
           generation: member.generations.name,
           department: member.department ?? "",
           grade: member.grade as MemberGrade,
-          position: formatPositions(member.shown_positions),
+          position: formatPositions(member.public_positions),
           avatarPath: member.member_profiles?.avatar_path ?? null,
           insider: isAccessLevel(level.data) && isInsider(level.data),
         }

@@ -48,22 +48,22 @@ $$;
 -- ---------------------------------------------------------------------------
 
 select is(pg_temp.warns('access_set', '{"members":"테스트가","level":"presidency"}'),
-  '테스트가: 회장단 권한은 현재 기수의 회장과 부회장에게 맞는 권한입니다.', '회장단 without the position');
+  '테스트가: 회장단 권한은 현재 기수의 회장과 부회장, 공동 권한 기간에는 차기 기수의 회장과 부회장에게도 맞는 권한입니다.', '회장단 without the position');
 select is(pg_temp.warns('access_set', '{"members":"테스트나, 테스트가","level":"tech"}'),
-  '테스트가, 테스트나: 기학부장 권한은 현재 기수의 기술학술부장에게 맞는 권한입니다.', 'several members, one line a rule');
+  '테스트가, 테스트나: 기술학술부장 권한은 현재 기수의 기술학술부장, 공동 권한 기간에는 차기 기수의 기술학술부장에게도 맞는 권한입니다.', 'several members, one line a rule');
 select is(pg_temp.warns('access_set', '{"members":"테스트부회장","level":"general"}'),
-  '테스트부회장: 일반 권한은 현재 직책(부회장)에 맞지 않습니다. 맞는 권한은 회장단입니다.', 'less than the position is due');
+  '테스트부회장: 일반 권한은 현재 직책(99기 부회장)에 맞지 않습니다. 맞는 권한은 회장단입니다.', 'less than the position is due');
 select is(pg_temp.warns('access_set', '{"members":"테스트가","level":"external"}'),
   '테스트가: 외부 권한은 주니어 등급에 맞지 않습니다. 맞는 권한은 일반입니다.', '외부 for an active member');
 select is(pg_temp.warns('access_set', '{"members":"테스트명예","level":"general"}'),
   '테스트명예: 일반 권한은 OB 등급에 맞지 않습니다. 맞는 권한은 외부입니다.', '일반 for an OB');
-select is(pg_temp.warns('access_set', '{"members":"테스트활동","level":"recruiting"}'), '', '리크루팅 may be given to anyone active');
+select is(pg_temp.warns('access_set', '{"members":"테스트활동","level":"general"}'), '테스트활동: 이미 일반 권한입니다.', '일반 is what anyone active has');
 select is(pg_temp.warns('access_set', '{"members":"테스트가","level":"general"}'),
   '테스트가: 이미 일반 권한입니다.', 'what changes nothing says so');
 select is(pg_temp.warns('access_set', '{"members":"테스트루트","level":"general"}'),
   '테스트루트: 루트 권한이 그대로 유지됩니다.', 'as does what the root keeps');
 select is(pg_temp.warns('access_set', '{"members":"테스트회장","level":"general"}', 'd2'),
-  '테스트회장: 일반 권한은 현재 직책(회장)에 맞지 않습니다. 맞는 권한은 회장단입니다. / 본인의 권한이 낮아집니다. 변경 후 직접 되돌릴 수 없습니다.',
+  '테스트회장: 일반 권한은 현재 직책(99기 회장)에 맞지 않습니다. 맞는 권한은 회장단입니다. / 본인의 권한이 낮아집니다. 변경 후 직접 되돌릴 수 없습니다.',
   'giving up the right to change rights');
 select is(pg_temp.warns('roots_transfer', '{"member":"테스트가"}'),
   '테스트가: 회장단 권한이 없는 학회원입니다. 현재 권한은 일반입니다.', 'the root''s rights to whom they do not come next');
@@ -99,7 +99,7 @@ select is(pg_temp.warns('positions_set', '{"member":"테스트가","title":"plan
 select is(pg_temp.warns('members_remove', '{"members":"테스트부회장"}'), '99기 부회장 직책이 공석이 됩니다.', 'as when its holder leaves');
 
 -- What did not fit before is not said again.
-select ok((ops.access_set(pg_temp.who('d1'), '{"members":"테스트가","level":"presidency"}') -> 'warnings') ? '테스트가: 회장단 권한은 현재 기수의 회장과 부회장에게 맞는 권한입니다.',
+select ok((ops.access_set(pg_temp.who('d1'), '{"members":"테스트가","level":"presidency"}') -> 'warnings') ? '테스트가: 회장단 권한은 현재 기수의 회장과 부회장, 공동 권한 기간에는 차기 기수의 회장과 부회장에게도 맞는 권한입니다.',
   'a warned change is not refused: its answer carries the warning');
 select is(pg_temp.warns('members_update', '{"members":"테스트가","set_department":"수학과"}'), '', 'and later changes do not repeat it');
 

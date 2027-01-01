@@ -1,6 +1,31 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       activity_programs: {
@@ -506,27 +531,6 @@ export type Database = {
           },
         ];
       };
-      generation_handovers: {
-        Row: {
-          created_at: string;
-          generation_number: number;
-          handover_on: string;
-          id: string;
-        };
-        Insert: {
-          created_at?: string;
-          generation_number: number;
-          handover_on: string;
-          id?: string;
-        };
-        Update: {
-          created_at?: string;
-          generation_number?: number;
-          handover_on?: string;
-          id?: string;
-        };
-        Relationships: [];
-      };
       generations: {
         Row: {
           created_at: string;
@@ -970,6 +974,54 @@ export type Database = {
           },
         ];
       };
+      official_days: {
+        Row: {
+          code: string;
+          created_at: string;
+          days_after: number | null;
+          follows: string | null;
+          id: string;
+          label: string;
+          session_kind: string | null;
+          sort_order: number;
+        };
+        Insert: {
+          code: string;
+          created_at?: string;
+          days_after?: number | null;
+          follows?: string | null;
+          id?: string;
+          label: string;
+          session_kind?: string | null;
+          sort_order: number;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          days_after?: number | null;
+          follows?: string | null;
+          id?: string;
+          label?: string;
+          session_kind?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "official_days_follows_fkey";
+            columns: ["follows"];
+            isOneToOne: false;
+            referencedRelation: "official_days";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "official_days_session_kind_fkey";
+            columns: ["session_kind"];
+            isOneToOne: false;
+            referencedRelation: "session_kinds";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       point_event_members: {
         Row: {
           event_id: string;
@@ -1342,34 +1394,34 @@ export type Database = {
           announced_from: string;
           announced_until: string;
           apply_url: string;
-          closes_on: string;
           created_at: string;
           generation_number: number;
           id: string;
-          opens_on: string;
-          results_on: string | null;
+          recruiting_close_day: string;
+          recruiting_final_day: string | null;
+          recruiting_start_day: string;
         };
         Insert: {
           announced_from: string;
           announced_until: string;
           apply_url: string;
-          closes_on: string;
           created_at?: string;
           generation_number: number;
           id?: string;
-          opens_on: string;
-          results_on?: string | null;
+          recruiting_close_day: string;
+          recruiting_final_day?: string | null;
+          recruiting_start_day: string;
         };
         Update: {
           announced_from?: string;
           announced_until?: string;
           apply_url?: string;
-          closes_on?: string;
           created_at?: string;
           generation_number?: number;
           id?: string;
-          opens_on?: string;
-          results_on?: string | null;
+          recruiting_close_day?: string;
+          recruiting_final_day?: string | null;
+          recruiting_start_day?: string;
         };
         Relationships: [];
       };
@@ -1626,38 +1678,13 @@ export type Database = {
         };
         Relationships: [];
       };
-      shown_positions: {
+      public_positions: {
         Row: {
-          generation_id: string | null;
+          generation: string | null;
           member_id: string | null;
           title: string | null;
         };
-        Insert: {
-          generation_id?: string | null;
-          member_id?: string | null;
-          title?: string | null;
-        };
-        Update: {
-          generation_id?: string | null;
-          member_id?: string | null;
-          title?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "member_positions_generation_id_fkey";
-            columns: ["generation_id"];
-            isOneToOne: false;
-            referencedRelation: "generations";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "member_positions_member_id_fkey";
-            columns: ["member_id"];
-            isOneToOne: false;
-            referencedRelation: "members";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
     };
     Functions: {
@@ -1679,7 +1706,6 @@ export type Database = {
         Args: { entry: Database["public"]["Tables"]["admin_change_log"]["Row"] };
         Returns: undefined;
       };
-      begun_generations: { Args: never; Returns: string[] };
       calendar_feed_key: { Args: { p_member: string }; Returns: string };
       calendar_feed_member: { Args: { p_key: string }; Returns: string };
       calendar_feed_renew: { Args: { p_member: string }; Returns: string };
@@ -1698,9 +1724,11 @@ export type Database = {
         Args: never;
         Returns: {
           begun: boolean;
+          handover_day: string;
           number: number;
+          open: boolean;
           seated: boolean;
-          starts_on: string;
+          shared_rights_day: string;
         }[];
       };
       grade_on: {
@@ -1834,10 +1862,41 @@ export type Database = {
           resource: string;
         }[];
       };
+      official_days_of: {
+        Args: { p_generation: number };
+        Returns: {
+          code: string;
+          day: string;
+        }[];
+      };
+      open_terms: { Args: never; Returns: number[] };
       own_access_level: { Args: never; Returns: string };
       program_run_for: {
         Args: { p_day: string; p_kind: string };
         Returns: string;
+      };
+      public_generations: { Args: never; Returns: number[] };
+      public_next_officers: {
+        Args: never;
+        Returns: {
+          generation: string;
+          member_id: string;
+          title: string;
+        }[];
+      };
+      public_positions: {
+        Args: { member: Database["public"]["Tables"]["members"]["Row"] };
+        Returns: {
+          generation: string | null;
+          member_id: string | null;
+          title: string | null;
+        }[];
+        SetofOptions: {
+          from: "members";
+          to: "public_positions";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       reorder_items: {
         Args: { p_ids: string[]; p_scope?: string; p_table: string };
@@ -1847,6 +1906,10 @@ export type Database = {
       season_days: {
         Args: { p_term: string; p_year: number };
         Returns: Record<string, unknown>;
+      };
+      season_event_day: {
+        Args: { p_kind: string; p_term: string; p_year: number };
+        Returns: string;
       };
       season_for_date: {
         Args: { p_create?: boolean; p_day: string };
@@ -1991,6 +2054,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

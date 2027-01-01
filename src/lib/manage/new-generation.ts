@@ -6,7 +6,7 @@ export type NewGenerationPlan = {
   /** The 주니어 of the generation before; not in the answer of a database without that rule. */
   promoted_to_senior?: { name: string }[];
   retired_to_ob: { name: string }[];
-  generation: { name: string; starts_on: string | null };
+  generation: { name: string; handover_day: string | null };
   /** Its rights count already, the day having come. */
   in_office: boolean;
   /** Whose rights end by this. */
@@ -25,8 +25,8 @@ export const comesWithGeneration = (plan: NewGenerationPlan): string =>
           .map((row) => `${row.name}(${ACCESS_NAMES[row.level]})`)
           .join(", ")}님의 권한이 종료됩니다.`
       : "",
-    !plan.in_office && plan.generation.starts_on
-      ? `권한은 권한 전환일인 ${formatDay(plan.generation.starts_on)}에 ${plan.generation.name}에 배정된 권한으로 전환됩니다.`
+    !plan.in_office && plan.generation.handover_day
+      ? `권한 전환일인 ${formatDay(plan.generation.handover_day)}부터 ${plan.generation.name}에 배정된 권한만 적용됩니다.`
       : "",
   ]
     .filter(Boolean)

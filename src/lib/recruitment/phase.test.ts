@@ -12,10 +12,10 @@ import {
 const round: Recruitment = {
   generation: 9,
   announcedFrom: "2026-12-09",
-  opensOn: "2026-12-11",
-  closesOn: "2027-01-03",
+  recruitingStartDay: "2026-12-11",
+  recruitingCloseDay: "2027-01-03",
   announcedUntil: "2027-01-08",
-  resultsOn: null,
+  recruitingFinalDay: null,
   applyUrl: "https://example.com/apply",
 };
 const at = (iso: string) => Date.parse(iso);
@@ -76,7 +76,7 @@ describe("recruitmentPeriod", () => {
 });
 
 describe("daysToNextStep", () => {
-  const withResults: Recruitment = { ...round, resultsOn: "2027-01-08" };
+  const withResults: Recruitment = { ...round, recruitingFinalDay: "2027-01-08" };
   const step = (r: Recruitment, iso: string) =>
     daysToNextStep(r, recruitmentPhase(r, at(iso)), at(iso));
 

@@ -17,9 +17,6 @@ const ELSEWHERE: Record<string, string> = {
   "calendar.renew": "src/components/studio/CalendarSubscribe.tsx",
 };
 
-/** Prepared by command alone, by the owner's choice: the next generation is shown on no page. */
-const COMMAND_ONLY = ["generations.handover"];
-
 const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
   .filter((path) => /\.tsx?$/.test(path) && !path.includes(".test."))
   .map((path) => join("src", path));
@@ -27,16 +24,13 @@ const code = sources.map((path) => readFileSync(path, "utf8")).join("\n");
 const writes = catalog.filter((op) => op.risk !== "read").map((op) => op.name);
 
 describe("every write of the catalog", () => {
-  it.each(writes.filter((name) => !COMMAND_ONLY.includes(name)))(
-    "%s has its place on the site",
-    (name) => {
-      if (ELSEWHERE[name]) expect(sources).toContain(ELSEWHERE[name]);
-      else expect(code).toContain(`"${name}"`);
-    },
-  );
+  it.each(writes)("%s has its place on the site", (name) => {
+    if (ELSEWHERE[name]) expect(sources).toContain(ELSEWHERE[name]);
+    else expect(code).toContain(`"${name}"`);
+  });
 
   it("lists no exception that is not needed", () => {
-    for (const name of [...Object.keys(ELSEWHERE), ...COMMAND_ONLY]) {
+    for (const name of Object.keys(ELSEWHERE)) {
       expect(writes).toContain(name);
       expect(code).not.toContain(`"${name}"`);
     }

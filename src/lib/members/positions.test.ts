@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPositions, highestTitle, leadPositions } from "./positions";
+import {
+  formatPositions,
+  highestTitle,
+  leadPositions,
+  positionCode,
+  positionLabel,
+} from "./positions";
+
+describe("a position", () => {
+  it("is named with the generation that holds it", () => {
+    expect(positionLabel({ generation: "9기", title: "기술학술부장" })).toBe("9기 기술학술부장");
+    expect(positionCode("기술학술부장", 9)).toBe("tech_lead:9");
+  });
+});
 
 describe("formatPositions", () => {
-  const row = (generation: string, title: string) => ({ title, generations: { name: generation } });
+  const row = (generation: string, title: string) => ({ title, generation });
 
   it("joins the generation and the title", () => {
     expect(formatPositions([row("8기", "회장")])).toBe("8기 회장");

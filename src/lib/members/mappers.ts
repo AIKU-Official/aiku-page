@@ -6,7 +6,7 @@ import { type Member, MEMBER_GRADES, type MemberGrade, type PersonMember } from 
 /** A roster member joined to a project participant or an award winner. */
 export type PersonMemberRow = Pick<Tables<"members">, "id" | "name" | "department" | "grade"> & {
   generations: { name: string };
-  shown_positions: PositionRow[];
+  public_positions: PositionRow[];
   member_profiles: Pick<Tables<"member_profiles">, "is_public" | "avatar_path"> | null;
 };
 
@@ -32,8 +32,8 @@ export function mapPersonMember(member: PersonMemberRow | null, roots: Roots): P
     generation: member.generations.name,
     department: member.department,
     grade: toGrade(member.grade),
-    position: formatPositions(member.shown_positions),
-    leadOf: leadPositions(member.shown_positions),
+    position: formatPositions(member.public_positions),
+    leadOf: leadPositions(member.public_positions),
     isRoot: roots.has(member.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),
@@ -47,13 +47,13 @@ export const toGrade = (value: string): MemberGrade =>
 type PublicProfile = Pick<Tables<"member_profiles">, "is_public" | "avatar_path">;
 
 /**
- * `member_profiles` and `shown_positions` are present only when the query
+ * `member_profiles` and `public_positions` are present only when the query
  * joined them. Visitors can read public profiles only.
  */
 export const mapMember = (
   row: Tables<"members"> & {
     member_profiles?: PublicProfile | null;
-    shown_positions?: PositionRow[];
+    public_positions?: PositionRow[];
   },
   roots: Roots,
 ): Member => {
@@ -64,8 +64,8 @@ export const mapMember = (
     name: row.name,
     department: row.department,
     grade: toGrade(row.grade),
-    position: formatPositions(row.shown_positions),
-    leadOf: leadPositions(row.shown_positions),
+    position: formatPositions(row.public_positions),
+    leadOf: leadPositions(row.public_positions),
     isRoot: roots.has(row.id),
     avatarPath: profile?.avatar_path ?? null,
     hasPublicProfile: Boolean(profile),

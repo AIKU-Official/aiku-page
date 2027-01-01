@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { catalog } from "@aiku/core";
+import { catalog, POSITIONS } from "@aiku/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -9,8 +9,9 @@ import { ACCESS_NAMES } from "@/lib/access/rights";
 import { ATTENDANCE_LABELS, type SessionKind } from "@/lib/activity/calendar";
 import { emailToLoginId, loginIdToEmail } from "@/lib/auth/login-id";
 import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
-import { POSITION_CODES } from "@/lib/members/positions";
+import { POSITION_CODES, POSITION_TITLES, positionCode } from "@/lib/members/positions";
 import { RETAKE_THRESHOLD } from "@/lib/points/rules";
+import { HANDOVER_DAYS, RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import { pointsPeriod, type SeasonTerm } from "@/lib/seasons/name";
 import { IMAGE_EXTENSIONS, PRESENTATION_EXTENSIONS } from "@/lib/storage/keys";
 import { TALK_LIMITS } from "@/lib/studio/session-page";
@@ -137,10 +138,32 @@ describe("the site and the database agree on", () => {
     const { root, ...given } = terms("access");
     const accepted = (operation: string, name: string) =>
       [...(argument(operation, name).enum as string[])].sort();
-    expect(accepted("positions.set", "title")).toEqual(Object.keys(terms("position")).sort());
+    // A position's `title` is a pattern and no list, since it may carry the generation: president:9.
+    expect([...POSITIONS].sort()).toEqual(Object.keys(terms("position")).sort());
+    const title = new RegExp(argument("positions.set", "title").pattern as string);
+    for (const position of POSITION_TITLES) expect(positionCode(position, 9)).toMatch(title);
     expect(accepted("members.update", "set_grade")).toEqual(Object.keys(terms("grade")).sort());
     expect(accepted("access.set", "level")).toEqual(Object.keys(given).sort());
     expect(accepted("access.list", "level")).toEqual(Object.keys({ root, ...given }).sort());
+  });
+
+  it("the one name of every official day", () => {
+    const rows = migrations.flatMap((sql) =>
+      [...sql.matchAll(/insert into public\.official_days\b[^;]*/g)].flatMap(([statement]) => [
+        ...statement.matchAll(/\('(\w+)', '([^']+)', (null|'\w+')/g),
+      ]),
+    );
+    const named = Object.fromEntries(rows.map(([, code, label]) => [code, label]));
+    expect(named).toMatchObject({ ...RECRUITING_DAYS, ...HANDOVER_DAYS });
+    // Entered with a round are its own days; those worked out are no argument of it.
+    const days = ["recruitments.add", "recruitments.update"].map((operation) => {
+      const op = catalog.find((entry) => entry.name === operation)!;
+      const { properties } = z.toJSONSchema(op.input, { io: "input" });
+      return Object.keys(properties!).filter((name) => name.endsWith("_day"));
+    });
+    expect(days).toEqual([Object.keys(RECRUITING_DAYS), Object.keys(RECRUITING_DAYS)]);
+    const described = catalog.find((op) => op.name === "days.list")!.summary;
+    for (const code of Object.keys(named)) expect(described, code).toContain(code);
   });
 
   it("the kinds of calendar entry", () => {

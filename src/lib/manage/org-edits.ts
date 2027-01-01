@@ -1,6 +1,6 @@
 import type { Officers } from "@/lib/members/org-chart";
 import type { Person } from "@/lib/members/people";
-import { POSITION_CODES, POSITION_TITLES, type PositionTitle } from "@/lib/members/positions";
+import { POSITION_TITLES, positionCode, type PositionTitle } from "@/lib/members/positions";
 import type { Step } from "@/lib/ops/steps";
 
 /** What the editor of the organisation chart holds: whoever is in each position. */
@@ -25,7 +25,7 @@ export function orgChanges(before: OrgForm, now: OrgForm, generation: number, me
     POSITION_TITLES.flatMap((title) =>
       people[title]
         .filter((person) => !from[title].some(({ ref }) => ref === person.ref))
-        .map(({ ref }) => ({ member: ref, title: POSITION_CODES[title], generation })),
+        .map(({ ref }) => ({ member: ref, title: positionCode(title, generation) })),
     );
   const removed = missing(now, before);
   return [

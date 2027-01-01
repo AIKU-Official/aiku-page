@@ -13,6 +13,7 @@ const TABS = [
   { href: "/manage/points", label: "활동 점수" },
   { href: "/manage/members", label: "회원" },
   { href: "/manage/access", label: "권한" },
+  { href: "/manage/handover", label: "이임" },
   { href: "/manage/seasons", label: "시즌" },
 ];
 

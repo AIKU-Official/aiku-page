@@ -34,7 +34,7 @@ export const POSITION_TITLES = [
 ] as const;
 export type PositionTitle = (typeof POSITION_TITLES)[number];
 
-/** positions.set's `title` for each position. */
+/** What commands call each position; with its generation, positionCode. */
 export const POSITION_CODES: Record<PositionTitle, string> = {
   회장: "president",
   부회장: "vice_president",
@@ -49,6 +49,21 @@ export const POSITION_CODES: Record<PositionTitle, string> = {
   홍보전략부원: "publicity_member",
   기술학술부원: "tech_member",
 };
+
+/**
+ * A position with the generation that holds it, as the operations answer it, whether that
+ * generation is in office, was before or is the next one.
+ */
+export type HeldPosition<Title extends PositionTitle = PositionTitle> = {
+  /** "8기". */
+  generation: string;
+  title: Title;
+};
+/** "8기 회장". */
+export const positionLabel = ({ generation, title }: HeldPosition) => `${generation} ${title}`;
+/** president:8, the `title` by which positions.set and positions.remove name it. */
+export const positionCode = (title: PositionTitle, generation: number) =>
+  `${POSITION_CODES[title]}:${generation}`;
 
 /** "기획집행부장" → "기획집행부". */
 export const departmentOf = (lead: DepartmentLead) => lead.slice(0, -1);
@@ -67,17 +82,15 @@ export const membersOf = (lead: DepartmentLead) => `${departmentOf(lead)}원` as
 /** The titles the roster, profiles and name cards write out, as a pill; the highest first. */
 export const SHOWN_POSITION_TITLES: readonly PositionTitle[] = ["회장", "부회장"];
 
-/** A department led: the generation it was in, and the title. */
-export type HeldPosition = { generation: string; title: DepartmentLead };
-
-/** A `shown_positions` row joined with its generation's name; a view's columns are typed nullable. */
-export type PositionRow = { title: string | null; generations: { name: string } | null };
+/** A `public_positions` row, "9기" and "회장"; a view's columns are typed nullable. */
+export type PositionRow = { title: string | null; generation: string | null };
 
 /**
  * Selects what `formatPositions` needs; embed it in a `members` query. The view leaves out
- * the members of departments, and a generation's officers until it takes office.
+ * the members of departments, and a generation's officers until its shared_rights_day, from
+ * which they have their rights beside the generation in office.
  */
-export const POSITION_SELECT = "shown_positions(title, generations(name))";
+export const POSITION_SELECT = "public_positions(title, generation)";
 
 const generationNumber = (name: string) => {
   const match = /^(\d+)/.exec(name);
@@ -90,9 +103,9 @@ const heldAs = <Title extends PositionTitle>(
   titles: readonly Title[],
 ) =>
   (rows ?? [])
-    .flatMap(({ title, generations }) =>
-      generations && (titles as readonly (string | null)[]).includes(title)
-        ? [{ generation: generations.name, title: title as Title }]
+    .flatMap(({ title, generation }) =>
+      generation && (titles as readonly (string | null)[]).includes(title)
+        ? [{ generation, title: title as Title }]
         : [],
     )
     .sort(
@@ -102,17 +115,16 @@ const heldAs = <Title extends PositionTitle>(
     );
 
 /** The departments a member leads or led, for `MemberSigns`. */
-export const leadPositions = (rows: PositionRow[] | null | undefined): HeldPosition[] =>
-  heldAs(rows, DEPARTMENT_LEADS);
+export const leadPositions = (
+  rows: PositionRow[] | null | undefined,
+): HeldPosition<DepartmentLead>[] => heldAs(rows, DEPARTMENT_LEADS);
 
 /**
  * The display value of a member's shown titles: "7기 부회장, 8기 회장"; empty for a
  * member without one.
  */
 export const formatPositions = (rows: PositionRow[] | null | undefined): string =>
-  heldAs(rows, SHOWN_POSITION_TITLES)
-    .map(({ generation, title }) => `${generation} ${title}`)
-    .join(", ");
+  heldAs(rows, SHOWN_POSITION_TITLES).map(positionLabel).join(", ");
 
 /**
  * The highest of the titles a display value names, by which the pill and the card are

@@ -6,10 +6,10 @@ import { goesWithRound, roundForm, roundProblem, roundSteps } from "./round-edit
 const round: Recruitment = {
   generation: 10,
   announcedFrom: "2027-02-20",
-  opensOn: "2027-03-02",
-  closesOn: "2027-03-09",
+  recruitingStartDay: "2027-03-02",
+  recruitingCloseDay: "2027-03-09",
   announcedUntil: "2027-03-20",
-  resultsOn: null,
+  recruitingFinalDay: null,
   applyUrl: "https://forms.gle/example",
 };
 const before = roundForm(round);
@@ -17,8 +17,8 @@ const before = roundForm(round);
 describe("a recruiting round being edited", () => {
   it("sends only what changed, by its generation", () => {
     expect(roundSteps(before, { ...before })).toEqual([]);
-    expect(roundSteps(before, { ...before, results_on: "2027-03-15" })).toEqual([
-      { name: "recruitments.update", args: { generation: 10, results_on: "2027-03-15" } },
+    expect(roundSteps(before, { ...before, recruiting_final_day: "2027-03-15" })).toEqual([
+      { name: "recruitments.update", args: { generation: 10, recruiting_final_day: "2027-03-15" } },
     ]);
   });
 
@@ -29,8 +29,8 @@ describe("a recruiting round being edited", () => {
         name: "recruitments.add",
         args: {
           generation: 10,
-          opens_on: "2027-03-02",
-          closes_on: "2027-03-09",
+          recruiting_start_day: "2027-03-02",
+          recruiting_close_day: "2027-03-09",
           apply_url: "https://forms.gle/example",
         },
       },
@@ -40,18 +40,18 @@ describe("a recruiting round being edited", () => {
   it("asks for its generation, days and link, in that order", () => {
     const empty = roundForm(null);
     expect(roundProblem(empty)).toMatch(/^리크루팅할 기수를/);
-    expect(roundProblem({ ...empty, generation: "10" })).toMatch(/^지원 시작일과/);
+    expect(roundProblem({ ...empty, generation: "10" })).toMatch(/^리크루팅 시작일과/);
     expect(roundProblem({ ...before, apply_url: " " })).toBe("지원서 링크를 입력해 주세요.");
     expect(roundProblem(before)).toBeNull();
   });
 
   it("names the officers whose posts end with it", () => {
-    expect(goesWithRound(10, { removed: { officers: [] } })).toBe(
+    expect(goesWithRound({ removed: { officers: [] } })).toBe(
       "홈과 Contact의 안내도 함께 삭제됩니다.",
     );
-    const officers = [{ title: "회장", member: { name: "홍길동" } }];
-    expect(goesWithRound(10, { removed: { officers } })).toMatch(
-      /지정된 10기 직책도 해제됩니다: 회장 홍길동\.$/,
+    const officers = [{ generation: "10기", title: "회장" as const, member: { name: "홍길동" } }];
+    expect(goesWithRound({ removed: { officers } })).toMatch(
+      /지정된 직책도 해제됩니다: 10기 회장 홍길동\.$/,
     );
   });
 });

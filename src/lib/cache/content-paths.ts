@@ -35,7 +35,7 @@ const AFFECTED: Record<ContentKind, string[]> = {
 // The tables each kind of content is shown from, for writes that name the
 // tables they changed (an ops command's `tables`). AIKUTHON tables all start
 // with "aikuthon" (aikuthon_awards, aikuthon_tags …).
-const TABLE_KINDS: Record<string, ContentKind> = {
+const TABLE_KINDS: Record<string, ContentKind | readonly ContentKind[]> = {
   news: "news",
   news_members: "news",
   projects: "projects",
@@ -46,11 +46,14 @@ const TABLE_KINDS: Record<string, ContentKind> = {
   members: "members",
   generations: "members",
   member_positions: "members",
+  // The next generation's, named on the same pages from its shared_rights_day.
+  recruitment_officers: "members",
   member_profiles: "members",
-  // Which generation is in office, whose 회장 and 부회장 are named on them.
-  generation_handovers: "members",
   seasons: "members",
-  recruitments: "recruitments",
+  // A round's days, and the rules that follow them, also decide whose officers are
+  // named on the members' pages.
+  recruitments: ["recruitments", "members"],
+  official_days: "members",
 };
 
 /** The kinds of content a change to these tables touches, in CONTENT_KINDS order. */
@@ -61,8 +64,8 @@ export function contentKindsOfTables(tables: readonly string[]): ContentKind[] {
       ? TABLE_KINDS[table]
       : table.startsWith("aikuthon")
         ? "aikuthons"
-        : undefined;
-    if (kind) kinds.add(kind);
+        : [];
+    for (const each of [kind].flat()) kinds.add(each);
   }
   return CONTENT_KINDS.filter((kind) => kinds.has(kind));
 }

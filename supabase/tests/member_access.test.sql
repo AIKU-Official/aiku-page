@@ -75,8 +75,8 @@ delete from public.generations where name = '100기';
 
 -- Whatever the position: the right is changed like any other.
 create temp table given_up as
-  select ops.access_set('00000000-0000-4000-8000-0000000000e2', '{"members":"테스트회장","level":"recruiting"}') as a;
-select is((select a -> 'your_access' from given_up), '{"before": "presidency", "after": "recruiting"}'::jsonb,
+  select ops.access_set('00000000-0000-4000-8000-0000000000e2', '{"members":"테스트회장","level":"tech"}') as a;
+select is((select a -> 'your_access' from given_up), '{"before": "presidency", "after": "tech"}'::jsonb,
   'the president can have less than their position came with, and is told');
 do $$ begin perform ops.history_undo('00000000-0000-4000-8000-0000000000e1',
   jsonb_build_object('batch', (select a ->> 'batch' from given_up))); end $$;

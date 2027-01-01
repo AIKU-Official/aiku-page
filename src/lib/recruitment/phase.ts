@@ -4,13 +4,13 @@ import { DAY_MS, daysBetween, formatDay, todayInKorea } from "@/lib/time/days";
 export type Recruitment = {
   /** The "9" of the 9기 being recruited. */
   generation: number;
-  /** ISO dates, Korean time, in this order: announced from, applications open and close, announced until. */
+  /** ISO dates, Korean time, in this order: announced from, the official days of the round, announced until. */
   announcedFrom: string;
-  opensOn: string;
-  closesOn: string;
+  recruitingStartDay: string;
+  recruitingCloseDay: string;
   announcedUntil: string;
-  /** 최종 합격자 발표일, an ISO date between the close and the end of the announcement; null while not decided. */
-  resultsOn: string | null;
+  /** An ISO date between the close and the end of the announcement; null while not decided. */
+  recruitingFinalDay: string | null;
   applyUrl: string;
 };
 
@@ -31,8 +31,8 @@ const koreanMidnight = (iso: string) => Date.parse(`${iso}T00:00:00+09:00`);
 /** The moments the phase changes, in order: announced, opens, closes, no longer announced. */
 const boundaries = (round: Recruitment) => [
   koreanMidnight(round.announcedFrom),
-  koreanMidnight(round.opensOn),
-  koreanMidnight(round.closesOn) + DAY_MS,
+  koreanMidnight(round.recruitingStartDay),
+  koreanMidnight(round.recruitingCloseDay) + DAY_MS,
   koreanMidnight(round.announcedUntil) + DAY_MS,
 ];
 
@@ -63,12 +63,13 @@ export function daysToNextStep(
   now: number,
 ): number | null {
   if (!round) return null;
-  if (phase === "upcoming") return daysUntil(round.opensOn, now);
-  if (phase === "open") return daysUntil(round.closesOn, now);
-  if (phase === "closed" && round.resultsOn) return daysUntil(round.resultsOn, now);
+  if (phase === "upcoming") return daysUntil(round.recruitingStartDay, now);
+  if (phase === "open") return daysUntil(round.recruitingCloseDay, now);
+  if (phase === "closed" && round.recruitingFinalDay)
+    return daysUntil(round.recruitingFinalDay, now);
   return null;
 }
 
 /** "12월 11일 (금)부터 1월 3일 (일) 23:59까지". */
 export const recruitmentPeriod = (round: Recruitment) =>
-  `${formatDay(round.opensOn)}부터 ${formatDay(round.closesOn)} 23:59까지`;
+  `${formatDay(round.recruitingStartDay)}부터 ${formatDay(round.recruitingCloseDay)} 23:59까지`;

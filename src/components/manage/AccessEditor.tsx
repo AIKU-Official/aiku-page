@@ -9,21 +9,22 @@ import { useRosterOperations } from "@/components/edit/use-roster-operations";
 import { SelectField } from "@/components/ui/fields";
 import {
   ACCESS_NAMES,
-  type AccessHolder,
   accessLabel,
   GIVEN_ACCESS,
   type GivenAccess,
   isTermLevel,
 } from "@/lib/access/rights";
+import { type AccessHolder } from "@/lib/members/access";
 import type { Person } from "@/lib/members/people";
+import { positionLabel } from "@/lib/members/positions";
 import type { Step } from "@/lib/ops/steps";
 
 type Panel = { onSaved: () => void; onClose: () => void };
 
 /** How long a right lasts, and what goes with giving it. */
-const termOf = (level: GivenAccess) =>
+const termOf = (level: GivenAccess, term?: string | null) =>
   isTermLevel(level)
-    ? "현재 기수의 재임 기간에 유효하며, 차기 기수의 권한 전환일에 해제됩니다."
+    ? `${term ?? "배정된 기수"}의 재임 기간에 유효하며, 그다음 기수의 권한 전환일에 해제됩니다.`
     : "다시 변경하기 전까지 유지됩니다. 등급이 OB로 변경되면 외부, OB에서 변경되면 일반 권한으로 자동 전환됩니다.";
 
 const setAccess = (members: string[], level: GivenAccess): Step[] => [
@@ -65,7 +66,7 @@ export function MemberAccess({ member, onSaved, onClose }: Panel & { member: Acc
   return (
     <EditorPeek
       title="권한 변경"
-      about={[member.name, member.generation, ...member.titles].join(" · ")}
+      about={[member.name, member.generation, ...member.positions.map(positionLabel)].join(" · ")}
       onSave={() => save(level === member.level ? [] : setAccess([member.id], level))}
       onClose={onClose}
     >
@@ -81,9 +82,9 @@ export function MemberAccess({ member, onSaved, onClose }: Panel & { member: Acc
         ))}
       </SelectField>
       <p className="text-small text-muted">
-        {termOf(level)}
+        {termOf(level, member.term)}
         {member.next_level && !isTermLevel(level)
-          ? " 권한 전환일에 적용될 예정이던 권한도 함께 해제됩니다."
+          ? " 다음 기수에 배정된 권한도 함께 해제됩니다."
           : ""}
       </p>
     </EditorPeek>

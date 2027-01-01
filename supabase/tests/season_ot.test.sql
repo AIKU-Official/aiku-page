@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(34);
+select plan(37);
 
 insert into public.generations (name) values ('99기');
 insert into public.members (id, generation_id, name, grade)
@@ -104,7 +104,16 @@ insert into public.generations (name) values ('100기');
 select is((select s.name from public.generations g join public.seasons s on s.id = g.season_id where g.name = '100기'),
   '98-겨울', 'a generation joins with the next winter or summer, whenever that starts');
 select is(public.generation_on('2098-01-11') || ' ' || public.generation_on('2098-01-12'), '99 100', 'on the day of its OT');
-select is((select t.starts_on from public.generation_terms() t where t.number = 100), '2098-01-12', 'from which its term is counted');
+select is((select t.handover_day from public.generation_terms() t where t.number = 100), '2098-01-12', 'from which its term is counted');
+
+
+-- season_start_day follows ot_day by a rule that is data.
+update public.official_days set days_after = 1 where code = 'season_start_day';
+select is(pg_temp.days('98-겨울'), '2098-01-13 2098-02-28', 'another number of days after it moves the seasons');
+select is((select string_agg(o.code || ' ' || o.day, ', ' order by o.code) from public.official_days_of(100) o), 'ot_day 2098-01-12, season_start_day 2098-01-13',
+  'and a generation''s official days are worked out by it');
+update public.official_days set days_after = 0 where code = 'season_start_day';
+select is(pg_temp.days('98-겨울'), '2098-01-12 2098-02-28', 'as does the rule as it was');
 
 select ok(not has_function_privilege('anon', 'public.settle_seasons()', 'EXECUTE')
   and not has_function_privilege('aiku_agent', 'public.settle_seasons()', 'EXECUTE'), 'only the server settles the seasons');

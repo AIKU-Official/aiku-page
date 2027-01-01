@@ -95,7 +95,7 @@ function copyFor(round: Recruitment | null, phase: RecruitmentPhase, days: numbe
   if (round && phase === "closed") {
     // With a results day the card counts down to it, says so on the day, and
     // then that the results are out; without one it thanks and points ahead.
-    const results = round.resultsOn;
+    const results = round.recruitingFinalDay;
     const ahead = results !== null && days !== null ? days : null;
     return {
       badge: `${round.generation}기 모집 마감`,

@@ -169,9 +169,9 @@ const org = (people: Person[]) =>
 
 const round: RoundForm = {
   generation: "10",
-  opens_on: "2027-06-01",
-  closes_on: "2027-06-10",
-  results_on: "2027-06-20",
+  recruiting_start_day: "2027-06-01",
+  recruiting_close_day: "2027-06-10",
+  recruiting_final_day: "2027-06-20",
   announced_from: "2027-05-20",
   announced_until: "2027-06-30",
   apply_url: "https://example.com",
@@ -266,8 +266,8 @@ const STEPS: Record<string, readonly Step[]> = {
       {
         ...roundForm(null),
         generation: "10",
-        opens_on: "2027-05-01",
-        closes_on: "2027-05-02",
+        recruiting_start_day: "2027-05-01",
+        recruiting_close_day: "2027-05-02",
         apply_url: "https://example.org",
       },
       round,

@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(78);
+select plan(76);
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
@@ -22,16 +22,16 @@ select pg_temp.who(x.id), g.id, x.name, x.grade, true
 from (values
   ('b1', '98기', '테스트루트', 'senior'),
   ('b2', '99기', '테스트회장단', 'junior'),
-  ('b4', '99기', '테스트기학부장', 'junior'),
+  ('b4', '99기', '테스트기술학술', 'junior'),
   ('b5', '99기', '테스트일반', 'junior'),
   ('b6', '98기', '테스트외부', 'ob'),
   ('b7', '98기', '테스트활동', 'active_ob'),
-  ('b8', '99기', '테스트리크루팅', 'junior'),
+  ('b8', '99기', '테스트기한', 'junior'),
   ('b9', '99기', '테스트직책', 'junior')
 ) as x (id, generation, name, grade)
 join public.generations g on g.name = x.generation;
 insert into public.member_access (member_id, generation_number, level)
-values (pg_temp.who('b2'), 99, 'presidency'), (pg_temp.who('b4'), 99, 'tech'), (pg_temp.who('b8'), 99, 'recruiting');
+values (pg_temp.who('b2'), 99, 'presidency'), (pg_temp.who('b4'), 99, 'tech');
 insert into public.member_positions (member_id, generation_id, title)
 select pg_temp.who('b9'), g.id, t.title
 from public.generations g, unnest(array['회장', '부회장', '기술학술부장', '기획집행부장']) as t (title) where g.name = '99기';
@@ -42,8 +42,8 @@ insert into access.roots (member_id) values (pg_temp.who('b1'));
 
 select is(pg_temp.level('b1'), 'root', 'the root has the root''s');
 select is(pg_temp.level('b2'), 'presidency', '회장단 theirs');
-select is(pg_temp.level('b4'), 'tech', '기학부장 theirs');
-select is(pg_temp.level('b8'), 'recruiting', '리크루팅 theirs');
+select is(pg_temp.level('b4'), 'tech', '기술학술부장 theirs');
+select is(pg_temp.level('b8'), 'general', 'and a member without one of theirs is 일반');
 select is(pg_temp.level('b5'), 'general', 'a new member is 일반');
 select is(pg_temp.level('b7'), 'general', 'a new 활동 OB too');
 select is(pg_temp.level('b6'), 'external', 'a new 명예 OB is 외부');
@@ -63,6 +63,8 @@ select throws_ok($$ insert into public.member_access (member_id, level) values (
   '23514', null, 'a higher right is for one generation');
 select throws_ok($$ insert into public.member_access (member_id, generation_number, level) values (pg_temp.who('b9'), 99, 'general') $$,
   '23514', null, 'and those two are for none');
+select throws_ok($$ insert into public.member_access (member_id, generation_number, level) values (pg_temp.who('b9'), 99, 'recruiting') $$,
+  '23514', null, 'there is no right for recruiting alone');
 select throws_ok($$ insert into public.member_access (member_id, generation_number, level) values (pg_temp.who('b9'), 99, 'root') $$,
   '23514', null, 'the root''s is not kept here');
 
@@ -103,9 +105,10 @@ select is((select count(*)::int from public.members m where m.name like '테스�
   + (select count(*)::int from public.member_access a where not exists (select 1 from public.members m where m.id = a.member_id)),
   0, 'and undoing it leaves neither them nor a right');
 
+insert into public.member_access (member_id, generation_number, level) values (pg_temp.who('b8'), 99, 'tech');
 create temp table kept as select a.id, a.member_id, a.level, a.generation_number, a.created_at
 from public.member_access a where a.member_id = pg_temp.who('b8');
-create temp table removed as select ops.members_remove(pg_temp.who('b2'), '{"members":"테스트리크루팅"}') as a;
+create temp table removed as select ops.members_remove(pg_temp.who('b2'), '{"members":"테스트기한"}') as a;
 select is((select a #>> '{members,0,deleted,access}' from removed), '1', 'members.remove says that a right of the term goes');
 select is((select count(*)::int from public.member_access where member_id = pg_temp.who('b8')), 0, 'and all of them go');
 do $$ begin perform ops.history_undo(pg_temp.who('b2'), jsonb_build_object('batch', (select a ->> 'batch' from removed))); end $$;
@@ -154,15 +157,12 @@ select is(ops.members_get(pg_temp.who('b2'), '{"member":"테스트일반"}') -> 
   'and tells a president');
 
 update public.members set grade = 'junior' where id = pg_temp.who('b5');
-select ok(ops.actor_can(pg_temp.who('b8'), c), 'recruiting: ' || c)
-from unnest(array['recruitments:write', 'recruiting:read', 'projects:read']) c;
-select ok(not ops.actor_can(pg_temp.who('b8'), 'sessions:write'), 'recruiting may not: sessions:write');
 
 select is(pg_temp.level('b5'), 'general', 'back to 일반 for what follows');
 select ok(ops.actor_can(pg_temp.who('b5'), c), 'general: ' || c)
 from unnest(array['me:write', 'projects:read', 'sessions:read']) c;
 select ok(not ops.actor_can(pg_temp.who('b5'), c), 'general may not: ' || c)
-from unnest(array['points:read', 'members:read', 'recruiting:read']) c;
+from unnest(array['points:read', 'members:read', 'recruiting:read', 'recruitments:write']) c;
 
 select is((select count(*)::int from unnest(array['me:read', 'me:write', 'projects:read', 'sessions:read', 'news:read',
     'seasons:read', 'recruiting:read', 'members:read']) c where ops.actor_can(pg_temp.who('b6'), c)), 0,

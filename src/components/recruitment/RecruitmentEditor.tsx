@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import { FieldPair, textFields } from "@/components/edit/EditFields";
 import { EditorPeek, type EditOutcome } from "@/components/edit/EditorPeek";
-import { useOperations } from "@/components/edit/use-operations";
+import { useRosterOperations } from "@/components/edit/use-roster-operations";
+import { RECRUITING_DAYS } from "@/lib/recruitment/official-days";
 import type { Recruitment } from "@/lib/recruitment/phase";
 import {
   goesWithRound,
@@ -14,7 +15,11 @@ import {
   roundSteps,
 } from "@/lib/recruitment/round-edits";
 
-/** A recruiting round: recruitments.*. Its generation is what it is known by, so it is not changed. */
+/**
+ * A recruiting round: recruitments.*. Its generation is what it is known by, so it is not
+ * changed. Its days decide from when the next officers have their rights, so a save may
+ * change those, the editor's own too, and the database says whose before it does.
+ */
 export function RecruitmentEditor({
   round,
   onSaved,
@@ -27,7 +32,7 @@ export function RecruitmentEditor({
 }) {
   const [before] = useState(() => roundForm(round));
   const [form, setForm] = useState(before);
-  const { save: run, removal } = useOperations(onSaved);
+  const { save: run, removal } = useRosterOperations(onSaved);
   const text = textFields(form, (change) => setForm((now) => ({ ...now, ...change })));
 
   const save = async (): Promise<EditOutcome> =>
@@ -43,7 +48,7 @@ export function RecruitmentEditor({
           ? removal<RoundRemoval>({
               question: `${round.generation}기 리크루팅을 삭제하시겠습니까?`,
               step: { name: "recruitments.remove", args: { generation: round.generation } },
-              consequence: (plan) => goesWithRound(round.generation, plan),
+              consequence: goesWithRound,
             })
           : undefined
       }
@@ -51,11 +56,13 @@ export function RecruitmentEditor({
     >
       {round ? null : text("generation", "기수", { inputMode: "numeric", placeholder: "예: 10" })}
       <FieldPair>
-        {text("opens_on", "지원 시작일", { type: "date" })}
-        {text("closes_on", "지원 마감일", { type: "date" })}
+        {text("recruiting_start_day", RECRUITING_DAYS.recruiting_start_day, { type: "date" })}
+        {text("recruiting_close_day", RECRUITING_DAYS.recruiting_close_day, { type: "date" })}
       </FieldPair>
       {/* After the close the card counts down to this day; left empty it only thanks. */}
-      {text("results_on", "합격자 발표일 (선택)", { type: "date" })}
+      {text("recruiting_final_day", `${RECRUITING_DAYS.recruiting_final_day} (선택)`, {
+        type: "date",
+      })}
       <FieldPair>
         {text("announced_from", "안내 시작일 (선택)", { type: "date" })}
         {text("announced_until", "안내 종료일 (선택)", { type: "date" })}

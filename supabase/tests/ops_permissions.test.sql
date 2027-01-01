@@ -54,8 +54,8 @@ select set_eq($$
   where p.pronamespace = 'ops'::regnamespace
     and has_function_privilege('aiku_agent', p.oid, 'EXECUTE')
 $$, array['aikuthons_add', 'aikuthons_awards_set', 'aikuthons_list', 'aikuthons_organizers_set',
-          'aikuthons_remove', 'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set', 'attendance_take', 'calendar_link', 'calendar_renew',
-          'generations_add', 'generations_handover', 'history_clear', 'history_list', 'history_undo', 'members_add', 'members_find',
+          'aikuthons_remove', 'aikuthons_update', 'attendance_clear', 'attendance_get', 'attendance_set', 'attendance_take', 'calendar_link', 'calendar_renew', 'days_list',
+          'generations_add', 'history_clear', 'history_list', 'history_undo', 'members_add', 'members_find',
           'members_get', 'members_remove', 'members_roster', 'members_update', 'news_add',
           'news_list', 'news_remove', 'news_update', 'publications_add', 'publications_list',
           'publications_remove', 'publications_stats', 'publications_update', 'points_add', 'points_at_risk',

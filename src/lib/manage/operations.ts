@@ -2,8 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { type AccessHolder, readAccess } from "@/lib/access/rights";
-import { type Officers, readOfficers } from "@/lib/members/org-chart";
+import { type AccessHolder, readAccess } from "@/lib/members/access";
+import { type Handover, type Officers, readOfficers } from "@/lib/members/org-chart";
 import { runOperation } from "@/lib/ops/agent";
 import type { OperationName } from "@/lib/ops/names";
 
@@ -55,9 +55,14 @@ const overview = z.object({
 export class ManageOperations {
   constructor(private readonly actor: string) {}
 
-  /** The officers of the generation in office: positions.list. */
-  async officers(): Promise<Officers> {
-    return readOfficers(await this.run("positions.list"));
+  /** The officers of the generation in office and of the next one: positions.list of each. */
+  async handover(): Promise<Handover> {
+    const office = await this.officers();
+    return { office, next: office.next === null ? null : await this.officers(office.next) };
+  }
+
+  private async officers(generation?: number): Promise<Officers> {
+    return readOfficers(await this.run("positions.list", { generation }));
   }
 
   /** The sign-up requests waiting for an answer, oldest first: signups.list. */

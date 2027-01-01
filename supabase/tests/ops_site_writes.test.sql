@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(132);
+select plan(133);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 99기 is newer than any real generation, so its officers are current.
@@ -208,67 +208,70 @@ select is((select string_agg(ops.publications_list('00000000-0000-4000-8000-0000
 -- Recruiting rounds.
 
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b2',
-                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+                    '{"generation":100,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"https://example.com"}') $$,
   '42501', 'OPS_FORBIDDEN', 'a plain member may not add a recruiting round');
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"opens_on":"2098-03-10","closes_on":"2098-03-01","apply_url":"https://example.com"}') $$,
+                    '{"generation":99,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"https://example.com"}') $$,
+  '22023', 'OPS_INVALID_ARGS', 'the generation in office is given no round still to come, which would end its term');
+select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
+                    '{"generation":100,"recruiting_start_day":"2098-03-10","recruiting_close_day":"2098-03-01","apply_url":"https://example.com"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a round that closes before it opens is refused');
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"example.com"}') $$,
+                    '{"generation":100,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"example.com"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an apply link without http(s) is refused');
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"opens_on":"2098-02-30","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+                    '{"generation":100,"recruiting_start_day":"2098-02-30","recruiting_close_day":"2098-03-09","apply_url":"https://example.com"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a day the calendar lacks is refused');
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com","dry_run":true}') $$,
+                    '{"generation":100,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"https://example.com","dry_run":true}') $$,
   'AK001', 'OPS_DRY_RUN', 'a dry run of recruitments.add answers with its plan');
 select is(ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}')
+            '{"generation":100,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"https://example.com"}')
           -> 'round' ->> 'announced_from', '2098-03-02',
-  'recruitments.add stores a round; announced_from defaults to opens_on');
+  'recruitments.add stores a round; announced_from defaults to recruiting_start_day');
 select throws_ok($$ select ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"opens_on":"2098-03-02","closes_on":"2098-03-09","apply_url":"https://example.com"}') $$,
+                    '{"generation":100,"recruiting_start_day":"2098-03-02","recruiting_close_day":"2098-03-09","apply_url":"https://example.com"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'a second round for the same generation is refused');
 select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"announced_from":"2098-03-05"}') $$,
+                    '{"generation":100,"announced_from":"2098-03-05"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'an announcement that starts after applications open is refused');
 select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":97,"closes_on":"2098-03-12"}') $$,
+                    '{"generation":97,"recruiting_close_day":"2098-03-12"}') $$,
   'P0002', 'OPS_NOT_FOUND', 'a round that does not exist is not found');
 select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"closes_on":"2098-03-12","dry_run":true}') $$,
+                    '{"generation":100,"recruiting_close_day":"2098-03-12","dry_run":true}') $$,
   'AK001', 'OPS_DRY_RUN', 'a dry run of recruitments.update answers with its plan');
 select is((ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":99,"closes_on":"2098-03-12","announced_until":"2098-03-20"}') -> 'round')
-          - 'id' - 'apply_url',
-  '{"generation_number": 99, "announced_from": "2098-03-02", "opens_on": "2098-03-02",
-    "closes_on": "2098-03-12", "results_on": null, "announced_until": "2098-03-20"}'::jsonb,
+            '{"generation":100,"recruiting_close_day":"2098-03-12","announced_until":"2098-03-20"}') -> 'round')
+          - 'id' - 'apply_url' - 'shared_rights_day' - 'handover_day',
+  '{"generation_number": 100, "announced_from": "2098-03-02", "recruiting_start_day": "2098-03-02",
+    "recruiting_close_day": "2098-03-12", "recruiting_final_day": null, "announced_until": "2098-03-20"}'::jsonb,
   'recruitments.update moves the days it is given');
 select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"results_on":"2098-03-10"}') $$,
+                    '{"generation":100,"recruiting_final_day":"2098-03-10"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'results announced before applications close are refused');
 select throws_ok($$ select ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-                    '{"generation":99,"results_on":"2098-03-25"}') $$,
+                    '{"generation":100,"recruiting_final_day":"2098-03-25"}') $$,
   '22023', 'OPS_INVALID_ARGS', 'results announced after the announcement ends are refused');
 select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":99,"results_on":"2098-03-16"}') -> 'round' ->> 'results_on', '2098-03-16',
+            '{"generation":100,"recruiting_final_day":"2098-03-16"}') -> 'round' ->> 'recruiting_final_day', '2098-03-16',
   'recruitments.update sets the results day; a set announcement end stays');
-select is(ops.recruitment_current('00000000-0000-4000-8000-0000000000b1', '{}') -> 'round' ->> 'results_on',
+select is(ops.recruitment_current('00000000-0000-4000-8000-0000000000b1', '{}') -> 'round' ->> 'recruiting_final_day',
   '2098-03-16', 'recruitment.current answers with the results day');
 select is(ops.recruitments_add('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":98,"opens_on":"2097-03-02","closes_on":"2097-03-09","results_on":"2097-03-13","apply_url":"https://example.com"}')
+            '{"generation":98,"recruiting_start_day":"2097-03-02","recruiting_close_day":"2097-03-09","recruiting_final_day":"2097-03-13","apply_url":"https://example.com"}')
           -> 'round' ->> 'announced_until', '2097-03-13',
   'recruitments.add: an empty announcement end is the results day');
 select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":98,"results_on":"2097-03-15"}') -> 'round' ->> 'announced_until', '2097-03-15',
+            '{"generation":98,"recruiting_final_day":"2097-03-15"}') -> 'round' ->> 'announced_until', '2097-03-15',
   'recruitments.update: an announcement end at its default moves with the results day');
 select is(ops.recruitments_update('00000000-0000-4000-8000-0000000000b1',
-            '{"generation":98,"results_on":""}') -> 'round' ->> 'announced_until', '2097-03-09',
+            '{"generation":98,"recruiting_final_day":""}') -> 'round' ->> 'announced_until', '2097-03-09',
   'recruitments.update: clearing the results day brings a default announcement end back to the close');
 select lives_ok($$ select ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":98}') $$,
   'the second test round is removed');
-select is(ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":99}')
-          -> 'removed' ->> 'generation_number', '99', 'recruitments.remove deletes the round');
+select is(ops.recruitments_remove('00000000-0000-4000-8000-0000000000b1', '{"generation":100}')
+          -> 'removed' ->> 'generation_number', '100', 'recruitments.remove deletes the round');
 
 -- ---------------------------------------------------------------------------
 -- Seasons.

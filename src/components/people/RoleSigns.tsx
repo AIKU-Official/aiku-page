@@ -11,14 +11,13 @@ import {
   MegaphoneIcon,
   PlanIcon,
   UserIcon,
-  UserPlusIcon,
 } from "@/components/ui/icons";
 import { accessLabel, type AccessLevel } from "@/lib/access/rights";
 import {
   type DepartmentLead,
   type HeldPosition,
   isDepartmentLead,
-  type PositionTitle,
+  positionLabel,
 } from "@/lib/members/positions";
 
 const TITLE_ICONS: Record<DepartmentLead, typeof KeyIcon> = {
@@ -34,7 +33,6 @@ const ACCESS_ICONS: Record<AccessLevel, typeof KeyIcon> = {
   root: CodeIcon,
   presidency: KeyIcon,
   tech: GraduationCapIcon,
-  recruiting: UserPlusIcon,
 };
 
 const ICON_CLASS = "size-[1.125rem] text-muted";
@@ -54,26 +52,43 @@ export function AccessIcon({ level }: { level: AccessLevel }) {
   return <Icon className={clsx(ICON_CLASS, "shrink-0")} />;
 }
 
+/** The departments led, each as its icon that says which generation's on hover. */
+function LeadSigns({ positions, className }: { positions: HeldPosition[]; className: string }) {
+  return positions.map(({ generation, title }) =>
+    isDepartmentLead(title) ? (
+      <IconNote
+        key={`${generation} ${title}`}
+        text={positionLabel({ generation, title })}
+        className={className}
+      >
+        <TitleIcon title={title} />
+      </IconNote>
+    ) : null,
+  );
+}
+
 /** What the signs beside a member's name say, for the label of the control they are in. */
-export const roleSignTexts = (titles: PositionTitle[], access?: AccessLevel): string[] => [
-  ...titles.filter(isDepartmentLead),
+export const roleSignTexts = (positions: HeldPosition[], access?: AccessLevel): string[] => [
+  ...positions.filter(({ title }) => isDepartmentLead(title)).map(positionLabel),
   ...(access ? [accessLabel(access)] : []),
 ];
 
 /**
- * The signs beside a member's name on the officers' roster: a position other than 회장
- * and 부회장, and rights held apart from a position, all in neutral grey. Each says what
- * it is on hover.
+ * The signs beside a member's name on the officers' pages: the departments they lead, led or
+ * lead next, and rights held apart from a position, all in neutral grey. Each says what it is
+ * on hover, "9기 기술학술부장".
  */
-export function RoleSigns({ titles, access }: { titles: PositionTitle[]; access?: AccessLevel }) {
+export function RoleSigns({
+  positions,
+  access,
+}: {
+  positions: HeldPosition[];
+  access?: AccessLevel;
+}) {
   const AccessIcon = access ? ACCESS_ICONS[access] : null;
   return (
     <>
-      {titles.filter(isDepartmentLead).map((title) => (
-        <IconNote key={title} text={title} className={SIGN_CLASS}>
-          <TitleIcon title={title} />
-        </IconNote>
-      ))}
+      <LeadSigns positions={positions} className={SIGN_CLASS} />
       {access && AccessIcon ? (
         <IconNote text={accessLabel(access)} className={SIGN_CLASS}>
           <AccessIcon className={ICON_CLASS} />
@@ -92,15 +107,7 @@ export function MemberSigns({ member }: { member: { leadOf: HeldPosition[]; isRo
   const RootIcon = ACCESS_ICONS.root;
   return (
     <>
-      {member.leadOf.map(({ generation, title }) => (
-        <IconNote
-          key={`${generation} ${title}`}
-          text={`${generation} ${title}`}
-          className={PUBLIC_SIGN_CLASS}
-        >
-          <TitleIcon title={title} />
-        </IconNote>
-      ))}
+      <LeadSigns positions={member.leadOf} className={PUBLIC_SIGN_CLASS} />
       {member.isRoot ? (
         <IconNote text={accessLabel("root")} className={PUBLIC_SIGN_CLASS}>
           <RootIcon className={ICON_CLASS} />

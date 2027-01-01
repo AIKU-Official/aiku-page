@@ -7,14 +7,9 @@ import { type CSSProperties, useState } from "react";
 import { ManageButton } from "@/components/edit/ManageButton";
 import { AccessIcon, RoleSigns } from "@/components/people/RoleSigns";
 import { ManageHead } from "@/components/ui/ManageHead";
-import {
-  ACCESS_LEVELS,
-  ACCESS_NAMES,
-  type AccessHolder,
-  accessLabel,
-  type AccessLevel,
-} from "@/lib/access/rights";
-import { isDepartmentLead, isDepartmentMember } from "@/lib/members/positions";
+import { ACCESS_LEVELS, ACCESS_NAMES, accessLabel, type AccessLevel } from "@/lib/access/rights";
+import { type AccessHolder } from "@/lib/members/access";
+import { isDepartmentLead, positionLabel, SHOWN_POSITION_TITLES } from "@/lib/members/positions";
 import { useCan } from "@/lib/ops/client";
 
 import { GiveAccess, MemberAccess, TransferRoot } from "./AccessEditor";
@@ -23,8 +18,7 @@ import { GiveAccess, MemberAccess, TransferRoot } from "./AccessEditor";
 const GIVES: Record<AccessLevel, string> = {
   external: "대외용 홈페이지, 본인 계정과 프로필",
   general: "Dashboard, Projects, CLI와 MCP",
-  recruiting: "리크루팅 일정 관리",
-  tech: "회원 정보를 제외한 콘텐츠 관리",
+  tech: "콘텐츠와 리크루팅 일정 관리",
   presidency: "운영자 페이지, 회원 정보, 직책과 권한 관리",
   root: "관리자 페이지, 루트 권한 이전",
 };
@@ -34,8 +28,7 @@ const LAYERS = ACCESS_LEVELS.filter((level) => level !== "external").toReversed(
 const TONES: Partial<Record<AccessLevel, string>> = {
   root: "bg-green-500/60",
   presidency: "bg-green-500/45",
-  tech: "bg-green-500/30",
-  recruiting: "bg-green-500/20",
+  tech: "bg-green-500/25",
   general: "bg-green-500/10",
 };
 /** The whole pyramid is cut out of its layers at once, so its sides stay straight however tall each layer is. */
@@ -110,8 +103,8 @@ export function AccessPyramid({ members }: { members: AccessHolder[] }) {
       <Pyramid className="mx-auto mb-6 w-56 auto-rows-[2.25rem] gap-1 lg:hidden" />
       {/* Beside each other each layer is as tall as the words and names of its row, but for the
           lowest: it keeps its height, and a long list goes on under it in a row of its own. */}
-      <div className="grid gap-1 max-lg:gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_4.5rem_auto] lg:gap-x-16">
-        <Pyramid className="z-1 row-[1/6] grid-rows-subgrid max-lg:hidden" />
+      <div className="grid gap-1 max-lg:gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[repeat(3,auto)_4.5rem_auto] lg:gap-x-16">
+        <Pyramid className="z-1 row-[1/5] grid-rows-subgrid max-lg:hidden" />
         {LAYERS.map((level, index) => (
           <section
             key={level}
@@ -222,28 +215,30 @@ function Names({
   );
 }
 
-/** A member with a right, and the position they hold now: 회장 and 부회장 in words, the lead of a department as their icon. */
+/**
+ * A member with a right, and the positions they hold, held or are named for: 회장 and 부회장
+ * in words with the generation, "9기 회장", and the lead of a department as their icon.
+ */
 function Name({ member, onOpen }: { member: AccessHolder; onOpen?: () => void }) {
-  const [title] = member.titles.filter((held) => !isDepartmentMember(held));
-  const icon = title && isDepartmentLead(title) ? title : null;
-  const className = clsx(
-    icon ? "items-center" : "items-baseline",
-    "inline-flex gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 whitespace-nowrap",
-  );
+  const officer = member.positions.filter(({ title }) => SHOWN_POSITION_TITLES.includes(title));
+  const leads = member.positions.filter(({ title }) => isDepartmentLead(title));
+  const className =
+    "inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 whitespace-nowrap";
   const text = (
     <>
       <span className="text-small font-semibold text-ink">{member.name}</span>
-      {icon ? (
-        <RoleSigns titles={[icon]} />
-      ) : title ? (
-        <span className="text-label text-muted">{title}</span>
+      {officer.length ? (
+        <span className="text-label text-muted">{officer.map(positionLabel).join(", ")}</span>
       ) : null}
+      <RoleSigns positions={leads} />
     </>
   );
   return onOpen ? (
     <button
       type="button"
-      aria-label={[`${member.name} 권한 변경`, title].filter(Boolean).join(", ")}
+      aria-label={[`${member.name} 권한 변경`, ...[...officer, ...leads].map(positionLabel)].join(
+        ", ",
+      )}
       onClick={onOpen}
       className={clsx(className, "cursor-pointer transition-colors hover:border-line-strong")}
     >
