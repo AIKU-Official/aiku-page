@@ -34,7 +34,9 @@ vi.mock("./session-repository", () => ({
 }));
 vi.mock("@/lib/storage/server", () => ({
   removeObjects: async (paths: string[]) => void state.writes.push(`remove ${paths.join()}`),
-  signedUpload: async (path: string) => ({ path }),
+  newUpload: async (scope: string, id: string, name: string) => ({
+    path: `${scope}/${id}/1-x-${name}`,
+  }),
 }));
 
 const session: TalkSession = {
@@ -97,7 +99,7 @@ describe("PresenterTalks", () => {
   });
 
   it("keeps one PDF to a talk, under the talk's own key", async () => {
-    await expect(talks.requestUpload("t1", "a.pptx", 10)).rejects.toThrow("PDF로");
+    await expect(talks.requestUpload("t1", "a.pptx", 10)).rejects.toThrow("PDF");
     await expect(talks.requestUpload("t1", "a.pdf", 60 * 1024 * 1024)).rejects.toThrow("50MB");
     expect((await talks.requestUpload("t1", "a.pdf", 10)).path).toMatch(/^talks\/t1\/.+\.pdf$/);
     await expect(talks.addFile("t1", { ...pdf, path: "talks/t2/1-x-a.pdf" })).rejects.toThrow(

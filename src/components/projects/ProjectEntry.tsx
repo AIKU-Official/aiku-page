@@ -61,11 +61,14 @@ export function ProjectFace({
   project,
   onOpen,
   action,
+  as: Title = "h2",
 }: {
   project: Project;
   onOpen?: () => void;
   /** The pencil of an opened project, for those who may edit it. */
   action?: ReactNode;
+  /** The title's heading: the page's own on the project's page. */
+  as?: "h1" | "h2";
 }) {
   const { period, title, tags, oneLine, awardRank, people } = project;
   return (
@@ -73,7 +76,7 @@ export function ProjectFace({
       <div className="flex items-start justify-between gap-8 max-lg:flex-col max-lg:gap-5 max-sm:gap-4">
         <div className="min-w-0">
           <Heading period={period} awardRank={awardRank} action={action} />
-          <h2 className="mt-2 text-[1.625rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.25rem]">
+          <Title className="mt-2 text-[1.625rem] leading-[1.3] font-extrabold tracking-[-0.025em] max-sm:text-[1.25rem]">
             {onOpen ? (
               // The button's ::after covers the card, so the whole card opens the project.
               <button
@@ -86,7 +89,7 @@ export function ProjectFace({
             ) : (
               title
             )}
-          </h2>
+          </Title>
           <FieldTags tags={tags} className="mt-4 max-sm:mt-3" />
           <People people={people} />
         </div>

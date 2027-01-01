@@ -24,15 +24,6 @@ export function timelineDays(start: string, count = TIMELINE_DAYS): TimelineDay[
   });
 }
 
-/** "11월 9일 – 12월 6일". */
-export function rangeLabel(start: string, count = TIMELINE_DAYS): string {
-  const label = (iso: string) => {
-    const date = toDate(iso);
-    return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
-  };
-  return `${label(start)} – ${label(addDays(start, count - 1))}`;
-}
-
 /** The id of a session's row on its program page, "session-2026-11-19", for direct links. */
 export const sessionAnchor = (iso: string) => `session-${iso}`;
 

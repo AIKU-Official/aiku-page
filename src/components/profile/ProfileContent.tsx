@@ -65,6 +65,7 @@ export function ProfileContent({
   awards = [],
   aikuthons = [],
   lectures = [],
+  as: Name = "h2",
 }: {
   subject: ProfileSubject;
   profile: MemberProfile;
@@ -75,6 +76,8 @@ export function ProfileContent({
   aikuthons?: ProfileAikuthon[];
   /** DeepIntoDeep lectures given, from the session talk records. */
   lectures?: ProfileLecture[];
+  /** The name's heading: the page's own on a page that is the profile. */
+  as?: "h1" | "h2";
 }) {
   const links = [
     { href: profile.githubUrl, label: "GitHub", Icon: GitHubIcon },
@@ -94,7 +97,7 @@ export function ProfileContent({
           />
           <div className="grid grid-cols-1 gap-2">
             <div>
-              <h2 className="text-title">{subject.name}</h2>
+              <Name className="text-title">{subject.name}</Name>
               {subject.department ? (
                 <p className="mt-0.5 text-muted">{subject.department}</p>
               ) : null}

@@ -78,6 +78,7 @@ export function OpenedSession({
         session={session}
         now={now}
         opened
+        as={peek ? "h2" : "h1"}
         track={track}
         picker={<TrackPicker session={session} track={track} onChoose={chooseTrack} />}
         aside={written ? aside : undefined}

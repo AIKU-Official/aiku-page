@@ -22,14 +22,16 @@ const saveSchema = z.object({
 });
 
 export async function saveAttendance(input: unknown): Promise<ActionResult<SaveAnswer>> {
-  return adminAction({ schema: saveSchema, input }, ({ session, marks, base }, admin) =>
-    new AttendanceRepository().take(admin.memberId, session, marks, base),
+  return adminAction(
+    { schema: saveSchema, input, revalidate: [] },
+    ({ session, marks, base }, admin) =>
+      new AttendanceRepository().take(admin.memberId, session, marks, base),
   );
 }
 
 /** Takes the mark off everyone on the sheet, so the roll can be called anew. */
 export async function clearAttendance(input: unknown): Promise<ActionResult<Sheet>> {
-  return adminAction({ schema: idSchema, input }, async (session, admin) => {
+  return adminAction({ schema: idSchema, input, revalidate: [] }, async (session, admin) => {
     const { sheet } = await new AttendanceRepository().take(admin.memberId, session, {});
     return sheet;
   });

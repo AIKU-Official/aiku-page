@@ -12,6 +12,7 @@ import {
   addRow,
   changeRow,
   ENTRY_GRADES,
+  memberSteps,
   namelessRow,
   type NewMember,
   type NewMemberColumn,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/manage/new-members";
 import type { Transition } from "@/lib/manage/transition";
 import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
+import { isComposing } from "@/lib/ui/composing";
 
 const COLUMNS =
   "grid grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_7rem_2rem] items-center gap-2 max-sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_6.5rem_1.75rem] max-sm:gap-1.5";
@@ -67,9 +69,9 @@ export function NewMembersPlanEditor({
       event.preventDefault();
       setRows(filled);
     },
-    // Enter goes to the same cell of the next row, made when there is none; while a syllable is put together it ends that.
+    // Enter goes to the same cell of the next row, made when there is none.
     onKeyDown: (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+      if (event.key !== "Enter" || isComposing(event)) return;
       event.preventDefault();
       if (at + 1 < rows.length) focus(at + 1, column);
       else extend(column);
@@ -85,7 +87,7 @@ export function NewMembersPlanEditor({
         const nameless = namelessRow(rows);
         return nameless
           ? `${nameless}번째 행의 이름을 입력해 주세요.`
-          : save([{ name: "transition.members_set", args: { rows: typed } }]);
+          : save(memberSteps(new_members, rows));
       }}
       onClose={onClose}
     >

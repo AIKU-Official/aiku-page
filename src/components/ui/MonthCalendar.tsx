@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
-import { formatDay } from "@/lib/time/days";
+import { formatDay, WEEKDAY_NAMES } from "@/lib/time/days";
 import { addMonths, monthLabel, monthOf, monthDays, weekdayOf } from "@/lib/time/month";
 
 import { StepButton } from "./StepButton";
 
-const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+/** From Monday on, as the month is drawn. */
+const WEEKDAYS = [...WEEKDAY_NAMES.slice(1), WEEKDAY_NAMES[0]];
 
 /**
  * One month to choose a day in, with what stands on each day under its number. Sundays and

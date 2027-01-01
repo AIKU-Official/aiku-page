@@ -44,6 +44,7 @@ function ProjectPage({
       <BackLink fallback={{ href: `/projects#project-${project.id}`, label: "프로젝트 목록" }} />
       <article className="relative mt-5 max-sm:mt-4">
         <ProjectFace
+          as="h1"
           project={project}
           action={
             <EditProject

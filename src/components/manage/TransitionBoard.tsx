@@ -11,9 +11,15 @@ import { Button } from "@/components/ui/Button";
 import { EmptyNotice } from "@/components/ui/EmptyNotice";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { ManageHead } from "@/components/ui/ManageHead";
-import { PHASES, stepsOf, type Transition, type TransitionStep } from "@/lib/manage/transition";
+import {
+  PHASES,
+  readTransition,
+  stepsOf,
+  type Transition,
+  type TransitionStep,
+} from "@/lib/manage/transition";
 import type { Officers } from "@/lib/members/org-chart";
-import { useCan } from "@/lib/ops/client";
+import { runOp, useCan } from "@/lib/ops/client";
 import { formatDay } from "@/lib/time/days";
 
 import { HandoverChart } from "./HandoverChart";
@@ -54,7 +60,10 @@ export function TransitionBoard({
 }) {
   const router = useRouter();
   const mayWrite = useCan()("transition:write");
-  const [open, setOpen] = useState<Panel | null>(null);
+  // What is open, over the transition as it stood when it was opened.
+  const [open, setOpen] = useState<{ panel: Panel; transition: Transition } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   if (!transition || !officers)
     return (
@@ -67,8 +76,25 @@ export function TransitionBoard({
     );
 
   const number = transition.generation_number;
-  const close = () => setOpen(null);
-  const panel = { transition, onSaved: router.refresh, onClose: close };
+  /**
+   * Opens a panel over the record as it stands now: each saves a whole list, so one that
+   * began from the page would take out what was added elsewhere since the page was loaded.
+   */
+  const start = async (panel: Panel) => {
+    setReading(true);
+    setProblem(null);
+    const answer = await runOp("transition.get", {});
+    setReading(false);
+    if (!answer.ok) return setProblem(answer.message);
+    const now = readTransition(answer.data);
+    if (now?.generation_number === number) setOpen({ panel, transition: now });
+    else router.refresh();
+  };
+  const panel = open && {
+    transition: open.transition,
+    onSaved: router.refresh,
+    onClose: () => setOpen(null),
+  };
 
   /** What a step's line has at its right. */
   const control = ({ code, phase, label, day }: TransitionStep): ReactNode => {
@@ -88,7 +114,12 @@ export function TransitionBoard({
           : transition.sessions.some((row) => row.dates.length || row.draft.length);
     if (editable)
       return (
-        <ManageButton kind="edit" label={`${label} 입력`} onClick={() => setOpen(code as Panel)} />
+        <ManageButton
+          kind="edit"
+          label={`${label} 입력`}
+          disabled={reading}
+          onClick={() => void start(code as Panel)}
+        />
       );
     return code === "sessions" ? null : <TextLink href="/manage/members">회원</TextLink>;
   };
@@ -104,6 +135,11 @@ export function TransitionBoard({
         }
       />
       <TransitionCountdown generation={number} days={transition.days} />
+      {problem ? (
+        <p role="alert" className="mt-6 text-center text-small text-danger">
+          {problem}
+        </p>
+      ) : null}
 
       <div className="mx-auto mt-12 grid max-w-3xl gap-10 border-t border-line pt-10 max-sm:mt-9 max-sm:gap-8 max-sm:pt-7">
         {PHASES.map(({ phase, title, about }) => {
@@ -137,7 +173,8 @@ export function TransitionBoard({
                 <RunStart
                   transition={transition}
                   mayRun={mayWrite}
-                  onStart={() => setOpen("run")}
+                  disabled={reading}
+                  onStart={() => void start("run")}
                 />
               ) : null}
             </section>
@@ -147,10 +184,10 @@ export function TransitionBoard({
 
       <HandoverChart id={CHART} {...officers} me={me} />
 
-      {open === "active_ob" ? <ActiveObEditor {...panel} /> : null}
-      {open === "new_members" ? <NewMembersPlanEditor {...panel} /> : null}
-      {open === "sessions" ? <SessionsPlanEditor {...panel} /> : null}
-      {open === "run" ? <TransitionRun {...panel} /> : null}
+      {panel && open.panel === "active_ob" ? <ActiveObEditor {...panel} /> : null}
+      {panel && open.panel === "new_members" ? <NewMembersPlanEditor {...panel} /> : null}
+      {panel && open.panel === "sessions" ? <SessionsPlanEditor {...panel} /> : null}
+      {panel && open.panel === "run" ? <TransitionRun {...panel} /> : null}
     </>
   );
 }
@@ -203,10 +240,12 @@ function StepLine({
 function RunStart({
   transition: { generation_number: number, run },
   mayRun,
+  disabled,
   onStart,
 }: {
   transition: Transition;
   mayRun: boolean;
+  disabled: boolean;
   onStart: () => void;
 }) {
   if (!mayRun || run.state === "done") return null;
@@ -226,7 +265,7 @@ function RunStart({
           ))}
         </ul>
       ) : null}
-      <Button size="sm" disabled={run.state === "waiting"} onClick={onStart}>
+      <Button size="sm" disabled={disabled || run.state === "waiting"} onClick={onStart}>
         {run.state === "started" ? "전환 이어서 실행" : `${number}기로 전환`}
       </Button>
     </div>

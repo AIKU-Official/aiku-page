@@ -27,7 +27,8 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
   );
   const [counts, setCounts] = useState(() => openingCounts(programs));
   const first = Object.values(chosen).flat().sort()[0];
-  const min = days.season_start_day ?? first ?? todayInKorea();
+  // From the OT on, or from a session left before one that was moved later, to take it out.
+  const min = [days.season_start_day, first].filter(Boolean).sort()[0] ?? todayInKorea();
   const [mode, setMode] = useState<PlanMode>("series");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [day, setDay] = useState<string | null>(null);

@@ -36,7 +36,7 @@ function verificationSecret(): string {
   if (secret) return secret;
   // A deployment problem, not something the visitor can fix by retrying.
   console.error("[member sign-up] MEMBER_VERIFICATION_SECRET is not set.");
-  throw new ActionError("회원 등록이 아직 준비되지 않았습니다. 운영진에게 문의해 주세요.");
+  throw new ActionError("회원 등록이 아직 준비되지 않았습니다. 운영자에게 문의해 주세요.");
 }
 
 /**
@@ -95,7 +95,7 @@ export class Membership {
       throw new ActionError("학회원으로 확인된 계정에서만 로그인 방법을 연결할 수 있습니다.");
     }
     if (existing && existing !== memberId) {
-      throw new ActionError("이 계정은 이미 다른 회원에게 연결되어 있습니다.");
+      throw new ActionError("이 계정은 이미 다른 학회원에게 연결되어 있습니다.");
     }
     if (!existing) await this.accounts.link(added.id, memberId);
     return { outcome: "linked", message: "로그인 방법을 연결했습니다." };
@@ -127,7 +127,7 @@ export class Membership {
     const before = await this.requests.of(account.id);
     const attempts = before?.attempts ?? 0;
     if (attempts >= MAX_SIGNUP_ATTEMPTS) {
-      throw new ActionError("확인 시도 횟수를 초과했습니다. 운영진의 승인을 기다려 주세요.");
+      throw new ActionError("확인 시도 횟수를 초과했습니다. 운영자의 승인을 기다려 주세요.");
     }
 
     // The first member an account has claimed to be stays on its request, as does that it
@@ -155,7 +155,7 @@ export class Membership {
       outcome: "pending",
       // The same reply whether the details were wrong or held for review.
       message:
-        "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나, 이미 가입한 경우 기존 방법으로 로그인해 주세요. 계속되면 운영진에게 문의해 주세요.",
+        "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나, 이미 가입한 경우 기존 방법으로 로그인해 주세요. 계속되면 운영자에게 문의해 주세요.",
     };
   }
 

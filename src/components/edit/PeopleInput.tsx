@@ -7,6 +7,7 @@ import { PillBox, pillInputClassName } from "@/components/ui/PillBox";
 import { matchMembers, type Person, type RosterMember } from "@/lib/members/people";
 import { rosterGradeLabel } from "@/lib/members/grades";
 import { runOp } from "@/lib/ops/client";
+import { isComposing } from "@/lib/ui/composing";
 
 // The whole roster, OB included, asked again after a minute, since others change it too;
 // `known` is the last one there.
@@ -99,8 +100,7 @@ export function PeopleInput({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Enter while a Korean syllable is still being composed only finishes it.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isComposing(event)) return;
     if (event.key === "Enter") {
       // Never saves the form half-typed.
       event.preventDefault();

@@ -191,14 +191,16 @@ function TalkUpload({
         ) : error ? (
           <ErrorNotice>{error}</ErrorNotice>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" disabled={busy}>
+        {/* As EditorPeek's bar: 저장 at the left, what empties the form at the right. */}
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={busy}>
             {task === "save" ? progress : "저장"}
           </Button>
           <Button
             type="button"
             variant="secondary"
             size="sm"
+            fullWidthOnMobile={false}
             disabled={busy}
             onClick={() => setConfirmingReset(true)}
           >

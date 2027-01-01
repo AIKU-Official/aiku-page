@@ -54,7 +54,12 @@ export function useTransitionRun(transition: Transition) {
       return null;
     }
     const fresh = readTransition(answer.data);
-    if (fresh) setNow(fresh);
+    // The round was deleted meanwhile, or names another generation by now.
+    if (fresh?.generation_number !== transition.generation_number) {
+      stop("전환 대상 기수가 변경되었습니다. 페이지를 새로 고친 후 다시 확인해 주세요.");
+      return null;
+    }
+    setNow(fresh);
     return fresh;
   };
 

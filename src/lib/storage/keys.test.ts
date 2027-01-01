@@ -67,11 +67,11 @@ describe("uploadProblem", () => {
   it("refuses another type or a file over its kind's limit", () => {
     expect(uploadProblem("deck.PDF", 1024, "presentation")).toBeNull();
     expect(uploadProblem("deck.pptx", 1024, "presentation")).toBe(
-      "지원하지 않는 파일 형식입니다: .pptx",
+      "지원하지 않는 파일 형식입니다: .pptx (가능한 형식: PDF)",
     );
     expect(uploadProblem("photo.png", 11 * 1024 * 1024, "image")).toBe(
       "photo.png 파일 용량이 제한을 초과했습니다. (최대 10MB)",
     );
-    expect(uploadProblem("README", 1, "image")).toBe("지원하지 않는 파일 형식입니다: README");
+    expect(uploadProblem("README", 1, "image")).toContain("지원하지 않는 파일 형식입니다: README");
   });
 });

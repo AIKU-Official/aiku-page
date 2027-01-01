@@ -30,17 +30,22 @@ export type UploadKind = "image" | "presentation";
 
 /**
  * Why a file cannot be uploaded as `kind`, in Korean, or null when it can: the
- * one check of type and size for admin uploads, the server that signs them, and
- * the ops gateway.
+ * one check of type and size for every upload, in the browser and on the server
+ * that signs it. `maxBytes` is for a place with a limit of its own.
  */
-export function uploadProblem(name: string, bytes: number, kind: UploadKind): string | null {
+export function uploadProblem(
+  name: string,
+  bytes: number,
+  kind: UploadKind,
+  maxBytes = kind === "presentation" ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES,
+): string | null {
   const extension = fileExtension(name);
   const allowed: readonly string[] =
     kind === "presentation" ? PRESENTATION_EXTENSIONS : IMAGE_EXTENSIONS;
   if (!allowed.includes(extension)) {
-    return `지원하지 않는 파일 형식입니다: ${extension || name}`;
+    const formats = allowed.map((one) => one.slice(1).toUpperCase()).join(", ");
+    return `지원하지 않는 파일 형식입니다: ${extension || name} (가능한 형식: ${formats})`;
   }
-  const maxBytes = kind === "presentation" ? MAX_PRESENTATION_BYTES : MAX_IMAGE_BYTES;
   if (bytes > maxBytes) {
     return `${name} 파일 용량이 제한을 초과했습니다. (최대 ${Math.round(maxBytes / 1024 / 1024)}MB)`;
   }

@@ -6,7 +6,6 @@ import {
   asHeld,
   currentRun,
   halfYearStart,
-  rangeLabel,
   sessionsSoFar,
   standing,
   timelineDays,
@@ -32,10 +31,6 @@ describe("timeline", () => {
     expect(days.at(-1)!.iso).toBe("2026-12-06");
     expect(days.find((d) => d.monthStart)!.iso).toBe("2026-12-01");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
-  });
-
-  it("labels the range", () => {
-    expect(rangeLabel("2026-11-09")).toBe("11월 9일 – 12월 6일");
   });
 
   it("finds the end of a month ahead, across a year", () => {

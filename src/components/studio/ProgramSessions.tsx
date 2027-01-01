@@ -108,8 +108,11 @@ function ProgramList({
   if (!season || !target) {
     return (
       <div className="grid gap-4">
+        <div className="flex items-center gap-2">
+          <h2 className="text-heading text-ink">일정</h2>
+          {add}
+        </div>
         <EmptyNotice>등록된 일정이 없습니다.</EmptyNotice>
-        {add ? <div className="justify-self-end">{add}</div> : null}
         {editor}
       </div>
     );

@@ -1,4 +1,5 @@
 import { ROSTER_GRADE_LABELS } from "@/lib/members/grades";
+import type { Step } from "@/lib/ops/steps";
 
 import type { Transition } from "./transition";
 
@@ -42,6 +43,14 @@ export const typedRows = (rows: readonly NewMember[]) =>
       department: department.trim(),
       grade,
     }));
+
+/** Saving the list: nothing where it says what it said. */
+export const memberSteps = (before: readonly NewMember[], rows: readonly NewMember[]): Step[] => {
+  const typed = typedRows(rows);
+  return JSON.stringify(typed) === JSON.stringify(typedRows(openingRows(before)))
+    ? []
+    : [{ name: "transition.members_set", args: { rows: typed } }];
+};
 
 /** The first row, counted from 1, with a department and nobody's name; 0 for none. */
 export const namelessRow = (rows: readonly NewMember[]) =>

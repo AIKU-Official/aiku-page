@@ -8,7 +8,8 @@
  *   pnpm exec tsx --env-file=.env.production.local scripts/storage-gc.ts --min-age-hours=1
  *
  * A file is left alone until it is a day old (--min-age-hours), because it may
- * belong to a form that is still open. Every column that can hold a file key is
+ * belong to a form that is still open, and the files of a row that was deleted or
+ * changed are kept for 30 days, in which it can be undone. Every column that can hold a file key is
  * read in `referencedPaths`: a new one must be added there, or its files go.
  * A run that would delete more than a small share of the bucket stops instead,
  * since that means the database read went wrong (--force overrides).
@@ -29,6 +30,8 @@ const argValue = (name: string) =>
 const apply = process.argv.includes("--apply");
 const force = process.argv.includes("--force");
 const minAgeMs = Number(argValue("min-age-hours") ?? 24) * HOUR_MS;
+// How long the files of a deleted or changed row are kept, so that undoing it finds them.
+const UNDO_DAYS = 30;
 // Workflow logs of this public repository are public: counts only there.
 const quiet = Boolean(process.env.CI);
 // Above this, a run is treated as a misread database rather than real clutter.
@@ -106,7 +109,8 @@ async function referencedPaths(): Promise<Set<string>> {
     for (const match of (text ?? "").matchAll(storageKeyPattern)) add(match[0]);
   };
 
-  const [projects, profiles, talkFiles] = await Promise.all([
+  const since = new Date(Date.now() - UNDO_DAYS * 24 * HOUR_MS).toISOString();
+  const [projects, profiles, talkFiles, undoable] = await Promise.all([
     allRows((from, to) =>
       supabase
         .from("projects")
@@ -124,6 +128,16 @@ async function referencedPaths(): Promise<Set<string>> {
     allRows((from, to) =>
       supabase.from("session_talk_files").select("id, path").order("id").range(from, to),
     ),
+    allRows((from, to) =>
+      supabase
+        .from("admin_change_log")
+        .select("id, old_row, admin_change_batches!inner(created_at)")
+        .in("table_name", ["projects", "member_profiles", "session_talk_files"])
+        .neq("op", "insert")
+        .gte("admin_change_batches.created_at", since)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   for (const project of projects) {
     add(project.presentation_path);
@@ -135,6 +149,8 @@ async function referencedPaths(): Promise<Set<string>> {
     addFromText(profile.bio);
   }
   talkFiles.forEach((file) => add(file.path));
+  // What was deleted or replaced lately and can still be undone: its row would come back.
+  for (const { old_row } of undoable) addFromText(JSON.stringify(old_row));
 
   return referenced;
 }

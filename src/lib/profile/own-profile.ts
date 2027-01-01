@@ -1,12 +1,7 @@
 import "server-only";
 
 import { ActionError } from "@/lib/result";
-import {
-  fileExtension,
-  IMAGE_EXTENSIONS,
-  isObjectKeyOf,
-  type SignedUpload,
-} from "@/lib/storage/keys";
+import { isObjectKeyOf, type SignedUpload, uploadProblem } from "@/lib/storage/keys";
 import { newUpload, removeObjects } from "@/lib/storage/server";
 
 import { MAX_AVATAR_BYTES, type MemberProfile } from "./profile";
@@ -20,14 +15,8 @@ export class OwnProfile {
 
   /** Lets the browser upload a new picture straight to storage, once. */
   async newPicture(name: string, size: number): Promise<SignedUpload> {
-    if (!(IMAGE_EXTENSIONS as readonly string[]).includes(fileExtension(name))) {
-      throw new ActionError("PNG, JPG, WEBP, GIF 이미지만 업로드할 수 있습니다.");
-    }
-    if (size > MAX_AVATAR_BYTES) {
-      throw new ActionError(
-        `사진 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_AVATAR_BYTES / 1024 / 1024)}MB)`,
-      );
-    }
+    const problem = uploadProblem(name, size, "image", MAX_AVATAR_BYTES);
+    if (problem) throw new ActionError(problem);
     return newUpload("members", this.memberId, name, size);
   }
 

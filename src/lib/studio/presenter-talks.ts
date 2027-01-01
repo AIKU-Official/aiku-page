@@ -1,17 +1,8 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
-
 import { ActionError } from "@/lib/result";
-import {
-  createObjectKey,
-  fileExtension,
-  isObjectKeyOf,
-  MAX_PRESENTATION_BYTES,
-  PRESENTATION_EXTENSIONS,
-  type SignedUpload,
-} from "@/lib/storage/keys";
-import { removeObjects, signedUpload } from "@/lib/storage/server";
+import { fileExtension, isObjectKeyOf, type SignedUpload, uploadProblem } from "@/lib/storage/keys";
+import { newUpload, removeObjects } from "@/lib/storage/server";
 import { todayInKorea } from "@/lib/time/days";
 
 import type { ProgramSlug } from "./programs";
@@ -70,17 +61,10 @@ export class PresenterTalks {
   /** A one-time URL for uploading a PDF of a talk they give, straight to storage. */
   async requestUpload(talkId: string, name: string, size: number): Promise<SignedUpload> {
     const { talk } = await this.own(talkId);
-    if (!(PRESENTATION_EXTENSIONS as readonly string[]).includes(fileExtension(name))) {
-      throw new ActionError("발표자료는 PDF로 업로드해 주세요.");
-    }
-    if (size > MAX_PRESENTATION_BYTES) {
-      throw new ActionError(
-        `파일 용량이 제한을 초과했습니다. (최대 ${Math.round(MAX_PRESENTATION_BYTES / 1024 / 1024)}MB)`,
-      );
-    }
+    const problem = uploadProblem(name, size, "presentation");
+    if (problem) throw new ActionError(problem);
     if (talk.files.length) throw new ActionError(ONE_TALK_FILE);
-    const path = createObjectKey("talks", talkId, name, randomBytes(8).toString("hex"));
-    return signedUpload(path, size);
+    return newUpload("talks", talkId, name, size);
   }
 
   /** Lists a PDF just uploaded with requestUpload under the talk. */

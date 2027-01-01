@@ -15,6 +15,7 @@ import {
   STATUSES,
 } from "@/lib/attendance/sheet";
 import { formatPoints } from "@/lib/points/rules";
+import { isComposing } from "@/lib/ui/composing";
 
 /** The menu's size, for which way it opens. */
 const MENU = { width: 224, height: 300 };
@@ -201,7 +202,7 @@ export function MemberTile({
               value={mark.reason}
               onChange={(event) => onMark({ ...mark, reason: event.target.value })}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) setOpen(false);
+                if (event.key === "Enter" && !isComposing(event)) setOpen(false);
               }}
               className={clsx(controlClassName, "mt-1 text-small")}
             />

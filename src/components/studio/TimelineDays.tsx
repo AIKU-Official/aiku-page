@@ -3,9 +3,7 @@ import clsx from "clsx";
 import { dayIndex, holidaysOf } from "@/lib/studio/dashboard-calendar";
 import type { TimelineDay } from "@/lib/studio/timeline";
 import type { StudioEvent } from "@/lib/studio/types";
-import { addDays } from "@/lib/time/days";
-
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+import { addDays, WEEKDAY_NAMES } from "@/lib/time/days";
 
 /**
  * The days of the calendar's grid, first the ones behind the lanes, then the
@@ -112,7 +110,7 @@ export function TimelineDays({
               {day.monthStart || i === 0 ? `${Number(day.iso.slice(5, 7))}월` : ""}
             </span>
             <span className={clsx(tone ?? "text-muted", past ? "opacity-45" : "opacity-75")}>
-              {WEEKDAYS[day.weekday]}
+              {WEEKDAY_NAMES[day.weekday]}
             </span>
             <span
               className={clsx(

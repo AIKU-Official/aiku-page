@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useId, useRef, type KeyboardEvent, type RefObject } from "react";
 
 import { PillBox, pillInputClassName } from "@/components/ui/PillBox";
+import { isComposing } from "@/lib/ui/composing";
 import {
   commitKeyword,
   removeKeyword,
@@ -48,8 +49,7 @@ export function KeywordInput({
   const full = value.keywords.length >= limits.max;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Enter while a Korean syllable is still being composed only finishes it.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isComposing(event)) return;
     if (event.key === "Enter") {
       event.preventDefault();
       onChange(commitKeyword(value, limits));

@@ -37,9 +37,7 @@ export function ScheduleEditor({
   onClose: () => void;
 }) {
   const draft = useScheduleDraft(slug, season, onSaved);
-  const { loaded, error, rows, change, tracks, asking, waiting } = draft;
-  // Only Senior Momentum's runs are held in tracks.
-  const tracked = slug === "senior-momentum";
+  const { loaded, error, rows, change, tracked, tracks, asking, waiting } = draft;
   const places = placesOf(tracks.keywords);
 
   return (

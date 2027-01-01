@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
 import type { EditOutcome } from "@/components/edit/EditorPeek";
+import { NOT_READ } from "@/components/edit/use-edit-form";
 import { useOperations } from "@/components/edit/use-operations";
 import { PROGRAMS, type ProgramSlug } from "@/lib/studio/programs";
 import { type DraftRow, draftRows, nextRow } from "@/lib/studio/schedule-draft";
-import { getSchedule, type Schedule } from "@/lib/studio/session-edits";
+import { getSchedule, loadKinds, type Schedule } from "@/lib/studio/session-edits";
 import {
   goesWithSessions,
   scheduleProblem,
@@ -26,15 +27,20 @@ export function useScheduleDraft(slug: ProgramSlug, season: string, onSaved: () 
   const [stored, setStored] = useState<Schedule | null>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [tracks, setTracks] = useState(() => keywordDraft([]));
+  // Whether its runs may be held in tracks (session_kinds.has_tracks).
+  const [tracked, setTracked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ number: number; text: string } | null>(null);
   const { save: run, removal } = useOperations(onSaved);
 
   useEffect(() => {
     let cancelled = false;
-    void getSchedule(kind, season).then((result) => {
+    const kinds = loadKinds().catch(() => null);
+    void Promise.all([getSchedule(kind, season), kinds]).then(([result, all]) => {
       if (cancelled) return;
       if (!result.ok) return setError(result.message);
+      if (!all) return setError(NOT_READ);
+      setTracked(all.some((row) => row.code === kind && row.has_tracks));
       setStored(result.data);
       setRows(draftRows(result.data));
       setTracks(keywordDraft(result.data.tracks));
@@ -79,6 +85,7 @@ export function useScheduleDraft(slug: ProgramSlug, season: string, onSaved: () 
     rows,
     change,
     add: () => setRows((all) => [...all, nextRow(all)]),
+    tracked,
     tracks,
     setTracks,
     askRemoval,

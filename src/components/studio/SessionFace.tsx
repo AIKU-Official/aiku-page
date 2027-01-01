@@ -43,6 +43,7 @@ export function SessionFace({
   aside,
   manage,
   action,
+  as: Name = "span",
 }: {
   slug: ProgramSlug;
   session: ProgramSession;
@@ -55,6 +56,8 @@ export function SessionFace({
   aside?: (talk: ProgramTalk) => ReactNode;
   manage?: (talk: ProgramTalk) => ReactNode;
   action?: ReactNode;
+  /** What the session's name is: a heading where the session is opened. */
+  as?: "h1" | "h2" | "span";
 }) {
   const upcoming = session.date > now;
   // On a card, a talk whose slides its presenter has yet to upload is marked, as
@@ -87,7 +90,7 @@ export function SessionFace({
           opened ? "mb-5 flex-wrap gap-y-1 max-sm:mb-3" : "justify-between",
         )}
       >
-        <span
+        <Name
           className={clsx(
             "font-bold text-ink tabular-nums",
             opened ? "text-title leading-tight" : "text-subheading",
@@ -110,7 +113,7 @@ export function SessionFace({
           {session.note && !opened ? (
             <span className="ml-2 text-small font-medium text-muted">{session.note}</span>
           ) : null}
-        </span>
+        </Name>
         <span
           className={clsx(
             "text-small whitespace-nowrap tabular-nums",

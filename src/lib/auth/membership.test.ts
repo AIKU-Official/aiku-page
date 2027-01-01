@@ -16,7 +16,7 @@ vi.mock("@/lib/env.server", () => ({
 const account = { id: "u1", email: "hong@example.com" };
 const claimed = { name: "홍길동", generation: "7기", studentId: "2026000001" };
 const NOT_FOUND =
-  "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나, 이미 가입한 경우 기존 방법으로 로그인해 주세요. 계속되면 운영진에게 문의해 주세요.";
+  "학회원 정보에서 찾을 수 없습니다. 입력한 내용을 확인해 다시 제출하거나, 이미 가입한 경우 기존 방법으로 로그인해 주세요. 계속되면 운영자에게 문의해 주세요.";
 
 const accounts = {
   memberOfAccount: vi.fn(async (_id: string): Promise<string | null> => null),
@@ -132,7 +132,7 @@ describe("register", () => {
     for (let n = 0; n < 5; n++) await membership.register(account, wrong);
     requests.candidates.mockClear();
     await expect(membership.register(account, claimed)).rejects.toThrow(
-      "확인 시도 횟수를 초과했습니다. 운영진의 승인을 기다려 주세요.",
+      "확인 시도 횟수를 초과했습니다. 운영자의 승인을 기다려 주세요.",
     );
     expect(requests.candidates).not.toHaveBeenCalled();
   });
@@ -182,7 +182,7 @@ describe("add", () => {
     linkedTo({});
     await expect(membership.add(account, added)).rejects.toThrow("학회원으로 확인된 계정에서만");
     linkedTo({ u1: "m1", u2: "m2" });
-    await expect(membership.add(account, added)).rejects.toThrow("이미 다른 회원에게");
+    await expect(membership.add(account, added)).rejects.toThrow("이미 다른 학회원에게");
     expect(accounts.link).not.toHaveBeenCalled();
   });
 });

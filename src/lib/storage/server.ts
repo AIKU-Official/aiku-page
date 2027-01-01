@@ -1,7 +1,5 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
-
 import { openBucket, type Bucket } from "./bucket";
 import {
   CONTENT_TYPES,
@@ -35,7 +33,7 @@ export function newUpload(
   fileName: string,
   bytes: number,
 ): Promise<SignedUpload> {
-  const path = createObjectKey(scope, entityId, fileName, randomBytes(3).toString("hex"));
+  const path = createObjectKey(scope, entityId, fileName);
   return signedUpload(path, bytes);
 }
 
