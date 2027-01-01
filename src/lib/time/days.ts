@@ -47,8 +47,12 @@ export function monthEnd(iso: string, months: number): string {
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-/** "7월 30일 (목)". */
-export function formatDay(iso: string): string {
+/** "7월 30일". */
+export function formatMonthDay(iso: string): string {
   const date = toDate(iso);
-  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${WEEKDAYS[date.getUTCDay()]})`;
+  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
 }
+
+/** "7월 30일 (목)". */
+export const formatDay = (iso: string) =>
+  `${formatMonthDay(iso)} (${WEEKDAYS[toDate(iso).getUTCDay()]})`;

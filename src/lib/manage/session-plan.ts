@@ -1,6 +1,6 @@
 import type { Step } from "@/lib/ops/steps";
 import { PERIODS, WEEKDAYS } from "@/lib/studio/meetings";
-import { addDays, formatDay } from "@/lib/time/days";
+import { addDays, formatMonthDay } from "@/lib/time/days";
 import { weekdayOf } from "@/lib/time/month";
 
 import type { PlannedProgram, Transition } from "./transition";
@@ -28,35 +28,31 @@ const meetsOn = ({ weekdays }: PlannedProgram, day: string, breakEnds: string) =
   );
 
 /**
- * So many sessions on its weekdays from a day on, and what came of it in words. A holiday
- * or an exam on one of them is passed over and the count made up after it.
+ * So many sessions on its weekdays from a day on: fewer where the half-year ends first. A
+ * holiday or an exam on one of them is passed over, and the count made up after it.
  */
 export function placed(
   transition: Pick<Transition, "season_ends_on" | "days_off">,
   program: PlannedProgram,
   from: string,
   count: number,
-): { dates: string[]; said: string } {
-  const { label, draft } = program;
-  const left = draft.filter((day) => day >= from);
-  const dates = left.slice(0, count);
-  if (!dates.length)
-    return { dates, said: `${label}: 선택한 날짜 이후에 배치할 수 있는 정기 요일이 없습니다.` };
-  const last = dates.at(-1)!;
-  const passed = [...daysOffOf(transition)]
-    .filter(([day]) => from <= day && day < last)
-    .filter(([day]) => meetsOn(program, day, transition.season_ends_on))
-    .map(([day, title]) => `${formatDay(day)} ${title}`);
+): { dates: string[]; passed: string[] } {
+  const dates = program.draft.filter((day) => day >= from).slice(0, count);
+  const last = dates.at(-1);
   return {
     dates,
-    said: [
-      `${label}: ${formatDay(dates[0])}부터 ${formatDay(last)}까지 ${dates.length}회를 배치했습니다.`,
-      passed.length ? `제외한 날짜: ${passed.join(", ")}.` : "",
-      dates.length < count ? "이후에는 남은 정기 요일이 없습니다." : "",
-    ]
-      .filter(Boolean)
-      .join(" "),
+    passed: last
+      ? [...daysOffOf(transition).keys()].filter(
+          (day) => from <= day && day < last && meetsOn(program, day, transition.season_ends_on),
+        )
+      : [],
   };
+}
+
+/** From the first day to the last: "1월 14일 – 2월 25일". */
+export function spanSaid(dates: readonly string[]): string {
+  const sorted = [...dates].sort();
+  return [...new Set([sorted[0], sorted.at(-1)!])].map(formatMonthDay).join(" – ");
 }
 
 /** A day put in, or taken out. */

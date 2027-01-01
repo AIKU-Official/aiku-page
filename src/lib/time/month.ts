@@ -12,17 +12,13 @@ export const addMonths = (month: string, months: number) =>
 export const monthLabel = (month: string) =>
   `${Number(month.slice(0, 4))}년 ${Number(month.slice(5))}월`;
 
-/** Its days in weeks from Monday; null where a week reaches into the month beside it. */
-export function monthWeeks(month: string): (string | null)[][] {
-  const last = monthEnd(`${month}-01`, 0);
-  const weeks: (string | null)[][] = [];
-  for (let monday = weekStart(`${month}-01`); monday <= last; monday = addDays(monday, 7))
-    weeks.push(
-      Array.from({ length: 7 }, (_, at) => addDays(monday, at)).map((day) =>
-        monthOf(day) === month ? day : null,
-      ),
-    );
-  return weeks;
+/**
+ * The days its calendar shows, from the Monday of its first week: always six weeks, so that
+ * every month is as tall, with days of the months beside it at both ends.
+ */
+export function monthDays(month: string): string[] {
+  const first = weekStart(`${month}-01`);
+  return Array.from({ length: 42 }, (_, at) => addDays(first, at));
 }
 
 /** 0 Sunday to 6 Saturday. */

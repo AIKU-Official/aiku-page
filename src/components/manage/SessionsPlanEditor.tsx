@@ -7,10 +7,10 @@ import { Checkbox, controlClassName } from "@/components/ui/fields";
 import { MonthCalendar } from "@/components/ui/MonthCalendar";
 import { RoundButton } from "@/components/ui/RoundButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { daysOffOf, weekdaysSaid } from "@/lib/manage/session-plan";
+import { daysOffOf, spanSaid, weekdaysSaid } from "@/lib/manage/session-plan";
 import type { Transition } from "@/lib/manage/transition";
 import { PROGRAMS, programOfKind } from "@/lib/studio/programs";
-import { formatDay } from "@/lib/time/days";
+import { formatDay, formatMonthDay } from "@/lib/time/days";
 
 import { useSessionPlan } from "./use-session-plan";
 
@@ -51,92 +51,97 @@ export function SessionsPlanEditor({
   return (
     <EditorPeek
       title={`${transition.season} · ${transition.term.season} 정기 활동 일정`}
-      width="max-w-[1000px]"
+      about="저장 시 Dashboard와 각 프로그램의 일정표에 즉시 표시됩니다."
+      width="max-w-[940px]"
       onSave={plan.save}
       onClose={onClose}
     >
-      <div className="grid grid-cols-[19rem_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-10 gap-y-4 max-lg:grid-cols-1 max-lg:grid-rows-none max-lg:gap-y-5">
-        <div className="grid content-start gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <SegmentedControl
-                label="입력 방식"
-                options={MODES}
-                value={mode}
-                onChange={plan.setMode}
-              />
-            </div>
+      <div className="grid grid-cols-[19rem_minmax(0,1fr)] gap-x-10 gap-y-6 max-lg:grid-cols-1">
+        <div className="grid content-start gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <SegmentedControl
+              label="입력 방식"
+              options={MODES}
+              value={mode}
+              onChange={plan.setMode}
+            />
             <RoundButton
+              className="justify-center"
               disabled={!programs.some(({ kind }) => chosen[kind].length)}
               onClick={plan.reset}
             >
               초기화
             </RoundButton>
+            <p
+              aria-live="polite"
+              className={clsx(
+                "text-small text-pretty",
+                plan.refused
+                  ? "text-danger"
+                  : day && !series
+                    ? "font-semibold text-ink"
+                    : "text-muted",
+              )}
+            >
+              {day && !series ? formatDay(day) : plan.hint}
+            </p>
+            {/* Stays in its place where there is nothing to delete by program. */}
+            <RoundButton
+              className={clsx("justify-center", !series && "invisible")}
+              disabled={![...picked].some((kind) => chosen[kind].length)}
+              onClick={plan.clear}
+            >
+              배치 삭제
+            </RoundButton>
           </div>
-          <p className="text-small text-pretty text-muted">
-            {series
-              ? "프로그램과 횟수를 선택한 후 달력에서 시작일을 선택해 주세요. 공휴일과 시험 기간을 제외한 정기 요일에 배치되며, 해당 프로그램의 기존 배치는 대체됩니다."
-              : "달력에서 날짜를 선택한 후 해당 날짜에 진행할 프로그램을 선택해 주세요."}{" "}
-            저장하면 Dashboard와 각 프로그램의 일정표에 즉시 표시됩니다.
-          </p>
-          <div>
-            {series ? null : (
-              <p className="pb-2 font-semibold text-ink" aria-live="polite">
-                {day ? formatDay(day) : "선택한 날짜 없음"}
-              </p>
-            )}
-            <ul className="divide-y divide-soft-line border-y border-soft-line">
-              {programs.map((program) => {
-                const { kind, label } = program;
-                return (
-                  <li key={kind} className="flex min-h-16 items-center gap-3 py-2">
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 has-disabled:cursor-default">
-                      <Checkbox
-                        checked={
-                          series ? picked.has(kind) : day !== null && chosen[kind].includes(day)
-                        }
-                        disabled={!series && !day}
-                        onChange={(event) => plan.choose(kind, event.target.checked)}
-                      />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2 font-semibold text-ink">
-                          <span
-                            aria-hidden="true"
-                            className={clsx("size-2 shrink-0 rounded-full", markOf(kind))}
-                          />
-                          {label}
-                        </span>
-                        <span className="block text-label font-normal text-muted">
-                          {[weekdaysSaid(program), series ? `${chosen[kind].length}회 배치됨` : ""]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
+          <ul className="divide-y divide-soft-line border-y border-soft-line">
+            {programs.map((program) => {
+              const { kind, label } = program;
+              const dates = chosen[kind];
+              return (
+                <li key={kind} className="flex min-h-18 items-center gap-3">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 has-disabled:cursor-default">
+                    <Checkbox
+                      checked={series ? picked.has(kind) : day !== null && dates.includes(day)}
+                      disabled={!series && !day}
+                      onChange={(event) => plan.choose(kind, event.target.checked)}
+                    />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 font-semibold text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={clsx("size-2 shrink-0 rounded-full", markOf(kind))}
+                        />
+                        {label}
                       </span>
-                    </label>
-                    {series ? (
-                      <input
-                        inputMode="numeric"
-                        maxLength={3}
-                        aria-label={`${label} 횟수`}
-                        value={plan.counts[kind]}
-                        onChange={(event) =>
-                          plan.setCount(kind, event.target.value.replace(/\D/g, ""))
-                        }
-                        className={clsx(controlClassName, "!w-16 text-center tabular-nums")}
-                      />
-                    ) : (
-                      <span className="font-semibold text-ink tabular-nums">
-                        {chosen[kind].length}
+                      <span className="mt-0.5 block text-label font-normal text-muted tabular-nums">
+                        {dates.length ? spanSaid(dates) : weekdaysSaid(program)}
                       </span>
-                    )}
-                    <span className="-ml-2 text-small text-muted">회</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                    </span>
+                  </label>
+                  {series ? (
+                    <input
+                      inputMode="numeric"
+                      maxLength={3}
+                      aria-label={`${label} 횟수`}
+                      value={plan.counts[kind]}
+                      onChange={(event) =>
+                        plan.setCount(kind, event.target.value.replace(/\D/g, ""))
+                      }
+                      className={clsx(controlClassName, "!w-14 !px-0 text-center tabular-nums")}
+                    />
+                  ) : (
+                    <span className="text-right font-semibold text-ink tabular-nums">
+                      {dates.length}
+                    </span>
+                  )}
+                  <span className="-ml-1 text-small text-muted">회</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        <div className="col-start-2 row-span-2 row-start-1 min-w-0 max-lg:col-start-1 max-lg:row-span-1 max-lg:row-start-2">
+        <div className="min-w-0">
           <MonthCalendar
             month={plan.month}
             onMonth={plan.setMonth}
@@ -166,23 +171,11 @@ export function SessionsPlanEditor({
               </span>
             )}
           </MonthCalendar>
-        </div>
-        {/* Under the programs; after the calendar where that is below them. */}
-        <div className="col-start-1 row-start-2 grid content-start gap-4 max-lg:row-start-3">
-          <div aria-live="polite" className="grid gap-1 text-small text-pretty text-body">
-            {plan.said.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
-          {series && [...picked].some((kind) => chosen[kind].length) ? (
-            <button
-              type="button"
-              onClick={plan.clear}
-              className="cursor-pointer justify-self-start text-small font-medium text-body underline-offset-4 hover:underline"
-            >
-              선택한 프로그램의 배치 삭제
-            </button>
-          ) : null}
+          <p aria-live="polite" className="mt-3 min-h-5 text-label text-pretty text-muted">
+            {plan.passed.length
+              ? `제외된 날짜: ${plan.passed.map((date) => `${formatMonthDay(date)} ${daysOff.get(date)}`).join(", ")}`
+              : ""}
+          </p>
         </div>
       </div>
     </EditorPeek>

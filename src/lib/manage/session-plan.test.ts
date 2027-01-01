@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysOffOf, placed, sessionSteps, weekdaysSaid, withDay } from "./session-plan";
+import { daysOffOf, placed, sessionSteps, spanSaid, weekdaysSaid, withDay } from "./session-plan";
 import type { PlannedProgram } from "./transition";
 
 const seminar: PlannedProgram = {
@@ -17,7 +17,7 @@ describe("the days of the sessions", () => {
   it("puts so many in from a day on, on the next of its weekdays", () => {
     expect(placed(HALF, seminar, "2027-01-15", 2)).toEqual({
       dates: ["2027-01-21", "2027-01-28"],
-      said: "Seminar: 1월 21일 (목)부터 1월 28일 (목)까지 2회를 배치했습니다.",
+      passed: [],
     });
   });
 
@@ -26,21 +26,24 @@ describe("the days of the sessions", () => {
       { title: "대체공휴일", from: "2027-01-21", to: "2027-01-21" },
       { title: "휴일", from: "2027-01-22", to: "2027-01-22" },
     ];
-    const { dates, said } = placed(
+    const { dates, passed } = placed(
       { ...HALF, days_off: holidays },
       { ...seminar, draft: ["2027-01-14", "2027-01-28"] },
       "2027-01-14",
       2,
     );
     expect(dates).toEqual(["2027-01-14", "2027-01-28"]);
-    expect(said).toContain("제외한 날짜: 1월 21일 (목) 대체공휴일.");
+    expect(passed).toEqual(["2027-01-21"]);
   });
 
-  it("says when there are fewer days left than sessions, or none", () => {
-    const few = placed(HALF, seminar, "2027-01-20", 5);
-    expect(few.dates).toHaveLength(2);
-    expect(few.said).toContain("남은 정기 요일이 없습니다");
+  it("places fewer where fewer days are left, or none", () => {
+    expect(placed(HALF, seminar, "2027-01-20", 5).dates).toHaveLength(2);
     expect(placed(HALF, seminar, "2027-03-01", 1).dates).toEqual([]);
+  });
+
+  it("says from when to when they are, a single day once", () => {
+    expect(spanSaid(["2027-02-25", "2027-01-14"])).toBe("1월 14일 – 2월 25일");
+    expect(spanSaid(["2027-01-14"])).toBe("1월 14일");
   });
 
   it("takes a day in and out, in order", () => {

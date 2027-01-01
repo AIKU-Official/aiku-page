@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { formatDay } from "@/lib/time/days";
-import { addMonths, monthLabel, monthOf, monthWeeks, weekdayOf } from "@/lib/time/month";
+import { addMonths, monthLabel, monthOf, monthDays, weekdayOf } from "@/lib/time/month";
 
 import { StepButton } from "./StepButton";
 
@@ -58,44 +58,54 @@ export function MonthCalendar({
           onClick={() => onMonth(addMonths(month, 1))}
         />
       </div>
-      <div
-        aria-hidden="true"
-        className="mt-3 grid grid-cols-7 border-b border-line pb-2 text-center text-label text-muted"
-      >
-        {WEEKDAYS.map((weekday) => (
-          <span key={weekday}>{weekday}</span>
-        ))}
-      </div>
-      {monthWeeks(month).map((week, at) => (
-        <div key={at} className="grid grid-cols-7 border-b border-soft-line">
-          {week.map((day, weekday) => {
-            if (!day) return <span key={weekday} />;
+      <div className="mt-4 overflow-hidden rounded-card border border-line">
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-7 border-b border-line bg-surface-soft py-2 text-center text-label text-muted"
+        >
+          {WEEKDAYS.map((weekday) => (
+            <span key={weekday}>{weekday}</span>
+          ))}
+        </div>
+        {/* Square days, with the lines between them showing through the gaps. */}
+        <div className="grid grid-cols-7 gap-px bg-soft-line">
+          {monthDays(month).map((day) => {
+            if (monthOf(day) !== month)
+              return (
+                <span
+                  key={day}
+                  aria-hidden="true"
+                  className="flex aspect-square justify-center bg-surface pt-1.5 max-sm:pt-1"
+                >
+                  <span className="flex h-7 items-center text-small leading-none text-muted tabular-nums opacity-35 max-sm:h-6">
+                    {Number(day.slice(8))}
+                  </span>
+                </span>
+              );
             const off = daysOff.get(day);
             const says = [off, describe(day)].filter(Boolean).join(", ");
+            const chosen = day === selected;
             return (
               <button
                 key={day}
                 type="button"
                 disabled={day < min || day > max}
-                aria-pressed={day === selected}
+                aria-pressed={chosen}
                 aria-label={[formatDay(day), says].filter(Boolean).join(", ")}
                 title={says || undefined}
                 onClick={() => onPick(day)}
-                className={clsx(
-                  "my-0.5 flex h-16 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-control pt-2 transition-colors disabled:cursor-default disabled:opacity-35",
-                  day === selected
-                    ? "bg-surface-soft inset-ring inset-ring-line-strong"
-                    : "enabled:hover:bg-ink/5",
-                )}
+                className="group flex aspect-square min-w-0 cursor-pointer flex-col items-center gap-1 bg-surface pt-1.5 -outline-offset-2 transition-colors enabled:hover:bg-surface-soft disabled:cursor-default max-sm:gap-0.5 max-sm:pt-1"
               >
                 <span
                   className={clsx(
-                    "text-small leading-none font-semibold tabular-nums",
-                    off || weekdayOf(day) === 0
-                      ? "text-danger"
-                      : weekdayOf(day) === 6
-                        ? "text-sky-800"
-                        : "text-ink",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full text-small leading-none font-semibold tabular-nums transition-colors group-disabled:opacity-35 max-sm:size-6",
+                    chosen
+                      ? "bg-ink text-surface"
+                      : off || weekdayOf(day) === 0
+                        ? "text-danger"
+                        : weekdayOf(day) === 6
+                          ? "text-sky-800"
+                          : "text-ink",
                   )}
                 >
                   {Number(day.slice(8))}
@@ -110,7 +120,7 @@ export function MonthCalendar({
             );
           })}
         </div>
-      ))}
+      </div>
     </div>
   );
 }

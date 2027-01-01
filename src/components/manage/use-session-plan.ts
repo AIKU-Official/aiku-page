@@ -30,19 +30,38 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [day, setDay] = useState<string | null>(null);
   const [month, setMonth] = useState(monthOf(first ?? min));
-  const [said, setSaid] = useState<string[]>([]);
+  // What the last press could not do, and the days off it passed over.
+  const [problem, setProblem] = useState<string | null>(null);
+  const [passed, setPassed] = useState<readonly string[]>([]);
   const { save } = useOperations(onSaved);
 
-  const place = (from: string) => {
-    const wanted = programs.filter(({ kind }) => picked.has(kind));
-    if (!wanted.length) return setSaid(["배치할 프로그램을 먼저 선택해 주세요."]);
-    const uncounted = wanted.find(({ kind }) => !(Number(counts[kind]) >= 1));
-    if (uncounted) return setSaid([`${uncounted.label}의 횟수를 입력해 주세요.`]);
+  const wanted = programs.filter(({ kind }) => picked.has(kind));
+  const next = !wanted.length
+    ? "배치할 프로그램을 선택해 주세요."
+    : wanted.some(({ kind }) => !(Number(counts[kind]) >= 1))
+      ? "횟수를 입력해 주세요."
+      : null;
+
+  /** Forgets the day pressed and what came of it. */
+  const settle = () => {
+    setDay(null);
+    setProblem(null);
+    setPassed([]);
+  };
+  const place = (from: string, counted: Record<string, string>) => {
     const made = wanted.map((program) => ({
-      kind: program.kind,
-      ...placed(transition, program, from, Math.floor(Number(counts[program.kind]))),
+      ...program,
+      wanted: Number(counted[program.kind]),
+      ...placed(transition, program, from, Number(counted[program.kind])),
     }));
-    setSaid(made.map((one) => one.said));
+    const short = made.filter(({ dates, wanted }) => dates.length < wanted);
+    setDay(from);
+    setProblem(
+      short.length
+        ? `남은 정기 요일이 부족합니다: ${short.map(({ label, dates }) => `${label} ${dates.length}회`).join(", ")}`
+        : null,
+    );
+    setPassed([...new Set(made.flatMap((one) => one.passed))].sort());
     // A program with no day left from there on stays as it was.
     setChosen((now) => ({
       ...now,
@@ -56,12 +75,18 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
     programs,
     chosen,
     counts,
-    setCount: (kind: string, count: string) => setCounts((now) => ({ ...now, [kind]: count })),
+    setCount: (kind: string, count: string) => {
+      const counted = { ...counts, [kind]: count };
+      setCounts(counted);
+      setProblem(null);
+      // Those placed from the day pressed follow their count.
+      if (day && wanted.length && wanted.every((one) => Number(counted[one.kind]) >= 1))
+        place(day, counted);
+    },
     mode,
-    setMode: (next: PlanMode) => {
-      setMode(next);
-      setDay(null);
-      setSaid([]);
+    setMode: (to: PlanMode) => {
+      setMode(to);
+      settle();
     },
     picked,
     day,
@@ -69,29 +94,31 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
     setMonth,
     min,
     max: term.ends_on,
-    /** What the last press came to. */
-    said,
+    /** What to do next, or what the last press could not do. */
+    hint:
+      problem ??
+      (mode === "day"
+        ? "수정할 날짜를 선택해 주세요."
+        : (next ?? "달력에서 시작일을 선택해 주세요.")),
+    refused: problem !== null,
+    /** The days off the last press passed over. */
+    passed,
     /** A day of the calendar was pressed. */
     pick: (date: string) => {
-      setDay(date);
-      if (mode === "series") place(date);
+      if (mode === "day") setDay(date);
+      else if (next) setProblem(next);
+      else place(date, counts);
     },
     /** A program's box was pressed: to be placed, or held on the day. */
     choose: (kind: string, on: boolean) => {
       if (mode === "day" && day)
         return setChosen((now) => ({ ...now, [kind]: withDay(now[kind], day, on) }));
-      setSaid([]);
-      setDay(null);
-      setPicked((now) => {
-        const next = new Set(now);
-        if (on) next.add(kind);
-        else next.delete(kind);
-        return next;
-      });
+      settle();
+      setPicked((now) => new Set(on ? [...now, kind] : [...now].filter((one) => one !== kind)));
     },
+    /** Takes out every session of the programs ticked. */
     clear: () => {
-      setDay(null);
-      setSaid([]);
+      settle();
       setChosen((now) => ({
         ...now,
         ...Object.fromEntries([...picked].map((kind) => [kind, []])),
@@ -102,8 +129,7 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
       setChosen(Object.fromEntries(programs.map(({ kind }) => [kind, []])));
       setCounts(Object.fromEntries(programs.map(({ kind }) => [kind, ""])));
       setPicked(new Set());
-      setDay(null);
-      setSaid([]);
+      settle();
     },
     save: () => save(sessionSteps(programs, chosen)),
   };
