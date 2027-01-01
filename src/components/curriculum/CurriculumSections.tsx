@@ -21,7 +21,7 @@ const juniorPills: Pill[] = [
   { label: deepIntoDeep, href: activity("deepintodeep") },
   { label: juniorMomentum, href: activity("momentum") },
   { label: seminar, href: activity("seminar") },
-  { label: "주니어 Project", href: activity("project") },
+  { label: "Junior Project", href: activity("project") },
   { label: "JUNIORTHON", href: activity("juniorthon") },
   { label: "AIKUTHON", href: activity("aikuthon") },
 ];
@@ -29,7 +29,7 @@ const juniorPills: Pill[] = [
 const seniorPills: Pill[] = [
   { label: seniorMomentum, href: activity("momentum") },
   { label: seminar, href: activity("seminar") },
-  { label: "시니어 Project", href: activity("project") },
+  { label: "Senior Project", href: activity("project") },
   { label: "AIKUTHON", href: activity("aikuthon") },
 ];
 
@@ -133,7 +133,7 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Senior"
-                activity="시니어 Project"
+                activity="Senior Project"
                 href={activity("project")}
                 when="방학 동안"
               >
@@ -168,7 +168,7 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Junior"
-                activity="주니어 Project"
+                activity="Junior Project"
                 href={activity("project")}
                 when="학기 동안"
               >
@@ -176,7 +176,7 @@ export function CurriculumSections() {
               </CalendarLane>
               <CalendarLane
                 audience="Senior"
-                activity="시니어 Project"
+                activity="Senior Project"
                 href={activity("project")}
                 when="학기 동안"
               >
@@ -188,8 +188,8 @@ export function CurriculumSections() {
                 href={activity("seminar")}
                 when={meetingTime(MEETINGS.seminar)}
               >
-                전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 주니어와
-                시니어 Project의 결과를 발표합니다.
+                전 학회원이 함께 모여 딥러닝 지식을 공유합니다. 학기 말 정기 Conference에서 Junior
+                Project와 Senior Project의 결과를 발표합니다.
               </CalendarLane>
             </CalendarRow>
           </div>

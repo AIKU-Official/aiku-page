@@ -72,7 +72,7 @@ export default function ActivitiesPage() {
               title="한 학기의 활동을 공개하는 가장 큰 행사"
             >
               학기 말에 열리는 정기 Conference는 AIKU의 한 학기를 정리하는 자리로, 그동안의
-              정기·비정기 행사를 소개하고 주니어와 시니어 Project의 결과를 발표합니다. 지도
+              정기·비정기 행사를 소개하고 Junior Project와 Senior Project의 결과를 발표합니다. 지도
               교수님들과 전 학회원들의 평가를 종합해 우수 프로젝트를 시상하며, 학회원뿐만 아니라
               외부에도 공개되는 AIKU의 가장 큰 행사입니다.
             </ActivityRow>
