@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(77);
+select plan(78);
 
 create function pg_temp.who(p_member text) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000000' || p_member)::uuid
@@ -69,6 +69,16 @@ select is(pg_temp.step('officers') || ' ' || pg_temp.step('active_ob') || ' ' ||
 select matches(pg_temp.refused('transition_get', '{}', 'a2'), 'OPS_FORBIDDEN', 'a member may not see who was accepted');
 select pg_temp.op('access_set', '{"members":"00000000-0000-4000-8000-0000000000a2","level":"tech"}') is not null as tech \gset
 select matches(pg_temp.refused('transition_get', '{}', 'a2'), 'OPS_FORBIDDEN', 'nor may 기술학술부장');
+
+-- How often a program was held the half-year before: the break and the term of 99기, no day more.
+delete from public.activity_sessions where kind = 'juniormomentum';
+insert into public.activity_sessions (kind, number, held_on)
+select 'juniormomentum', x.number, x.day
+from ops.transition_season(99) b, ops.transition_term(99) f,
+  lateral (values (901, b.starts_on - 1), (902, b.starts_on), (903, f.ends_on)) as x (number, day);
+select is((select (x ->> 'previous_count')::int from jsonb_array_elements(pg_temp.op('transition_get', '{}') -> 'sessions') x where x ->> 'kind' = 'juniormomentum'),
+  2, 'the count of the generation before is of its break and its term');
+delete from public.activity_sessions where kind = 'juniormomentum';
 
 -- The officers, named as ever.
 insert into public.member_positions (member_id, generation_number, title)

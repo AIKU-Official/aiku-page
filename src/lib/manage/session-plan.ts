@@ -55,6 +55,18 @@ export function spanSaid(dates: readonly string[]): string {
   return [...new Set([sorted[0], sorted.at(-1)!])].map(formatMonthDay).join(" – ");
 }
 
+/**
+ * The counts an editor opens with: how many sessions there are, or before any are placed how
+ * many the generation before had in its half-year. Empty for a program that it had not.
+ */
+export const openingCounts = (programs: readonly PlannedProgram[]): Record<string, string> =>
+  Object.fromEntries(
+    programs.map(({ kind, dates, previous_count }) => [
+      kind,
+      String(dates.length || previous_count || ""),
+    ]),
+  );
+
 /** A day put in, or taken out. */
 export const withDay = (dates: readonly string[], day: string, on: boolean) =>
   on ? [...new Set([...dates, day])].sort() : dates.filter((one) => one !== day);

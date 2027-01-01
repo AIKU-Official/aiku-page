@@ -1,7 +1,13 @@
 import { useState } from "react";
 
 import { useOperations } from "@/components/edit/use-operations";
-import { placed, type PlannedDays, sessionSteps, withDay } from "@/lib/manage/session-plan";
+import {
+  openingCounts,
+  placed,
+  type PlannedDays,
+  sessionSteps,
+  withDay,
+} from "@/lib/manage/session-plan";
 import type { Transition } from "@/lib/manage/transition";
 import { todayInKorea } from "@/lib/time/days";
 import { monthOf } from "@/lib/time/month";
@@ -19,11 +25,7 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
   const [chosen, setChosen] = useState<PlannedDays>(() =>
     Object.fromEntries(programs.map((program) => [program.kind, program.dates])),
   );
-  const [counts, setCounts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      programs.map((program) => [program.kind, String(program.dates.length || "")]),
-    ),
-  );
+  const [counts, setCounts] = useState(() => openingCounts(programs));
   const first = Object.values(chosen).flat().sort()[0];
   const min = days.season_start_day ?? first ?? todayInKorea();
   const [mode, setMode] = useState<PlanMode>("series");
@@ -124,10 +126,10 @@ export function useSessionPlan(transition: Transition, onSaved: () => void) {
         ...Object.fromEntries([...picked].map((kind) => [kind, []])),
       }));
     },
-    /** Nothing placed, ticked or counted: as a plan begins. */
+    /** Nothing placed or ticked, and the counts of the generation before: as a plan begins. */
     reset: () => {
       setChosen(Object.fromEntries(programs.map(({ kind }) => [kind, []])));
-      setCounts(Object.fromEntries(programs.map(({ kind }) => [kind, ""])));
+      setCounts(openingCounts(programs.map((program) => ({ ...program, dates: [] }))));
       setPicked(new Set());
       settle();
     },

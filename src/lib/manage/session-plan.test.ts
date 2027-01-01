@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { daysOffOf, placed, sessionSteps, spanSaid, weekdaysSaid, withDay } from "./session-plan";
+import {
+  daysOffOf,
+  openingCounts,
+  placed,
+  sessionSteps,
+  spanSaid,
+  weekdaysSaid,
+  withDay,
+} from "./session-plan";
 import type { PlannedProgram } from "./transition";
 
 const seminar: PlannedProgram = {
@@ -8,6 +16,7 @@ const seminar: PlannedProgram = {
   label: "Seminar",
   dates: [],
   draft: ["2027-01-14", "2027-01-21", "2027-01-28"],
+  previous_count: 16,
   weekdays: { vacation: ["thursday"], term: ["thursday"] },
 };
 
@@ -39,6 +48,12 @@ describe("the days of the sessions", () => {
   it("places fewer where fewer days are left, or none", () => {
     expect(placed(HALF, seminar, "2027-01-20", 5).dates).toHaveLength(2);
     expect(placed(HALF, seminar, "2027-03-01", 1).dates).toEqual([]);
+  });
+
+  it("opens with the count of the generation before until there are sessions", () => {
+    expect(openingCounts([seminar])).toEqual({ seminar: "16" });
+    expect(openingCounts([{ ...seminar, dates: ["2027-01-14"] }])).toEqual({ seminar: "1" });
+    expect(openingCounts([{ ...seminar, previous_count: 0 }])).toEqual({ seminar: "" });
   });
 
   it("says from when to when they are, a single day once", () => {

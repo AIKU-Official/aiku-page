@@ -21,6 +21,8 @@ const program = z.object({
   /** Its days in the calendar, and those its weekdays would give. */
   dates: z.array(z.string()),
   draft: z.array(z.string()),
+  /** How often it was held in the half-year of the generation before. */
+  previous_count: z.number(),
   /** The weekdays it meets on, as WEEKDAYS names them. */
   weekdays: z.object({ vacation: z.array(z.string()), term: z.array(z.string()) }),
 });
