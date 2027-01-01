@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { EditorPeek } from "@/components/edit/EditorPeek";
 import { Checkbox, controlClassName } from "@/components/ui/fields";
 import { MonthCalendar } from "@/components/ui/MonthCalendar";
-import { RoundButton } from "@/components/ui/RoundButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { daysOffOf, spanSaid, weekdaysSaid } from "@/lib/manage/session-plan";
 import type { Transition } from "@/lib/manage/transition";
@@ -54,24 +53,34 @@ export function SessionsPlanEditor({
       about="저장 시 Dashboard와 각 프로그램의 일정표에 즉시 표시됩니다."
       width="max-w-[940px]"
       onSave={plan.save}
+      actions={[
+        {
+          label: "초기화",
+          disabled: !programs.some(({ kind }) => chosen[kind].length),
+          run: plan.reset,
+        },
+        ...(series
+          ? [
+              {
+                label: "배치 삭제",
+                danger: true,
+                disabled: ![...picked].some((kind) => chosen[kind].length),
+                run: plan.clear,
+              },
+            ]
+          : []),
+      ]}
       onClose={onClose}
     >
       <div className="grid grid-cols-[19rem_minmax(0,1fr)] gap-x-10 gap-y-6 max-lg:grid-cols-1">
         <div className="grid content-start gap-5">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="grid gap-3">
             <SegmentedControl
               label="입력 방식"
               options={MODES}
               value={mode}
               onChange={plan.setMode}
             />
-            <RoundButton
-              className="justify-center"
-              disabled={!programs.some(({ kind }) => chosen[kind].length)}
-              onClick={plan.reset}
-            >
-              초기화
-            </RoundButton>
             <p
               aria-live="polite"
               className={clsx(
@@ -85,14 +94,6 @@ export function SessionsPlanEditor({
             >
               {day && !series ? formatDay(day) : plan.hint}
             </p>
-            {/* Stays in its place where there is nothing to delete by program. */}
-            <RoundButton
-              className={clsx("justify-center", !series && "invisible")}
-              disabled={![...picked].some((kind) => chosen[kind].length)}
-              onClick={plan.clear}
-            >
-              배치 삭제
-            </RoundButton>
           </div>
           <ul className="divide-y divide-soft-line border-y border-soft-line">
             {programs.map((program) => {

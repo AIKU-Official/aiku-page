@@ -31,6 +31,15 @@ export type Question = {
 /** How the thing an editor is open on is deleted; useOperations makes one from an operation. */
 export type Removal = Question & { run: () => Promise<EditOutcome> };
 
+/** Something done to all the fields at once, beside 저장: nothing is saved by it. */
+export type FieldsAction = {
+  label: string;
+  /** It takes away what was entered: in red, as 삭제 is. */
+  danger?: boolean;
+  disabled?: boolean;
+  run: () => void;
+};
+
 /**
  * The panel every editor of the site opens in: a title, its fields, 저장, and for
  * something that exists 삭제 at the right, asked once more with what goes with it
@@ -48,6 +57,7 @@ export function EditorPeek({
   words = {},
   onSave,
   confirm,
+  actions = [],
   remove,
   onClose,
   children,
@@ -63,6 +73,8 @@ export function EditorPeek({
   onSave: () => Promise<EditOutcome>;
   /** For a save that cannot be taken back: asked before onSave runs. */
   confirm?: Question;
+  /** At the right of the bar, before 삭제. */
+  actions?: readonly FieldsAction[];
   remove?: Removal;
   onClose: () => void;
   children: ReactNode;
@@ -173,18 +185,36 @@ export function EditorPeek({
             <Button type="submit" size="sm" fullWidthOnMobile={false} disabled={busy}>
               {task === "save" ? `${saveWord} 중…` : warned ? `그래도 ${saveWord}` : saveWord}
             </Button>
-            {remove ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                fullWidthOnMobile={false}
-                className="!text-danger"
-                disabled={busy}
-                onClick={() => void ask("remove", remove)}
-              >
-                {task === "remove" ? `${removeWord} 중…` : removeWord}
-              </Button>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {actions.map(({ label, danger, disabled, run: act }) => (
+                <Button
+                  key={label}
+                  variant="secondary"
+                  size="sm"
+                  fullWidthOnMobile={false}
+                  className={danger ? "!text-danger" : undefined}
+                  disabled={busy || disabled}
+                  onClick={() => {
+                    touch();
+                    act();
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+              {remove ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  fullWidthOnMobile={false}
+                  className="!text-danger"
+                  disabled={busy}
+                  onClick={() => void ask("remove", remove)}
+                >
+                  {task === "remove" ? `${removeWord} 중…` : removeWord}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </StickyFooter>
       </form>
