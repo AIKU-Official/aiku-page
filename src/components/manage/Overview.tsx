@@ -11,8 +11,7 @@ import type { RosterEntry } from "@/lib/members/types";
 import type { MemberPoints } from "@/lib/points/repository";
 import type { SeasonDays } from "@/lib/seasons/types";
 import { formatPoints } from "@/lib/points/rules";
-import { daysUntil } from "@/lib/recruitment/phase";
-import { formatDay } from "@/lib/time/days";
+import { daysUntil, formatDay } from "@/lib/time/days";
 
 const inDays = (days: number) => (days === 0 ? "오늘" : `D-${days}`);
 

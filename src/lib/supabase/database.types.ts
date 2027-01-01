@@ -187,6 +187,57 @@ export type Database = {
           },
         ];
       };
+      aikuthon_applications: {
+        Row: {
+          aikuthon_id: string;
+          contests: string;
+          created_at: string;
+          id: string;
+          major: string;
+          member_id: string;
+          school_year: number;
+          study: string;
+          updated_at: string;
+        };
+        Insert: {
+          aikuthon_id: string;
+          contests: string;
+          created_at?: string;
+          id?: string;
+          major: string;
+          member_id: string;
+          school_year: number;
+          study: string;
+          updated_at?: string;
+        };
+        Update: {
+          aikuthon_id?: string;
+          contests?: string;
+          created_at?: string;
+          id?: string;
+          major?: string;
+          member_id?: string;
+          school_year?: number;
+          study?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "aikuthon_applications_aikuthon_id_fkey";
+            columns: ["aikuthon_id"];
+            isOneToOne: false;
+            referencedRelation: "aikuthons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "aikuthon_applications_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       aikuthon_award_members: {
         Row: {
           award_id: string;
@@ -377,6 +428,77 @@ export type Database = {
           },
         ];
       };
+      aikuthon_team_members: {
+        Row: {
+          aikuthon_id: string;
+          id: string;
+          member_id: string;
+          name: string;
+          sort_order: number;
+          team_id: string;
+        };
+        Insert: {
+          aikuthon_id: string;
+          id?: string;
+          member_id: string;
+          name?: string;
+          sort_order?: number;
+          team_id: string;
+        };
+        Update: {
+          aikuthon_id?: string;
+          id?: string;
+          member_id?: string;
+          name?: string;
+          sort_order?: number;
+          team_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "aikuthon_team_members_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "aikuthon_team_members_team";
+            columns: ["team_id", "aikuthon_id"];
+            isOneToOne: false;
+            referencedRelation: "aikuthon_teams";
+            referencedColumns: ["id", "aikuthon_id"];
+          },
+        ];
+      };
+      aikuthon_teams: {
+        Row: {
+          aikuthon_id: string;
+          created_at: string;
+          id: string;
+          number: number;
+        };
+        Insert: {
+          aikuthon_id: string;
+          created_at?: string;
+          id?: string;
+          number: number;
+        };
+        Update: {
+          aikuthon_id?: string;
+          created_at?: string;
+          id?: string;
+          number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "aikuthon_teams_aikuthon_id_fkey";
+            columns: ["aikuthon_id"];
+            isOneToOne: false;
+            referencedRelation: "aikuthons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       aikuthon_tracks: {
         Row: {
           aikuthon_id: string;
@@ -411,6 +533,11 @@ export type Database = {
       };
       aikuthons: {
         Row: {
+          announced_from: string | null;
+          announced_until: string | null;
+          apply_closes_on: string | null;
+          apply_opens_on: string | null;
+          apply_url: string | null;
           competition_url: string | null;
           created_at: string;
           date_precision: string;
@@ -428,13 +555,20 @@ export type Database = {
           source_key: string | null;
           starts_on: string;
           task_description: string;
+          task_revealed_at: string | null;
           task_title: string;
           team_size_max: number | null;
           team_size_min: number | null;
+          teams_revealed_at: string | null;
           updated_at: string;
           venue: string;
         };
         Insert: {
+          announced_from?: string | null;
+          announced_until?: string | null;
+          apply_closes_on?: string | null;
+          apply_opens_on?: string | null;
+          apply_url?: string | null;
           competition_url?: string | null;
           created_at?: string;
           date_precision?: string;
@@ -452,13 +586,20 @@ export type Database = {
           source_key?: string | null;
           starts_on: string;
           task_description?: string;
+          task_revealed_at?: string | null;
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
+          teams_revealed_at?: string | null;
           updated_at?: string;
           venue?: string;
         };
         Update: {
+          announced_from?: string | null;
+          announced_until?: string | null;
+          apply_closes_on?: string | null;
+          apply_opens_on?: string | null;
+          apply_url?: string | null;
           competition_url?: string | null;
           created_at?: string;
           date_precision?: string;
@@ -476,9 +617,11 @@ export type Database = {
           source_key?: string | null;
           starts_on?: string;
           task_description?: string;
+          task_revealed_at?: string | null;
           task_title?: string;
           team_size_max?: number | null;
           team_size_min?: number | null;
+          teams_revealed_at?: string | null;
           updated_at?: string;
           venue?: string;
         };
@@ -1745,6 +1888,15 @@ export type Database = {
           member_id: string;
         }[];
       };
+      juniorthon_skill: {
+        Args: {
+          p_contests: string;
+          p_major: string;
+          p_school_year: number;
+          p_study: string;
+        };
+        Returns: number;
+      };
       kind_asks: { Args: { p_grade: string; p_kind: string }; Returns: boolean };
       member_access_level: { Args: { p_member: string }; Returns: string };
       member_levels: {
@@ -1901,6 +2053,16 @@ export type Database = {
       reorder_items: {
         Args: { p_ids: string[]; p_scope?: string; p_table: string };
         Returns: undefined;
+      };
+      revealed_aikuthon_tasks: {
+        Args: never;
+        Returns: {
+          aikuthon_id: string;
+          competition_url: string;
+          metric: string;
+          task_description: string;
+          task_title: string;
+        }[];
       };
       root_member_ids: { Args: never; Returns: string[] };
       season_days: {

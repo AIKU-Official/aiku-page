@@ -1,10 +1,6 @@
 "use client";
 
-import clsx from "clsx";
-import { useCallback, useSyncExternalStore } from "react";
-
-import { ButtonLink } from "@/components/ui/Button";
-import { ArrowUpRightIcon } from "@/components/ui/icons";
+import { NoticeCard } from "@/components/ui/NoticeCard";
 import {
   daysToNextStep,
   nextPhaseChange,
@@ -16,6 +12,7 @@ import {
 } from "@/lib/recruitment/phase";
 import { instagramUrl } from "@/lib/site";
 import { formatDay } from "@/lib/time/days";
+import { useTimedState } from "@/lib/ui/use-timed-state";
 
 import { ManageRecruitment } from "./ManageRecruitment";
 
@@ -29,46 +26,12 @@ const stateAt = (round: Recruitment | null, now: number) => {
   return `${phase}|${daysToNextStep(round, phase, now) ?? ""}`;
 };
 
-/**
- * Where the round stands, checked in the browser so the card changes on time
- * between page rebuilds: at the moment the phase changes, each minute (for
- * the days left) and when the tab comes back. The page as built shows the
- * state when it was built (`checkedAt`) until it hydrates.
- */
+const nextChange = (round: Recruitment | null, now: number) =>
+  round ? nextPhaseChange(round, now) : null;
+
+/** Where the round stands, kept in step with the clock (useTimedState). */
 function useRoundState({ round, checkedAt }: RecruitmentNotice) {
-  const subscribe = useCallback(
-    (change: () => void) => {
-      if (!round) return () => {};
-      let timer = 0;
-      const arm = () => {
-        const next = nextPhaseChange(round, Date.now());
-        if (next === null) return;
-        // A timeout cannot wait longer than about 24 days; it re-arms.
-        timer = window.setTimeout(
-          () => {
-            change();
-            arm();
-          },
-          Math.min(next - Date.now() + 50, 2 ** 31 - 1),
-        );
-      };
-      arm();
-      const minute = window.setInterval(change, 60_000);
-      document.addEventListener("visibilitychange", change);
-      return () => {
-        window.clearTimeout(timer);
-        window.clearInterval(minute);
-        document.removeEventListener("visibilitychange", change);
-      };
-    },
-    [round],
-  );
-  const state = useSyncExternalStore(
-    subscribe,
-    () => stateAt(round, Date.now()),
-    () => stateAt(round, checkedAt),
-  );
-  const [phase, days] = state.split("|");
+  const [phase, days] = useTimedState(round, stateAt, nextChange, checkedAt).split("|");
   return { phase: phase as RecruitmentPhase, days: days === "" ? null : Number(days) };
 }
 
@@ -147,41 +110,20 @@ export function RecruitmentCard({
   const copy = copyFor(round, phase, days);
 
   return (
-    <section
-      aria-label="모집 안내"
-      className={clsx(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden card bg-linear-to-br from-green-50 to-surface p-10 max-lg:grid-cols-1 max-sm:gap-5 max-sm:p-5",
-        className,
-      )}
+    <NoticeCard
+      label="모집 안내"
+      badge={copy.badge}
+      countdown={copy.countdown}
+      manage={<ManageRecruitment round={round} />}
+      title={copy.title}
+      action={
+        copy.apply && round
+          ? { href: round.applyUrl, label: "지원하기" }
+          : { href: instagramUrl, label: "공지 채널 보기" }
+      }
+      className={className}
     >
-      <div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="inline-flex h-8 items-center gap-2 rounded-full bg-surface px-3 text-label text-green-800 ring-1 ring-green-500/30 ring-inset">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-green-500" />
-            {copy.badge}
-            {copy.countdown ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold">{copy.countdown}</span>
-              </>
-            ) : null}
-          </span>
-          <ManageRecruitment round={round} />
-        </div>
-        <h2 className="mt-4">{copy.title}</h2>
-        <p className="mt-3 max-w-[640px] text-muted">{copy.body}</p>
-      </div>
-      {copy.apply && round ? (
-        <ButtonLink href={round.applyUrl} variant="dark" fullWidthOnMobile={false}>
-          지원하기
-          <ArrowUpRightIcon className="size-4" />
-        </ButtonLink>
-      ) : (
-        <ButtonLink href={instagramUrl} variant="dark" fullWidthOnMobile={false}>
-          공지 채널 보기
-          <ArrowUpRightIcon className="size-4" />
-        </ButtonLink>
-      )}
-    </section>
+      {copy.body}
+    </NoticeCard>
   );
 }

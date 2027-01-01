@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { daysUntil } from "@/lib/time/days";
+
 import {
   daysToNextStep,
-  daysUntil,
   nextPhaseChange,
   recruitmentPeriod,
   recruitmentPhase,

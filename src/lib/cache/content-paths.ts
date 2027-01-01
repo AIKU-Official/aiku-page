@@ -27,7 +27,8 @@ const AFFECTED: Record<ContentKind, string[]> = {
     "/login/signup",
     "/login/register",
   ],
-  aikuthons: ["/aikuthon"],
+  // A coming AIKUTHON is announced on the home page and the Dashboard too.
+  aikuthons: ["/aikuthon", "/", "/dashboard"],
   // The open recruiting round is announced on the home page and on Contact.
   recruitments: ["/", "/contact"],
 };

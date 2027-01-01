@@ -6,7 +6,18 @@ import { type TagLinkRow, tagNames } from "@/lib/tags/names";
 
 import { type Aikuthon, type AikuthonPartnerRole } from "./types";
 
-type AikuthonRow = Tables<"aikuthons"> & {
+type AikuthonRow = Omit<
+  Tables<"aikuthons">,
+  | "season_id"
+  | "source_key"
+  | "created_at"
+  | "updated_at"
+  | "task_title"
+  | "task_description"
+  | "metric"
+  | "competition_url"
+  | "teams_revealed_at"
+> & {
   aikuthon_tags: TagLinkRow[];
   aikuthon_partners: Pick<Tables<"aikuthon_partners">, "name" | "role" | "sort_order">[];
   aikuthon_tracks: Pick<Tables<"aikuthon_tracks">, "name" | "sort_order">[];
@@ -17,12 +28,29 @@ type AikuthonRow = Tables<"aikuthons"> & {
     aikuthon_award_members: EventPersonRow[];
   })[];
   aikuthon_organizers: EventPersonRow[];
+  /** Absent from a build against a database without teams yet; empty until they are revealed. */
+  aikuthon_teams?: (Pick<Tables<"aikuthon_teams">, "number"> & {
+    aikuthon_team_members: EventPersonRow[];
+  })[];
 };
 
 const partnerRole = (role: string): AikuthonPartnerRole =>
   role === "supervisor" || role === "sponsor" ? role : "co_host";
 
-export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
+/** A revealed contest's task (revealed_aikuthon_tasks). */
+export type AikuthonTask = {
+  task_title: string;
+  task_description: string;
+  metric: string;
+  competition_url: string | null;
+};
+
+/** An AIKUTHON from its row, and its task when revealed (null: hidden, shown empty). */
+export const mapAikuthon = (
+  row: AikuthonRow,
+  task: AikuthonTask | null,
+  roots: Roots,
+): Aikuthon => ({
   id: row.id,
   edition: row.edition,
   kind: toAikuthonKind(row.kind),
@@ -48,11 +76,12 @@ export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
   tracks: [...row.aikuthon_tracks]
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((track) => track.name),
-  taskTitle: row.task_title,
-  taskDescription: row.task_description,
-  metric: row.metric,
-  tags: tagNames(row.aikuthon_tags),
-  competitionUrl: row.competition_url,
+  taskTitle: task?.task_title ?? "",
+  taskDescription: task?.task_description ?? "",
+  metric: task?.metric ?? "",
+  tags: task ? tagNames(row.aikuthon_tags) : [],
+  competitionUrl: task?.competition_url ?? null,
+  taskRevealed: task !== null,
   awards: [...row.aikuthon_awards]
     .filter((award) => isRank(award.rank))
     .sort((a, b) => a.rank - b.rank || a.sort_order - b.sort_order)
@@ -65,4 +94,18 @@ export const mapAikuthon = (row: AikuthonRow, roots: Roots): Aikuthon => ({
     // A team none of whose members is on the roster is not shown.
     .filter((award) => award.people.length > 0),
   organizers: eventPeople(row.aikuthon_organizers, roots),
+  teams: [...(row.aikuthon_teams ?? [])]
+    .sort((a, b) => a.number - b.number)
+    .map((team) => ({
+      number: team.number,
+      people: eventPeople(team.aikuthon_team_members, roots),
+    })),
+  // "?? null": a build against a database without these columns yet reads them as unset.
+  schedule: {
+    announcedFrom: row.announced_from ?? null,
+    applyOpensOn: row.apply_opens_on ?? null,
+    applyClosesOn: row.apply_closes_on ?? null,
+    applyUrl: row.apply_url ?? null,
+    announcedUntil: row.announced_until ?? null,
+  },
 });
